@@ -134,6 +134,26 @@ pub fn in_flatpak() -> bool {
     std::path::Path::new("/.flatpak-info").exists()
 }
 
+/// Varianta finală e doar pachetul (Flatpak, AppImage), compilat cu LANRUJ_PACHET=1 sau recunoscut când rulează.
+/// Orice altă compilare, din sursă, e varianta de dezvoltare: identitate proprie și jurnal separat, ca să nu se
+/// atingă niciodată de jurnalul și setările variantei finale.
+pub fn is_package() -> bool {
+    option_env!("LANRUJ_PACHET").is_some_and(|v| !v.is_empty())
+        || in_flatpak()
+        || std::env::var_os("APPIMAGE").is_some_and(|v| !v.is_empty())
+}
+
+/// Numele dosarelor proprii (cache, stare, fișiere temporare): „lanruj” pentru varianta finală,
+/// „lanruj-dezvoltare” pentru cea de dezvoltare, ca să nu împartă niciun fișier.
+pub fn dir_name() -> &'static str {
+    if is_devel() { "lanruj-dezvoltare" } else { "lanruj" }
+}
+
+/// Varianta de dezvoltare? (Calculat o dată, la pornire.)
+pub fn is_devel() -> bool {
+    std::env::var_os("LANRUJ_DEVEL").is_some_and(|v| !v.is_empty())
+}
+
 fn today() -> NaiveDate {
     // Pentru capturile site-ului: LANRUJ_AZI=2026-11-21 (doar în versiunea de probă).
     #[cfg(debug_assertions)]
@@ -2119,6 +2139,11 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         .height_request(420)
         .build();
     window.add_css_class("lanruj");
+    if is_devel() {
+        // Bara cu dungi a versiunilor de dezvoltare din GNOME: nu se poate confunda cu varianta finală.
+        window.add_css_class("devel");
+        window.set_title(Some("Lanruj (dezvoltare)"));
+    }
     let style = adw::StyleManager::default();
     style.set_color_scheme(match settings.scheme {
         setari::Scheme::System => adw::ColorScheme::Default,
@@ -4208,6 +4233,20 @@ pub fn save_png(w: &impl IsA<gtk::Widget>, path: &str) {
 }
 
 fn main() -> glib::ExitCode {
+    // Varianta de dezvoltare nu se intersectează niciodată cu cea finală: dacă nu e pachet, primește identitatea
+    // „.Devel” și, dacă nu i s-a dat un dosar (LANRUJ_DIR), jurnalul separat din ~/.local/share/lanruj-dezvoltare,
+    // unde stau și setările, blocarea și copiile ei. Se face înainte de orice altceva, cât programul are un singur fir.
+    if !is_package() {
+        // SAFETY: la începutul lui main nu rulează alte fire, deci schimbarea mediului e sigură.
+        unsafe {
+            std::env::set_var("LANRUJ_DEVEL", "1");
+            if std::env::var_os("LANRUJ_DIR").is_none_or(|d| d.is_empty()) {
+                let dir = glib::user_data_dir().join("lanruj-dezvoltare");
+                let _ = std::fs::create_dir_all(&dir);
+                std::env::set_var("LANRUJ_DIR", dir);
+            }
+        }
+    }
     // Cu un jurnal de probă (LANRUJ_DIR), aplicația rulează separat de cea deschisă,
     // ca probele să nu ajungă în fereastra jurnalului adevărat.
     let flags = if std::env::var_os("LANRUJ_DIR").is_some_and(|d| !d.is_empty()) {
@@ -4219,7 +4258,7 @@ fn main() -> glib::ExitCode {
     integrare::appimage();
     // Varianta de dezvoltare (LANRUJ_DEVEL=1) are identitatea ei: merge alături de Lanruj instalat (Flatpak),
     // fără ca sistemul s-o confunde cu el și să-i deschidă fereastra.
-    let app_id = if std::env::var_os("LANRUJ_DEVEL").is_some_and(|v| !v.is_empty()) { format!("{APP_ID}.Devel") } else { APP_ID.to_string() };
+    let app_id = if is_devel() { format!("{APP_ID}.Devel") } else { APP_ID.to_string() };
     let app = adw::Application::builder().application_id(app_id.as_str()).flags(flags).build();
     app.connect_startup(|_| {
         fonturi::register();

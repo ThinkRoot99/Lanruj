@@ -7,7 +7,7 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 ## [Unreleased]
 
 ### Added
-- **A separate development build**: started with `LANRUJ_DEVEL=1`, Lanruj uses its own application id (`io.github.ThinkRoot99.Lanruj.Devel`), so it runs next to the installed Lanruj (Flatpak or AppImage) instead of opening that window.
+- **A separate development build**: anything built from source, without `LANRUJ_PACHET=1`, is a development build that never touches the installed Lanruj: its own application id (`io.github.ThinkRoot99.Lanruj.Devel`), a striped header bar, and its own journal, settings, lock, backups and caches (in `~/.local/share/lanruj-dezvoltare` or `LANRUJ_DIR`). The Flatpak and AppImage recipes build with `LANRUJ_PACHET=1`.
 
 ## [0.4.3] - 2026-11-27
 

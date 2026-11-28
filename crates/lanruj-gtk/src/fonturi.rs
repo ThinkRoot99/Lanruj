@@ -41,7 +41,7 @@ pub fn by_key(key: &str) -> Option<&'static Font> {
 
 /// Pune fonturile la îndemâna aplicației: le scrie o dată în dosarul de cache și le dă lui Pango.
 pub fn register() {
-    let dir = glib::user_cache_dir().join("lanruj").join("fonturi");
+    let dir = glib::user_cache_dir().join(crate::dir_name()).join("fonturi");
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }

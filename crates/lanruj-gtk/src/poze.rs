@@ -49,7 +49,7 @@ pub fn openable(app: &App, abs: &Path) -> PathBuf {
         return abs.to_path_buf();
     }
     let Ok(plain) = app.journal.read_bytes(abs) else { return abs.to_path_buf() };
-    let dir = gtk::glib::user_runtime_dir().join("lanruj");
+    let dir = gtk::glib::user_runtime_dir().join(crate::dir_name());
     if std::fs::create_dir_all(&dir).is_err() {
         return abs.to_path_buf();
     }

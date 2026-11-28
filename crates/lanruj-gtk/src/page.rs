@@ -766,7 +766,7 @@ pub fn open_uri(widget: &impl IsA<gtk::Widget>, uri: &str) {
         let dir = std::env::var_os("XDG_STATE_HOME")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| glib::home_dir().join(".local").join("state"))
-            .join("lanruj");
+            .join(crate::dir_name());
         let _ = std::fs::create_dir_all(&dir);
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("legaturi.log")) {
             use std::io::Write;

@@ -121,11 +121,13 @@ cargo build --release
 ./target/release/lanruj
 ```
 
-To try the app without touching your real journal, point it to another folder:
+A build from source is a **development build** and never touches the installed Lanruj: it uses its own application id (`io.github.ThinkRoot99.Lanruj.Devel`), shows a striped header bar and keeps its journal, settings, lock, backups and caches apart, in `~/.local/share/lanruj-dezvoltare` (or in the folder given with `LANRUJ_DIR`):
 
 ```
-LANRUJ_DIR=/path/to/a/test/folder cargo run
+LANRUJ_DIR=/path/to/a/test/folder ./target/release/lanruj
 ```
+
+The packages (Flatpak and AppImage) are built with `LANRUJ_PACHET=1`, which makes them the final version that uses `~/.lanruj`.
 
 ## Project layout
 
