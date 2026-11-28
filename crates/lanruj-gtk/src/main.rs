@@ -4217,7 +4217,10 @@ fn main() -> glib::ExitCode {
     };
     vechi::migrate();
     integrare::appimage();
-    let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
+    // Varianta de dezvoltare (LANRUJ_DEVEL=1) are identitatea ei: merge alături de Lanruj instalat (Flatpak),
+    // fără ca sistemul s-o confunde cu el și să-i deschidă fereastra.
+    let app_id = if std::env::var_os("LANRUJ_DEVEL").is_some_and(|v| !v.is_empty()) { format!("{APP_ID}.Devel") } else { APP_ID.to_string() };
+    let app = adw::Application::builder().application_id(app_id.as_str()).flags(flags).build();
     app.connect_startup(|_| {
         fonturi::register();
         load_css();

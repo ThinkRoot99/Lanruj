@@ -6,6 +6,9 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 
 ## [Unreleased]
 
+### Added
+- **A separate development build**: started with `LANRUJ_DEVEL=1`, Lanruj uses its own application id (`io.github.ThinkRoot99.Lanruj.Devel`), so it runs next to the installed Lanruj (Flatpak or AppImage) instead of opening that window.
+
 ## [0.4.3] - 2026-11-27
 
 ### Added
