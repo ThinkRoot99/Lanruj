@@ -848,7 +848,10 @@ impl App {
         let short: String = l.text.chars().take(60).collect();
         let more = if l.text.chars().count() > 60 { "…" } else { "" };
         let b = gtk::Button::builder()
-            .label(format!("{} · „{short}{more}”", self.lang.day_title_short(l.diary)))
+            .label(match self.lang {
+                lanruj_core::Lang::Ro => format!("{} · „{short}{more}”", self.lang.day_title_short(l.diary)),
+                lanruj_core::Lang::En => format!("{} · \"{short}{more}\"", self.lang.day_title_short(l.diary)),
+            })
             .css_classes(["flat", "pomenire"])
             .halign(gtk::Align::Start)
             .tooltip_text(tr(self.lang, "Deschide jurnalul exact aici", "Open the journal at this place"))

@@ -6,6 +6,9 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 
 ## [Unreleased]
 
+### Fixed
+- **English quotes for journal places**: in English, the journal places listed in the Index and on pages ("Mentioned in the journal") now use English quotation marks instead of Romanian ones.
+
 ## [0.5.0] - 2026-12-01
 
 ### Changed

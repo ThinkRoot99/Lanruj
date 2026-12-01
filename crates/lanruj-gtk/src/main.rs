@@ -3134,6 +3134,19 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             if std::env::var_os("LANRUJ_MARIT").is_some() {
                 state.window.maximize();
             }
+            // LANRUJ_RAND: un rând început pe rândul de scris (pentru capturile site-ului)
+            if let Ok(t) = std::env::var("LANRUJ_RAND")
+                && let Some(q) = &state.right.quick
+            {
+                q.set_text(&t);
+                // după ce pornirea pune cursorul în câmp (și selectează tot), cursorul trece la sfârșit
+                let q = q.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || {
+                    q.grab_focus_without_selecting();
+                    q.select_region(-1, -1);
+                    q.set_position(-1);
+                });
+            }
             if std::env::var_os("LANRUJ_ECRAN").is_some() {
                 state.window.fullscreen();
             }
