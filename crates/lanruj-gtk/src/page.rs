@@ -121,6 +121,13 @@ impl Page {
                 self.banner.set_visible(true);
             }
         }
+        // Textele din jurnal legate de pagina aceasta (de pagina unei intrări din Index, de o zi, o lună…).
+        if mig.is_none()
+            && let Some(b) = app.page_mentions_box(r)
+        {
+            self.banner.append(&b);
+            self.banner.set_visible(true);
+        }
         let mut any = false;
         // Pozele paginii, pentru fereastra de mărire (← → trec de la una la alta).
         let images = Rc::new(crate::poze::page_images(app, r, &day.items));
@@ -354,13 +361,23 @@ impl Page {
         let mut any = false;
         for (i, it) in idx.items.iter().enumerate() {
             match it {
-                lanruj_core::IndexItem::Entry { title, start, end, .. } => {
+                lanruj_core::IndexItem::Entry { title, start, end, page } => {
                     any = true;
                     let range = lanruj_core::index::range_text(lang, *start, *end);
                     let row = gtk::Box::new(gtk::Orientation::Vertical, 0);
                     row.add_css_class("index-rand");
                     row.append(&gtk::Label::builder().label(title.as_str()).xalign(0.0).wrap(true).css_classes(["index-titlu"]).build());
                     row.append(&gtk::Label::builder().label(range.as_str()).xalign(0.0).css_classes(["index-zile"]).build());
+                    // Locurile din jurnal strânse sub intrare: fiecare deschide jurnalul exact acolo.
+                    let places = page.map(|(date, n)| app.page_mentions(PageRef::Topic { date, n })).unwrap_or_default();
+                    let places_box = (!places.is_empty()).then(|| {
+                        let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+                        b.add_css_class("index-locuri");
+                        for l in &places {
+                            b.append(&app.mention_button(l));
+                        }
+                        b
+                    });
                     row.set_cursor_from_name(Some("pointer"));
                     row.set_tooltip_text(Some(tr(lang, "Clic: deschide pagina lui; clic dreapta: editează sau scoate", "Click: open its page; right-click: edit or remove")));
                     let click = gtk::GestureClick::builder().button(1).build();
@@ -406,11 +423,48 @@ impl Page {
                     });
                     row.add_controller(right);
                     self.list.append(&row);
+                    if let Some(b) = places_box {
+                        self.list.append(&b);
+                    }
                 }
                 lanruj_core::IndexItem::Other(t) if !t.trim().is_empty() => {
                     self.list.append(&gtk::Label::builder().label(t.as_str()).xalign(0.0).wrap(true).css_classes(["intrare", "altceva"]).build());
                 }
                 lanruj_core::IndexItem::Other(_) => {}
+            }
+        }
+        // Textele legate de Index înainte să existe intrările din jurnal (până în 0.4.3): fiecare se poate face intrare.
+        let old: Vec<_> = app.all_diary_links().into_iter().filter(|l| l.target == lanruj_core::diary::Target::Index).collect();
+        if !old.is_empty() {
+            any = true;
+            self.list.append(&gtk::Label::builder().label(tr(lang, "Din jurnal, încă fără intrare", "From the journal, not yet an entry")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
+            for l in old {
+                let line = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+                line.append(&app.mention_button(&l));
+                let make = gtk::Button::builder()
+                    .icon_name("list-add-symbolic")
+                    .css_classes(["flat", "circular"])
+                    .valign(gtk::Align::Center)
+                    .tooltip_text(tr(lang, "Fă din el o intrare în Index (titlul se poate schimba apoi)", "Make it an Index entry (the title can be changed later)"))
+                    .build();
+                let weak = Rc::downgrade(app);
+                make.connect_clicked(move |_| {
+                    let Some(app) = weak.upgrade() else { return };
+                    let title: String = l.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
+                    let res = app.journal.add_index_topic(&title, l.diary, app.lang).and_then(|(date, n)| {
+                        app.journal.relink_diary(&l, &lanruj_core::diary::Target::Page(PageRef::Topic { date, n }), app.lang)
+                    });
+                    match res {
+                        Ok(_) => {
+                            app.diary_links.replace(None);
+                            app.toast(tr(app.lang, "Adăugat în Index", "Added to the Index"));
+                            glib::idle_add_local_once(move || app.go_index());
+                        }
+                        Err(e) => app.error(&e),
+                    }
+                });
+                line.append(&make);
+                self.list.append(&line);
             }
         }
         if !any {

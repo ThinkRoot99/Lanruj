@@ -838,26 +838,80 @@ impl App {
             return;
         }
         b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnalul altor zile", "Mentioned on other days")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
-        for l in links {
-            b.append(&self.mention_button(l.diary, &l.text));
+        for l in &links {
+            b.append(&self.mention_button(l));
         }
     }
 
-    fn mention_button(self: &Rc<Self>, diary: NaiveDate, text: &str) -> gtk::Button {
-        let short: String = text.chars().take(60).collect();
+    /// Un loc din jurnal: ziua și textul legat; clicul deschide jurnalul exact acolo, cu textul selectat.
+    pub fn mention_button(self: &Rc<Self>, l: &lanruj_core::diary::DiaryLink) -> gtk::Button {
+        let short: String = l.text.chars().take(60).collect();
+        let more = if l.text.chars().count() > 60 { "…" } else { "" };
         let b = gtk::Button::builder()
-            .label(format!("{} · „{short}”", self.lang.day_title_short(diary)))
+            .label(format!("{} · „{short}{more}”", self.lang.day_title_short(l.diary)))
             .css_classes(["flat", "pomenire"])
             .halign(gtk::Align::Start)
-            .tooltip_text(tr(self.lang, "Deschide jurnalul zilei", "Open that day's journal"))
+            .tooltip_text(tr(self.lang, "Deschide jurnalul exact aici", "Open the journal at this place"))
             .build();
-        let weak = Rc::downgrade(self);
+        if let Some(c) = b.child().and_then(|c| c.downcast::<gtk::Label>().ok()) {
+            c.set_wrap(true);
+            c.set_xalign(0.0);
+        }
+        let (weak, l) = (Rc::downgrade(self), l.clone());
         b.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
-                app.go_diary(diary);
+                app.open_diary_link(&l);
             }
         });
         b
+    }
+
+    /// Deschide jurnalul zilei unei legături și selectează textul legat (dacă e tot acolo).
+    pub fn open_diary_link(self: &Rc<Self>, l: &lanruj_core::diary::DiaryLink) {
+        self.go_diary(l.diary);
+        let dy = &self.diary;
+        let buf = dy.buf();
+        let Some((a, end)) = line_bounds(&buf, l.line as i32) else { return };
+        let mut s = a;
+        s.forward_chars(l.start as i32);
+        let mut e = s;
+        e.forward_chars(l.text.chars().count() as i32);
+        // jurnalul s-a schimbat între timp: rămâne doar rândul
+        if s.offset() > end.offset() || buf.text(&s, &e, false) != l.text {
+            s = a;
+            e = a;
+        }
+        buf.select_range(&e, &s);
+        dy.view.grab_focus();
+        let v = dy.view.clone();
+        let mark = buf.create_mark(None, &s, false);
+        glib::idle_add_local_once(move || {
+            v.scroll_to_mark(&mark, 0.15, true, 0.0, 0.3);
+            v.buffer().delete_mark(&mark);
+        });
+    }
+
+    /// Legăturile din jurnal spre o pagină (o zi, o săptămână, o lună, Planuri sau pagina unei intrări din Index).
+    pub fn page_mentions(&self, r: PageRef) -> Vec<lanruj_core::diary::DiaryLink> {
+        // în ordinea zilelor, ca un index de caiet
+        let mut v: Vec<_> = self.all_diary_links().into_iter().filter(|l| l.target == Target::Page(r)).collect();
+        v.sort_by_key(|l| (l.diary, l.line, l.start));
+        v
+    }
+
+    /// „Pomenită în jurnal” pentru o pagină: o cutie de pus deasupra rândurilor ei.
+    pub fn page_mentions_box(self: &Rc<Self>, r: PageRef) -> Option<gtk::Box> {
+        let links = self.page_mentions(r);
+        if links.is_empty() {
+            return None;
+        }
+        let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        b.add_css_class("pomeniri");
+        b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnal", "Mentioned in the journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
+        for l in &links {
+            b.append(&self.mention_button(l));
+        }
+        Some(b)
     }
 
     /// Toate legăturile din jurnal (ținute minte până la următoarea salvare).
@@ -878,11 +932,10 @@ impl App {
     }
 
     /// Legăturile din jurnal spre Monitorizarea unei luni.
-    pub fn tracking_mentions(&self, y: i32, m: u32) -> Vec<(NaiveDate, String)> {
+    pub fn tracking_mentions(&self, y: i32, m: u32) -> Vec<lanruj_core::diary::DiaryLink> {
         self.all_diary_links()
             .into_iter()
             .filter(|l| matches!(&l.target, Target::Tracking { year, month, .. } if *year == y && *month == m))
-            .map(|l| (l.diary, l.text))
             .collect()
     }
 
@@ -895,8 +948,8 @@ impl App {
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
         b.add_css_class("pomeniri");
         b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnal", "Mentioned in the journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
-        for (d, t) in links {
-            b.append(&self.mention_button(d, &t));
+        for l in &links {
+            b.append(&self.mention_button(l));
         }
         Some(b)
     }
@@ -1020,6 +1073,54 @@ impl App {
         self.schedule_diary_save();
     }
 
+    /// „Intrare nouă în Index”: cere titlul (pornește cu textul selectat, se poate schimba oricând din Index),
+    /// face intrarea cu pagina ei și leagă textul de ea.
+    fn diary_link_new_index(self: &Rc<Self>, sel: Option<(i32, i32)>) {
+        let lang = self.lang;
+        let buf = self.diary.buf();
+        let chosen = match sel {
+            Some((a, b)) if a != b => buf.text(&buf.iter_at_offset(a), &buf.iter_at_offset(b), false).to_string(),
+            _ => String::new(),
+        };
+        let title: String = chosen.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
+        let dlg = adw::AlertDialog::builder()
+            .heading(tr(lang, "Intrare nouă în Index", "New Index entry"))
+            .body(tr(
+                lang,
+                "Titlul apare în Index; îl poți schimba oricând de acolo, fără să se schimbe jurnalul.",
+                "The title shows in the Index; you can change it there at any time without changing the journal.",
+            ))
+            .build();
+        let entry = gtk::Entry::builder().text(title.as_str()).activates_default(true).placeholder_text(tr(lang, "de exemplu: Concediu în Grecia", "for example: Holiday in Greece")).build();
+        dlg.set_extra_child(Some(&entry));
+        dlg.add_responses(&[("renunta", tr(lang, "Renunță", "Cancel")), ("adauga", tr(lang, "Adaugă în Index", "Add to the Index"))]);
+        dlg.set_response_appearance("adauga", adw::ResponseAppearance::Suggested);
+        dlg.set_default_response(Some("adauga"));
+        dlg.set_close_response("renunta");
+        let ok = dlg.clone();
+        entry.connect_changed(move |e| ok.set_response_enabled("adauga", !e.text().trim().is_empty()));
+        dlg.set_response_enabled("adauga", !title.trim().is_empty());
+        let (weak, e2) = (Rc::downgrade(self), entry.clone());
+        dlg.connect_response(None, move |_, r| {
+            let Some(app) = weak.upgrade() else { return };
+            let t = e2.text().trim().to_string();
+            if r != "adauga" || t.is_empty() {
+                app.diary.view.grab_focus();
+                return;
+            }
+            let date = app.diary.date.get().unwrap_or(app.today.get());
+            match app.journal.add_index_topic(&t, date, app.lang) {
+                Ok((d, n)) => {
+                    app.diary_link_to(sel, &Target::Page(PageRef::Topic { date: d, n }), &t);
+                    app.toast(tr(app.lang, "Adăugat în Index", "Added to the Index"));
+                }
+                Err(e) => app.error(&e),
+            }
+        });
+        dlg.present(Some(&self.window));
+        entry.grab_focus();
+    }
+
     /// Fereastra „Leagă de…”: o zi din calendar și, pentru ea, rândurile, paginile și Monitorizarea.
     fn diary_link_dialog(self: &Rc<Self>) {
         let lang = self.lang;
@@ -1138,9 +1239,39 @@ impl App {
                     (tr(lang, "Planul săptămânii", "Week plan"), Target::Page(wk), tr(lang, "planul săptămânii", "the week plan").to_string()),
                     (tr(lang, "Pagina lunii", "Month page"), Target::Page(PageRef::Month { year: y, month: m }), lang.month(m).to_lowercase()),
                     (tr(lang, "Planuri, luna aceasta", "Future log, this month"), Target::Page(PageRef::Future { year: y, month: m }), tr(lang, "planuri", "plans").to_string()),
-                    ("Index", Target::Index, "index".to_string()),
                 ] {
                     list.append(&row(label, t, name));
+                }
+                // Indexul: o intrare nouă, cu titlul ei, sau una existentă (o intrare poate strânge mai multe locuri).
+                list.append(&section("Index"));
+                let nou = gtk::Button::builder().css_classes(["flat", "rand-legatura"]).build();
+                nou.set_child(Some(&gtk::Label::builder().label(tr(lang, "+ Intrare nouă în Index…", "+ New Index entry…")).xalign(0.0).build()));
+                let (weak, dlg2) = (Rc::downgrade(&app), dlg.clone());
+                nou.connect_clicked(move |_| {
+                    dlg2.close();
+                    if let Some(app) = weak.upgrade() {
+                        app.diary_link_new_index(sel);
+                    }
+                });
+                list.append(&nou);
+                if let Ok(idx) = app.journal.load_index() {
+                    for (i, it) in idx.items.iter().enumerate() {
+                        let lanruj_core::IndexItem::Entry { title, start, end, .. } = it else { continue };
+                        let label = format!("{title} · {}", lanruj_core::index::range_text(lang, *start, *end));
+                        let b = gtk::Button::builder().css_classes(["flat", "rand-legatura"]).build();
+                        b.set_child(Some(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build()));
+                        let (weak, dlg2, title) = (Rc::downgrade(&app), dlg.clone(), title.clone());
+                        b.connect_clicked(move |_| {
+                            dlg2.close();
+                            let Some(app) = weak.upgrade() else { return };
+                            match app.journal.index_topic(i, app.lang) {
+                                Ok(Some((date, n))) => app.diary_link_to(sel, &Target::Page(PageRef::Topic { date, n }), &title),
+                                Ok(None) => {}
+                                Err(e) => app.error(&e),
+                            }
+                        });
+                        list.append(&b);
+                    }
                 }
                 list.append(&section(&format!("{} · {}", tr(lang, "Monitorizare", "Tracking"), lang.month(m))));
                 for (label, tab) in [(tr(lang, "Activități", "Activities"), "activitati"), (tr(lang, "Somn", "Sleep"), "somn"), (tr(lang, "Serviciu", "Work"), "serviciu")] {

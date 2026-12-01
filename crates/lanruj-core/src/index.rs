@@ -276,6 +276,29 @@ impl Journal {
         self.write_text(&path, &day.to_markdown(Lang::Ro))
     }
 
+    /// O intrare nouă în index, cu pagina ei, pentru un loc din jurnal: întoarce pagina (ziua, numărul).
+    pub fn add_index_topic(&self, title: &str, date: NaiveDate, lang: Lang) -> io::Result<(NaiveDate, u8)> {
+        let mut idx = self.load_index()?;
+        let n = self.create_topic(title, date)?;
+        idx.add(title, date, None, Some((date, n)));
+        self.save_index(&idx, lang)?;
+        Ok((date, n))
+    }
+
+    /// Pagina intrării `i` din index; dacă nu are încă, o primește acum (ca la primul clic pe ea).
+    pub fn index_topic(&self, i: usize, lang: Lang) -> io::Result<Option<(NaiveDate, u8)>> {
+        let mut idx = self.load_index()?;
+        let Some(IndexItem::Entry { title, start, page, .. }) = idx.items.get_mut(i) else { return Ok(None) };
+        if page.is_none() {
+            let n = self.create_topic(title, *start)?;
+            *page = Some((*start, n));
+            let p = *page;
+            self.save_index(&idx, lang)?;
+            return Ok(p);
+        }
+        Ok(*page)
+    }
+
     pub fn index_path(&self) -> std::path::PathBuf {
         self.root().join("index.md")
     }
@@ -365,6 +388,26 @@ mod tests {
         assert!(j.pages().contains(&crate::PageRef::Topic { date: d(2026, 11, 23), n: 2 }));
         let found = j.search("hotel", crate::search::Filter::default(), 10);
         assert_eq!(found[0].0, r);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn intrare_din_jurnal() {
+        let root = std::env::temp_dir().join(format!("lanruj-intrare-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let j = Journal::new(&root);
+        // o intrare făcută din jurnal are de la început pagina ei
+        let p = j.add_index_topic("Concediu în Grecia", d(2026, 11, 20), Lang::Ro).unwrap();
+        assert_eq!(p, (d(2026, 11, 20), 1));
+        assert!(fs::read_to_string(root.join("pagini/2026-11-20.md")).unwrap().starts_with("# Concediu în Grecia"));
+        // o intrare scrisă de mână primește pagina când e legată din jurnal; a doua oară e aceeași
+        let mut idx = j.load_index().unwrap();
+        idx.add("Ziua lui Andrei", d(2026, 11, 30), None, None);
+        j.save_index(&idx, Lang::Ro).unwrap();
+        let i = j.load_index().unwrap().items.iter().position(|it| matches!(it, IndexItem::Entry { title, .. } if title == "Ziua lui Andrei")).unwrap();
+        assert_eq!(j.index_topic(i, Lang::Ro).unwrap(), Some((d(2026, 11, 30), 1)));
+        assert_eq!(j.index_topic(i, Lang::Ro).unwrap(), Some((d(2026, 11, 30), 1)), "aceeași pagină");
+        assert!(fs::read_to_string(root.join("index.md")).unwrap().contains("[Ziua lui Andrei](pagini/2026-11-30.md)"));
         fs::remove_dir_all(root).unwrap();
     }
 

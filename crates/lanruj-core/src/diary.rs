@@ -544,10 +544,12 @@ impl Target {
     }
 }
 
-/// O legătură din jurnal: ziua jurnalului, textul legat și unde duce.
+/// O legătură din jurnal: ziua jurnalului, locul ei (rândul și caracterul de la care începe), textul legat și unde duce.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiaryLink {
     pub diary: NaiveDate,
+    pub line: usize,
+    pub start: usize,
     pub text: String,
     pub target: Target,
 }
@@ -628,8 +630,9 @@ impl Journal {
         let mut out = Vec::new();
         for d in self.diary_dates() {
             let Ok(text) = self.load_diary(d) else { continue };
-            for line in parse_doc(&text) {
+            for (li, line) in parse_doc(&text).into_iter().enumerate() {
                 let mut k = 0;
+                let mut at = 0;
                 while k < line.spans.len() {
                     let link = line.spans[k].style.link.clone();
                     let mut j = k;
@@ -638,14 +641,39 @@ impl Journal {
                         t.push_str(&line.spans[j].text);
                         j += 1;
                     }
+                    let n = t.chars().count();
                     if let Some(target) = link.as_deref().and_then(Target::parse) {
-                        out.push(DiaryLink { diary: d, text: t, target });
+                        out.push(DiaryLink { diary: d, line: li, start: at, text: t, target });
                     }
+                    at += n;
                     k = j;
                 }
             }
         }
         out
+    }
+
+    /// Mută legătura de la locul `l` (rândul și începutul ei) spre `to`, în fișierul zilei de jurnal.
+    /// Întoarce `false` dacă legătura nu mai e acolo (jurnalul s-a schimbat între timp).
+    pub fn relink_diary(&self, l: &DiaryLink, to: &Target, lang: Lang) -> io::Result<bool> {
+        let text = self.load_diary(l.diary)?;
+        let mut lines = parse_doc(&text);
+        let Some(line) = lines.get_mut(l.line) else { return Ok(false) };
+        let (from, url) = (l.target.to_url(), to.to_url());
+        let mut at = 0;
+        let mut done = false;
+        for s in &mut line.spans {
+            let n = s.text.chars().count();
+            if at >= l.start && at < l.start + l.text.chars().count() && s.style.link.as_deref() == Some(from.as_str()) {
+                s.style.link = Some(url.clone());
+                done = true;
+            }
+            at += n;
+        }
+        if done {
+            self.save_diary(l.diary, &to_doc(&lines), lang)?;
+        }
+        Ok(done)
     }
 
     /// Semnul rândului `index` din pagina `r`; dacă nu are, primește unul acum.
@@ -734,7 +762,16 @@ mod tests {
         assert_eq!(j.diary_days(2026, 11), vec![21]);
         let l = j.diary_links();
         assert_eq!(l[0].text, "bună");
+        assert_eq!((l[0].line, l[0].start), (1, 5), "locul legăturii: al doilea rând, după „O zi ”");
         assert_eq!(l[0].target, Target::Entry(PageRef::Day(d), "k3f9".into()));
+        // o legătură veche spre Index devine legătura spre pagina unei intrări din Index
+        j.save_diary(d, "Am fost la [mare](lanruj:index) și la [munte](lanruj:index).", Lang::Ro).unwrap();
+        let l = j.diary_links();
+        assert_eq!((l[1].text.as_str(), l[1].start), ("munte", 22));
+        let topic = Target::Page(PageRef::Topic { date: d, n: 1 });
+        assert!(j.relink_diary(&l[1], &topic, Lang::Ro).unwrap());
+        assert_eq!(j.load_diary(d).unwrap(), "Am fost la [mare](lanruj:index) și la [munte](lanruj:pagina/2026-11-21-1).");
+        assert!(!j.relink_diary(&l[1], &topic, Lang::Ro).unwrap(), "a doua oară nu mai e acolo");
         j.add(d, crate::parse_quick(". sună la service").unwrap(), Lang::Ro).unwrap();
         let id = j.entry_anchor(PageRef::Day(d), 0, Lang::Ro).unwrap().unwrap();
         assert_eq!(j.entry_anchor(PageRef::Day(d), 0, Lang::Ro).unwrap().unwrap(), id, "semnul rămâne");

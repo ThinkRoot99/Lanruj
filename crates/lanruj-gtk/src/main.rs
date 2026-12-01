@@ -310,20 +310,7 @@ impl App {
 
     /// Clic pe un rând din index: deschide pagina lui (o creează la primul clic).
     pub fn open_index_item(self: &Rc<Self>, i: usize) {
-        let res = self.journal.load_index().and_then(|mut idx| {
-            let Some(lanruj_core::IndexItem::Entry { title, start, page, .. }) = idx.items.get_mut(i) else {
-                return Ok(None);
-            };
-            if page.is_none() {
-                let n = self.journal.create_topic(title, *start)?;
-                *page = Some((*start, n));
-                let p = *page;
-                self.journal.save_index(&idx, self.lang)?;
-                return Ok(p);
-            }
-            Ok(*page)
-        });
-        match res {
+        match self.journal.index_topic(i, self.lang) {
             Ok(Some((d, n))) => {
                 self.leave_search();
                 self.editing.set(None);
@@ -3164,6 +3151,24 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
                 }
                 Ok("ghid") => {
                     gtk::prelude::WidgetExt::activate_action(&state.window, "win.guide", None).ok();
+                }
+                // pagina unei intrări din Index (pagina:2026-11-20-1)
+                Ok(v) if v.starts_with("pagina:") => {
+                    if let Some((d, n)) = v["pagina:".len()..].rsplit_once('-')
+                        && let (Ok(d), Ok(n)) = (NaiveDate::parse_from_str(d, "%Y-%m-%d"), n.parse())
+                    {
+                        state.go_page(PageRef::Topic { date: d, n });
+                    }
+                }
+                // primul loc din jurnal legat de o intrare din Index, deschis exact acolo
+                Ok("primul-loc") => {
+                    let first = state.all_diary_links().into_iter().find(|l| matches!(l.target, lanruj_core::diary::Target::Page(PageRef::Topic { .. })));
+                    if let Some(l) = first {
+                        state.open_diary_link(&l);
+                        let buf = state.diary.view.buffer();
+                        let sel = buf.selection_bounds().map(|(a, b)| buf.text(&a, &b, false).to_string()).unwrap_or_default();
+                        eprintln!("PROBA loc deschis: {} rândul {} → selectat „{sel}” (așteptat „{}”)", l.diary, l.line, l.text);
+                    }
                 }
                 Ok(v) if v.starts_with("cauta:") => {
                     state.open_search();

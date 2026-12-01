@@ -200,6 +200,10 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>Clic dreapta</b> pe rând: <b>Editează</b> (titlul și zilele) sau <b>Scoate din index</b>.\n\
          Rândurile din pagina lui care încep cu o dată (<tt>26.11 Delfinariu</tt>, <tt>26.11.2026 …</tt> sau doar <tt>26 …</tt>) \
          apar și în ziua aceea, sub banda „Concediu · ziua 4 din 8”.\n\
+         <b>Din jurnal</b>: selectezi un text (o propoziție, un titlu), apeși butonul cu calendarul (Ctrl+L) și, la <b>Index</b>, alegi \
+         <b>+ Intrare nouă în Index</b> (titlul pornește cu textul selectat; îl schimbi cum vrei) sau o intrare care există deja. \
+         O intrare strânge oricâte locuri din jurnal: apar sub titlul ei, în Index, și pe pagina ei, la „Pomenită în jurnal”; clicul pe unul \
+         deschide jurnalul exact acolo, cu textul selectat. Schimbarea titlului din Index nu schimbă jurnalul.\n\
          În dreapta Indexului, automat: lunile cu zilele scrise și etichetele cu zilele lor.\n\n\
          <b>Calendarul lunii</b> (în Pagina lunii): dublu clic pe o zi și scrii ce e atunci; mai multe lucruri pe aceeași zi \
          le desparți cu punct și virgulă (<tt>;</tt>); dacă golești textul, rândul zilei dispare. Clic pe număr deschide ziua.",
@@ -210,6 +214,10 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>Right-click</b> the line: <b>Edit</b> (title and days) or <b>Remove from index</b>.\n\
          Lines on its page that start with a date (<tt>26.11 Dolphinarium</tt>, <tt>26.11.2026 …</tt> or just <tt>26 …</tt>) \
          also show on that day, under the band \"Holiday · day 4 of 8\".\n\
+         <b>From the journal</b>: select some text (a sentence, a heading), press the calendar button (Ctrl+L) and, under <b>Index</b>, choose \
+         <b>+ New Index entry</b> (the title starts as the selected text; change it as you like) or an entry that already exists. \
+         An entry gathers any number of journal places: they show under its title in the Index, and on its page, under \"Mentioned in the journal\"; \
+         clicking one opens the journal at that exact place, with the text selected. Changing the title in the Index never changes the journal.\n\
          On the right of the Index, automatically: months with written days and tags with their days.\n\n\
          <b>Month calendar</b> (Month page): double-click a day and write what's on; separate several things on the same day \
          with <tt>;</tt>; empty the text to remove the day's line. Click the number to open the day.",
