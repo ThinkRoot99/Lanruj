@@ -42,17 +42,17 @@ These work everywhere in the app.
 
 ## Day, week and month pages and the future log
 
-On these pages you write short lines: tasks, events and notes. You type them in the field at the bottom of the page.
+On these pages you write short lines: tasks, events and notes. You type them straight on the page, on the writing line after the last entry.
 
 | Keys | What they do |
 |---|---|
-| **Enter** (in the bottom field) | Adds the line you have typed. Start it with `.` for a task, `o` for an event or `-` for a note (see [Signs at the start of a line](#signs-at-the-start-of-a-line)). |
+| **Enter** (on the writing line) | Adds the line you have typed. Start it with `.` for a task, `o` for an event or `-` for a note (see [Signs at the start of a line](#signs-at-the-start-of-a-line)). |
 | **↑ / ↓** | Selects the line above or below. |
 | **Enter** (on a selected line) | Lets you edit the selected line. |
 | **Ctrl+Enter** | Ticks the selected task as done, or unticks it. |
 | **Delete** | Deletes the selected line. |
 | **Tab / Shift+Tab** | Moves the selected line under the one above it, as a sub-item, or takes it back out. |
-| **Esc** | Takes you back to the writing field at the bottom. |
+| **Esc** | Takes you back to the writing line. |
 
 While you are editing a line:
 
@@ -131,11 +131,11 @@ If you are used to the Vim editor, you can move around the pages with its keys. 
 | **t** | Back to today. |
 | **x** | Ticks or unticks the selected task. |
 | **i** | Edits the selected line. |
-| **o** | Writes a new line in the field at the bottom. |
+| **o** | Writes a new line on the writing line. |
 | **d d** | Deletes the selected line. |
 | **> > / < <** | Moves the line under the one above it, or takes it back out. |
 | **/** | Searches everywhere. |
-| **Esc** | Leaves the writing field, so the Vim keys work again. |
+| **Esc** | Leaves the writing line, so the Vim keys work again. |
 
 ## Signs at the start of a line
 

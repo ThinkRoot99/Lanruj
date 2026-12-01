@@ -540,7 +540,7 @@ impl Wizard {
                 "- Aceasta e o notă: un gând, o întâmplare, ceva de ținut minte",
                 "- [ ] * O sarcină importantă, cu steluță",
                 "- ! O idee, cu semnul exclamării",
-                "- Scrie în câmpul de jos „. ” pentru sarcină, „o ” pentru eveniment și „- ” pentru notă. Exemplele acestea le poți șterge oricând.",
+                "- Scrie pe rândul de sub aceste exemple „. ” pentru sarcină, „o ” pentru eveniment și „- ” pentru notă, apoi Enter. Exemplele acestea le poți șterge oricând.",
             ],
             Lang::En => [
                 "- [ ] Welcome! This is a task: click the dot on the left to tick it",
@@ -548,7 +548,7 @@ impl Wizard {
                 "- This is a note: a thought, something that happened, something to remember",
                 "- [ ] * An important task, with a star",
                 "- ! An idea, with an exclamation mark",
-                "- In the field below, type \". \" for a task, \"o \" for an event and \"- \" for a note. You can delete these examples any time.",
+                "- On the line under these examples, type \". \" for a task, \"o \" for an event and \"- \" for a note, then Enter. You can delete these examples any time.",
             ],
         };
         let text = format!("# {}\n\n{}\n", lang.day_title(today), example.join("\n"));

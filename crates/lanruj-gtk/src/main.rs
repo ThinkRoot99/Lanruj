@@ -482,6 +482,8 @@ impl App {
         for q in [&self.left.quick, &self.right.quick].into_iter().flatten() {
             q.set_placeholder_text(Some(ph));
         }
+        self.left.place_quick();
+        self.right.place_quick();
         self.refresh_migration_header();
         let on_today = !month_view && !future_view && !week_view && !index_view && !topic_view && !tracking_view && self.shown.get() == self.today.get();
         self.today_button.set_visible(!self.migrating() && !on_today);
@@ -1283,13 +1285,13 @@ impl App {
             (
                 tr(l, "Pagini: zi, săptămână, lună, Planuri", "Pages: day, week, month, future log"),
                 vec![
-                    (tr(l, "În câmpul de jos: adaugă rândul scris (. sarcină, o eveniment, - notă)", "In the bottom field: add the line you typed (. task, o event, - note)"), "Return"),
+                    (tr(l, "Pe rândul de scris: adaugă rândul (. sarcină, o eveniment, - notă)", "On the writing line: add the line you typed (. task, o event, - note)"), "Return"),
                     (tr(l, "Alege rândul de deasupra sau de dedesubt", "Select the line above or below"), "Up Down"),
                     (tr(l, "Editează rândul ales", "Edit the selected line"), "Return"),
                     (tr(l, "Bifează sau debifează sarcina aleasă", "Tick or untick the selected task"), "<Control>Return"),
                     (tr(l, "Șterge rândul ales", "Delete the selected line"), "Delete"),
                     (tr(l, "Pune rândul ales sub cel de deasupra / îl scoate de sub el", "Put the selected line under the one above / take it out"), "Tab <Shift>Tab"),
-                    (tr(l, "Înapoi în câmpul de scris de jos", "Back to the bottom writing field"), "Escape"),
+                    (tr(l, "Înapoi pe rândul de scris", "Back to the writing line"), "Escape"),
                     (tr(l, "La editarea unui rând: legătură web pe textul selectat", "While editing a line: web link on the selected text"), "<Control>k"),
                     (tr(l, "La editarea unui rând: salvează schimbarea", "While editing a line: save the change"), "Return"),
                     (tr(l, "La editarea unui rând: renunță la schimbare", "While editing a line: discard the change"), "Escape"),
@@ -1354,11 +1356,11 @@ impl App {
             (tr(l, "Înapoi la azi", "Back to today"), "t"),
             (tr(l, "Bifează sau debifează sarcina aleasă", "Tick or untick the selected task"), "x"),
             (tr(l, "Editează rândul ales", "Edit the selected line"), "i"),
-            (tr(l, "Scrie un rând nou în câmpul de jos", "Write a new line in the bottom field"), "o"),
+            (tr(l, "Scrie un rând nou, pe rândul de scris", "Write a new line on the writing line"), "o"),
             (tr(l, "Șterge rândul ales", "Delete the selected line"), "d&d"),
             (tr(l, "Pune rândul sub cel de deasupra / îl scoate de sub el", "Put the line under the one above / take it out"), "greater&greater less&less"),
             (tr(l, "Caută peste tot", "Search everywhere"), "slash"),
-            (tr(l, "Ieși din câmpul de scris (tastele Vim merg din nou)", "Leave the writing field (the Vim keys work again)"), "Escape"),
+            (tr(l, "Ieși de pe rândul de scris (tastele Vim merg din nou)", "Leave the writing line (the Vim keys work again)"), "Escape"),
         ] {
             sec.add(adw::ShortcutsItem::new(what, accel));
         }
@@ -1582,8 +1584,8 @@ impl App {
             .title(tr(lang, "Taste ca în Vim", "Vim keys"))
             .subtitle(tr(
                 lang,
-                "În afara câmpului de scris: j k alege, h l pagina, x bifează, i editează, o scrie, dd șterge, >> << mută, / caută; Esc iese din câmp",
-                "Outside the writing field: j k select, h l page, x check, i edit, o write, dd delete, >> << indent, / search; Esc leaves the field",
+                "În afara rândului de scris: j k alege, h l pagina, x bifează, i editează, o scrie, dd șterge, >> << mută, / caută; Esc iese de pe el",
+                "Outside the writing line: j k select, h l page, x check, i edit, o write, dd delete, >> << indent, / search; Esc leaves it",
             ))
             .active(s.vim)
             .build();
@@ -2960,10 +2962,18 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             let s = state.clone();
             glib::idle_add_local_once(move || {
                 let q = s.right.quick.clone().expect("câmp");
+                q.grab_focus();
                 for t in [". Unu", ". Doi", "- Trei"] {
                     q.set_text(t);
                     q.emit_activate();
                 }
+                // #1: rândul de scris e în pagină, după ultima intrare, și cursorul rămâne în el după Enter
+                let in_page = q.parent().is_some_and(|p| p.has_css_class("lista-pagina") || p.last_child().as_ref() == Some(q.upcast_ref()));
+                eprintln!(
+                    "selftest-taste: rândul de scris e ultimul în pagină={} și are cursorul={}",
+                    in_page && q.next_sibling().is_none(),
+                    q.has_focus() || q.focus_child().is_some()
+                );
                 q.grab_focus();
                 let none = gdk::ModifierType::empty();
                 s.entry_key(gdk::Key::Up, none);

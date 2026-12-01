@@ -178,6 +178,24 @@ window.hartie-alba .pagina { background-image: none; }
   box-shadow: none;
 }
 
+/* Rândul de scris din pagină (#1): ca textul din Jurnal, direct pe hârtie, fără chenar și fără fundal. */
+.pagina entry.rapid.rand-scris,
+.pagina entry.rapid.rand-scris:focus-within {
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  min-height: 26px;
+  padding: 0;
+  font-size: 15px;
+  color: var(--cerneala);
+}
+.pagina entry.rapid.rand-scris text placeholder { color: alpha(var(--cerneala), 0.38); font-style: italic; }
+.pagina entry.rapid.rand-scris image { opacity: 0.35; }
+.pagina entry.rapid.rand-scris:hover image,
+.pagina entry.rapid.rand-scris:focus-within image { opacity: 0.8; }
+
 .calendar-mic {
   margin: 0 12px 14px 12px;
   border-radius: 10px;

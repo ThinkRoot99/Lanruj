@@ -6,6 +6,9 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 
 ## [Unreleased]
 
+### Changed
+- **Writing straight on the page** ([#1](https://github.com/ThinkRoot99/Lanruj/issues/1), an idea from Billy): the writing field at the bottom of the page is gone. You now write on the page itself, on the line right after the last entry, which looks like the text in the Journal (no frame, no background): type, press Enter, the entry appears and the cursor stays on the next line. The signs, ↑ ↓ to select, Tab for notes, the paperclip for pictures and the Vim keys work as before.
+
 ### Added
 - **Journal text in the Index** ([#2](https://github.com/ThinkRoot99/Lanruj/issues/2)): in the journal, select some text, press the calendar button (Ctrl+L) and choose **+ New Index entry** or an existing entry under **Index**. The entry starts with the selected text as its title, which can be edited from the Index without changing the journal. One entry gathers several journal places; they are listed under it in the Index and on its page ("Mentioned in the journal"), and each opens the journal at that exact place, with the text selected. Text linked to the Index before this version is listed under "From the journal, not yet an entry", with a button to make it one.
 - **"Mentioned in the journal" on every page**: a day, the week plan, the month, the future log or an Index page now shows the journal texts linked to it; clicking one opens the journal at that place.

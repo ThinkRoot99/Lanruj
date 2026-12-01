@@ -42,17 +42,17 @@ Tastele acestea merg oriunde în aplicație.
 
 ## Paginile zilei, săptămânii și lunii și Planurile
 
-Pe paginile acestea scrii rânduri scurte: sarcini, evenimente și notițe. Le scrii în câmpul din josul paginii.
+Pe paginile acestea scrii rânduri scurte: sarcini, evenimente și notițe. Le scrii direct în pagină, pe rândul de scris de după ultima intrare.
 
 | Taste | Ce fac |
 |---|---|
-| **Enter** (în câmpul de jos) | Adaugă rândul scris. Începe-l cu `.` pentru o sarcină, cu `o` pentru un eveniment sau cu `-` pentru o notiță (vezi [Semnele de la începutul rândului](#semnele-de-la-începutul-rândului)). |
+| **Enter** (pe rândul de scris) | Adaugă rândul scris. Începe-l cu `.` pentru o sarcină, cu `o` pentru un eveniment sau cu `-` pentru o notiță (vezi [Semnele de la începutul rândului](#semnele-de-la-începutul-rândului)). |
 | **↑ / ↓** | Alege rândul de deasupra sau de dedesubt. |
 | **Enter** (pe un rând ales) | Te lasă să modifici rândul ales. |
 | **Ctrl+Enter** | Bifează sarcina aleasă ca făcută sau o debifează. |
 | **Delete** | Șterge rândul ales. |
 | **Tab / Shift+Tab** | Mută rândul ales sub cel de deasupra, ca subpunct, sau îl scoate de acolo. |
-| **Esc** | Te întoarce în câmpul de scris de jos. |
+| **Esc** | Te întoarce pe rândul de scris. |
 
 Cât timp modifici un rând:
 
@@ -131,11 +131,11 @@ Dacă ești obișnuit cu editorul Vim, te poți mișca prin pagini cu tastele lu
 | **t** | Înapoi la azi. |
 | **x** | Bifează sau debifează sarcina aleasă. |
 | **i** | Modifică rândul ales. |
-| **o** | Scrie un rând nou în câmpul de jos. |
+| **o** | Scrie un rând nou, pe rândul de scris. |
 | **d d** | Șterge rândul ales. |
 | **> > / < <** | Mută rândul sub cel de deasupra sau îl scoate de acolo. |
 | **/** | Caută peste tot. |
-| **Esc** | Iese din câmpul de scris, ca tastele Vim să meargă din nou. |
+| **Esc** | Iese de pe rândul de scris, ca tastele Vim să meargă din nou. |
 
 ## Semnele de la începutul rândului
 

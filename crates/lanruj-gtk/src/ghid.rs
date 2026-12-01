@@ -10,9 +10,9 @@ use std::rc::Rc;
 const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     (
         "Cum începi",
-        "<b>Prima pornire</b>: Lanruj te întreabă limba, hârtia, fontul și mărimea scrisului și dacă vrei jurnalul criptat (cu parolă și cheie de recuperare), apoi deschide ziua de azi cu un mic exemplu al semnelor, pe care îl poți șterge. Toate se pot schimba apoi din Setări.\n\nO zi obișnuită cu Lanruj:\n\n         <b>1.</b> Deschizi aplicația: ești pe ziua de azi, cu cursorul în câmpul de jos.\n         <b>2.</b> Scrii ce ai de făcut, câte un rând, și apeși Enter după fiecare: <tt>. Sună la bancă</tt>,          <tt>o 18:00 Cină cu familia</tt>, <tt>- Prima zăpadă</tt>.\n         <b>3.</b> Când termini o sarcină, dai clic pe punctul din fața ei: devine ×.\n         <b>4.</b> Ca să adaugi o notiță sub o intrare (de exemplu „frig, dar senin” sub „Plimbare”), o scrii jos,          apoi o alegi cu ↑ și apeși <b>Tab</b>: trece sub intrarea de deasupra.\n         <b>5.</b> Vrei să schimbi ceva? Dublu clic pe intrare (sau clic dreapta → Editează).\n         <b>6.</b> Seara, Lanruj îți arată ce n-ai terminat: alegi mâine, altă zi, renunț sau o las (vezi Migrarea).\n         <b>7.</b> Sub zi pui etichete și nota zilei; cu agrafa din câmpul de jos, poze.\n\n         Pentru lucruri care nu țin de o zi anume: planul săptămânii, lista lunii, Planurile pentru lunile care vin          și Indexul pentru ce vrei să găsești ușor mai târziu.",
+        "<b>Prima pornire</b>: Lanruj te întreabă limba, hârtia, fontul și mărimea scrisului și dacă vrei jurnalul criptat (cu parolă și cheie de recuperare), apoi deschide ziua de azi cu un mic exemplu al semnelor, pe care îl poți șterge. Toate se pot schimba apoi din Setări.\n\nO zi obișnuită cu Lanruj:\n\n         <b>1.</b> Deschizi aplicația: ești pe ziua de azi, cu cursorul pe rândul de scris, chiar sub ultima intrare.\n         <b>2.</b> Scrii ce ai de făcut, câte un rând, și apeși Enter după fiecare: <tt>. Sună la bancă</tt>,          <tt>o 18:00 Cină cu familia</tt>, <tt>- Prima zăpadă</tt>.\n         <b>3.</b> Când termini o sarcină, dai clic pe punctul din fața ei: devine ×.\n         <b>4.</b> Ca să adaugi o notiță sub o intrare (de exemplu „frig, dar senin” sub „Plimbare”), o scrii pe rândul de scris,          apoi o alegi cu ↑ și apeși <b>Tab</b>: trece sub intrarea de deasupra.\n         <b>5.</b> Vrei să schimbi ceva? Dublu clic pe intrare (sau clic dreapta → Editează).\n         <b>6.</b> Seara, Lanruj îți arată ce n-ai terminat: alegi mâine, altă zi, renunț sau o las (vezi Migrarea).\n         <b>7.</b> Sub zi pui etichete și nota zilei; cu agrafa de la capătul rândului de scris, poze.\n\n         Pentru lucruri care nu țin de o zi anume: planul săptămânii, lista lunii, Planurile pentru lunile care vin          și Indexul pentru ce vrei să găsești ușor mai târziu.",
         "Getting started",
-        "<b>First start</b>: Lanruj asks for the language, the paper, the font and text size, and whether you want the journal encrypted (with a password and a recovery key), then opens today with a small example of the signs, which you can delete. All of it can be changed later in Preferences.\n\nA usual day with Lanruj:\n\n         <b>1.</b> Open the app: you are on today, with the cursor in the field at the bottom.\n         <b>2.</b> Write what you have to do, one line at a time, pressing Enter after each: <tt>. Call the bank</tt>,          <tt>o 18:00 Family dinner</tt>, <tt>- First snow</tt>.\n         <b>3.</b> When you finish a task, click the dot in front of it: it becomes ×.\n         <b>4.</b> To add a note under an entry (for example \"cold but clear\" under \"Walk\"), write it at the bottom,          select it with ↑ and press <b>Tab</b>: it goes under the entry above.\n         <b>5.</b> Want to change something? Double-click the entry (or right-click → Edit).\n         <b>6.</b> In the evening, Lanruj shows what you didn't finish: choose tomorrow, another day, drop or keep (see Migration).\n         <b>7.</b> Under the day add tags and the day rating; with the paperclip in the bottom field, pictures.\n\n         For things that don't belong to a day: the week's plan, the month's list, the future log for the coming months,          and the Index for what you want to find easily later.",
+        "<b>First start</b>: Lanruj asks for the language, the paper, the font and text size, and whether you want the journal encrypted (with a password and a recovery key), then opens today with a small example of the signs, which you can delete. All of it can be changed later in Preferences.\n\nA usual day with Lanruj:\n\n         <b>1.</b> Open the app: you are on today, with the cursor on the writing line, right under the last entry.\n         <b>2.</b> Write what you have to do, one line at a time, pressing Enter after each: <tt>. Call the bank</tt>,          <tt>o 18:00 Family dinner</tt>, <tt>- First snow</tt>.\n         <b>3.</b> When you finish a task, click the dot in front of it: it becomes ×.\n         <b>4.</b> To add a note under an entry (for example \"cold but clear\" under \"Walk\"), write it on the writing line,          select it with ↑ and press <b>Tab</b>: it goes under the entry above.\n         <b>5.</b> Want to change something? Double-click the entry (or right-click → Edit).\n         <b>6.</b> In the evening, Lanruj shows what you didn't finish: choose tomorrow, another day, drop or keep (see Migration).\n         <b>7.</b> Under the day add tags and the day rating; with the paperclip at the end of the writing line, pictures.\n\n         For things that don't belong to a day: the week's plan, the month's list, the future log for the coming months,          and the Index for what you want to find easily later.",
     ),
     (
         "Pe scurt",
@@ -58,27 +58,27 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     ),
     (
         "Scrierea rapidă",
-        "În câmpul de jos scrii un rând și apeși <b>Enter</b>. Semnul de la început spune ce e:\n\n\
+        "Scrii direct în pagină, pe <b>rândul de scris</b> de după ultima intrare, și apeși <b>Enter</b>: intrarea apare, iar cursorul trece pe rândul următor. Semnul de la început spune ce e:\n\n\
          <tt>. </tt> sarcină, de exemplu <tt>. Sună la bancă</tt>\n\
          <tt>o </tt> eveniment, cu ora dacă vrei: <tt>o 10:00 Dentist</tt>\n\
          <tt>- </tt> notă: <tt>- A plouat toată ziua</tt>\n\
          fără semn: tot notă\n\n\
          După semn: <tt>*</tt> pentru important (★), <tt>!</tt> pentru idee, de exemplu <tt>. * Trimite raportul</tt>.\n\n\
-         <b>Unde scrii</b>: în Pagina zilei, în câmpul de jos din dreapta; în Pagina săptămânii, în câmpul planului (stânga); \
-         în Pagina lunii, în câmpul sarcinilor (dreapta), iar în calendar cu dublu clic pe o zi; în Planuri, fiecare lună are \
-         câmpul ei, iar ziua stă la început: <tt>. 15 Revizia mașinii</tt>; în pagina unui rând din index, în câmpul din stânga.\n\n\
+         <b>Unde scrii</b>: în Pagina zilei, pe pagina din dreapta; în Pagina săptămânii, sub planul din stânga; \
+         în Pagina lunii, sub sarcinile din dreapta, iar în calendar cu dublu clic pe o zi; în Planuri, fiecare lună are \
+         rândul ei de scris, iar ziua stă la început: <tt>. 15 Revizia mașinii</tt>; în pagina unui rând din index, pe pagina din stânga.\n\n\
          <b>Notițe sub o intrare</b>: alegi intrarea cu ↑ ↓ (sau o editezi) și apeși <b>Tab</b>; trece sub cea de deasupra. \
          <b>Shift+Tab</b> o scoate înapoi. La fel din clic dreapta.",
         "Quick writing",
-        "Type a line in the field at the bottom and press <b>Enter</b>. The sign at the start says what it is:\n\n\
+        "Write straight on the page, on the <b>writing line</b> after the last entry, and press <b>Enter</b>: the entry appears and the cursor moves to the next line. The sign at the start says what it is:\n\n\
          <tt>. </tt> task, for example <tt>. Call the bank</tt>\n\
          <tt>o </tt> event, with a time if you like: <tt>o 10:00 Dentist</tt>\n\
          <tt>- </tt> note: <tt>- Rained all day</tt>\n\
          no sign: also a note\n\n\
          After the sign: <tt>*</tt> for important (★), <tt>!</tt> for an idea, for example <tt>. * Send the report</tt>.\n\
-         <b>Where to write</b>: on the Day page, in the bottom field on the right; on the Week page, in the plan's field (left); \
-         on the Month page, in the tasks field (right), and in the calendar by double-clicking a day; in the future log, each month \
-         has its own field, with the day first: <tt>. 15 Car service</tt>; on an index line's page, in the field on the left.\n\n\
+         <b>Where to write</b>: on the Day page, on the right-hand page; on the Week page, under the plan on the left; \
+         on the Month page, under the tasks on the right, and in the calendar by double-clicking a day; in the future log, each month \
+         has its own writing line, with the day first: <tt>. 15 Car service</tt>; on an index line's page, on the left-hand page.\n\n\
          <b>Notes under an entry</b>: select the entry with ↑ ↓ (or edit it) and press <b>Tab</b>; it goes under the one above. \
          <b>Shift+Tab</b> takes it back out. The same from the right-click menu.",
     ),
@@ -144,8 +144,8 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          sau viitoare, o lună din Planuri ori o zi anume din calendar. O sarcină lasă urma ei (&lt;); notele și evenimentele pleacă de tot, \
          cu tot ce au dedesubt.\n\n\
          <b>Șterge</b> scoate intrarea cu notițele și pozele ei; jos apare <b>Anulează</b>, dacă te-ai răzgândit.\n\n\
-         <b>Din tastatură</b>: ↑ din câmpul de jos alege ultima intrare; ↑ ↓ între intrări; Enter editează; Ctrl+Enter bifează; \
-         Tab / Shift+Tab mută sub / scoate; Delete șterge; Esc te întoarce în câmpul de jos.",
+         <b>Din tastatură</b>: ↑ de pe rândul de scris alege ultima intrare; ↑ ↓ între intrări; Enter editează; Ctrl+Enter bifează; \
+         Tab / Shift+Tab mută sub / scoate; Delete șterge; Esc te întoarce pe rândul de scris.",
         "Edit, move, delete",
         "<b>How to edit an entry</b>\n\
          <b>1.</b> Double-click it (or select it with ↑ ↓ and press Enter; or right-click → Edit).\n\
@@ -157,8 +157,8 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>Move…</b> takes the entry to another page: today, tomorrow, this or next week's plan, this or next month's list, \
          a future log month or a specific day. A task leaves its trace (&lt;); notes and events leave entirely, with everything under them.\n\n\
          <b>Delete</b> removes the entry with its notes and pictures; <b>Undo</b> appears at the bottom if you change your mind.\n\n\
-         <b>Keyboard</b>: ↑ from the bottom field selects the last entry; ↑ ↓ between entries; Enter edits; Ctrl+Enter checks; \
-         Tab / Shift+Tab indent / outdent; Delete deletes; Esc goes back to the bottom field.",
+         <b>Keyboard</b>: ↑ from the writing line selects the last entry; ↑ ↓ between entries; Enter edits; Ctrl+Enter checks; \
+         Tab / Shift+Tab indent / outdent; Delete deletes; Esc goes back to the writing line.",
     ),
     (
         "Culori și legături",
@@ -224,13 +224,13 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     ),
     (
         "Poze și fișiere",
-        "Agrafa din câmpul de jos adaugă poze și fișiere; le poți și trage în pagină. Trase peste o intrare (sau clic dreapta pe ea → \
+        "Agrafa de la capătul rândului de scris adaugă poze și fișiere; le poți și trage în pagină. Trase peste o intrare (sau clic dreapta pe ea → \
          Adaugă poze…) se leagă de ea și o urmează când o muți.\n\n\
          Clic dreapta pe o poză: numele, mărimea (mică, medie, mare), Leagă de…, Scoate din pagină. \
          Mai multe poze una după alta se arată ca galerie. Clic pe o poză o mărește: + − sau rotița pentru zoom, ← → pentru celelalte, Esc închide.\n\n\
          Pozele mari se micșorează la copiere; originalul tău rămâne neatins.",
         "Pictures and files",
-        "The paperclip in the bottom field adds pictures and files; you can also drag them onto the page. Dropped on an entry \
+        "The paperclip at the end of the writing line adds pictures and files; you can also drag them onto the page. Dropped on an entry \
          (or right-click it → Add pictures…) they belong to it and follow it when you move it.\n\n\
          Right-click a picture: name, size (small, medium, large), Link to…, Remove from the page. \
          Several pictures in a row show as a gallery. Click a picture to enlarge it: + − or the wheel to zoom, ← → for the others, Esc closes.\n\n\
@@ -302,7 +302,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>Several days as PDF</b>: pick the first and last day (at most a year); each day becomes a page.\n\
          <b>Print</b> (Ctrl+P): the same pages, through the computer's print window (which can also save as PDF).\n\
          <b>The whole journal as zip</b>: every Markdown file and picture, good as a backup or to move to another computer. Choose \"without a password\" or \"with a password\" (at least 8 characters; the archive opens with it in 7-Zip or the archive manager). An encrypted journal always gives a password-protected archive.\n\n\
-         The writing field, \"+ tag\" and the selected entry don't appear in the PDF. During a migration or a search you can't export: finish them first.",
+         The writing line, \"+ tag\" and the selected entry don't appear in the PDF. During a migration or a search you can't export: finish them first.",
     ),
     (
         "Tastele",
@@ -319,10 +319,10 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          Tab under the entry above, Ctrl+K link (while editing), Alt+← → days, Alt+Home today, F9 sidebar, F11 maximize, Shift+F11 full screen, Ctrl+N new note, F10 menu, Ctrl+Q quit, F1 this guide.\n\n\
          <b>New note</b> (the light bulb in the header or Ctrl+N): jot an idea down quickly, like on a small slip of paper; the note stays stuck on the notebook, on every page, apart from the pages, until you delete it. Drag it anywhere with the mouse; click to edit; right-click: Edit, Put into today's page (it becomes an idea in the page), Delete. × deletes it, with Undo at the bottom. What you type is kept if you close the window; only \"Discard\" throws it away. \
          <b>Full screen</b> (the button next to the bulb or Shift+F11): only the notebook pages, on the whole screen, without the sidebar, header and window borders; leave with the button in the corner, Esc or Shift+F11.\n\n\
-         <b>Vim keys</b> (turned on in Preferences → Notebook): outside the writing field, <b>j</b> / <b>k</b> select the entry below / above, \
+         <b>Vim keys</b> (turned on in Preferences → Notebook): outside the writing line, <b>j</b> / <b>k</b> select the entry below / above, \
          <b>gg</b> / <b>G</b> the first / last, <b>h</b> / <b>l</b> the previous / next page, <b>t</b> today, <b>x</b> check, <b>i</b> edit, \
          <b>o</b> write a new entry, <b>dd</b> delete, <b>&gt;&gt;</b> / <b>&lt;&lt;</b> indent / outdent, <b>/</b> search. \
-         <b>Esc</b> takes you out of the writing field back to the entries.",
+         <b>Esc</b> takes you out of the writing line back to the entries.",
     ),
     (
         "Unde stă jurnalul",

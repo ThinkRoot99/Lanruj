@@ -72,17 +72,18 @@ impl Page {
         footer.set_margin_bottom(14);
         root.append(&footer);
 
+        // Rândul de scris stă chiar în pagină, după ultima intrare, ca textul din Jurnal (fără chenar): scrii, Enter,
+        // și intrarea apare deasupra, iar cursorul rămâne pe rândul următor (#1).
         let quick = with_quick.then(|| {
             let e = gtk::Entry::builder()
                 .placeholder_text(placeholder)
-                .css_classes(["rapid"])
+                .css_classes(["rapid", "rand-scris"])
                 .secondary_icon_name("mail-attachment-symbolic")
                 .secondary_icon_tooltip_text("Poze și fișiere (le poți și trage în pagină)")
+                .has_frame(false)
                 .build();
-            e.set_margin_start(20);
-            e.set_margin_end(20);
-            e.set_margin_bottom(18);
-            root.append(&e);
+            e.set_margin_top(2);
+            list.append(&e);
             e
         });
 
@@ -91,8 +92,13 @@ impl Page {
 
     fn clear(&self) {
         self.current.set(None);
-        while let Some(c) = self.list.first_child() {
-            self.list.remove(&c);
+        // Rândul de scris rămâne (și cu el cursorul); restul paginii se golește.
+        let mut c = self.list.first_child();
+        while let Some(ch) = c {
+            c = ch.next_sibling();
+            if self.quick.as_ref().is_none_or(|q| q.upcast_ref::<gtk::Widget>() != &ch) {
+                self.list.remove(&ch);
+            }
         }
         while let Some(c) = self.banner.first_child() {
             self.banner.remove(&c);
@@ -317,6 +323,19 @@ impl Page {
                 l.set_margin_start(10);
                 self.list.append(&l);
             }
+        }
+    }
+
+    /// Pune rândul de scris după ultimul rând al paginii (fără să-l scoată din pagină, ca să nu piardă cursorul).
+    pub fn place_quick(&self) {
+        let Some(q) = &self.quick else { return };
+        if q.parent().as_ref() != Some(self.list.upcast_ref()) {
+            self.list.append(q);
+            return;
+        }
+        let last = self.list.last_child();
+        if last.as_ref() != Some(q.upcast_ref()) {
+            self.list.reorder_child_after(q, last.as_ref());
         }
     }
 
