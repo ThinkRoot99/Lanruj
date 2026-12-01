@@ -35,13 +35,44 @@ See [CHANGELOG.md](CHANGELOG.md) for everything that has been done so far.
 
 ## Installing
 
-Lanruj comes as an AppImage and as a Flatpak, both on the [releases page](https://github.com/ThinkRoot99/Lanruj/releases). Both run on Debian 13, Ubuntu 24.04 and Linux Mint 22 or newer, Fedora, openSUSE Leap 16, Arch and other distributions at least as recent.
+Lanruj comes as a Flatpak, from the signed [ThinkOpen Flatpak repository](https://flatpak.thinkopen.ro/), and as an AppImage, on the [releases page](https://github.com/ThinkRoot99/Lanruj/releases). Both run on Debian 13, Ubuntu 24.04 and Linux Mint 22 or newer, Fedora, openSUSE Leap 16, Arch and other distributions at least as recent.
+
+### Flatpak (recommended)
+
+Flatpak must be installed and Flathub added (the GNOME 51 runtime Lanruj runs on comes from there). Most distributions have both; on Debian, run `sudo apt install flatpak` and follow [flathub.org/setup](https://flathub.org/setup).
+
+**For you only**, without a password:
+
+```
+flatpak install --user https://flatpak.thinkopen.ro/io.github.ThinkRoot99.Lanruj.flatpakref
+```
+
+**For all users** of the computer, with your administrator password:
+
+```
+flatpak install https://flatpak.thinkopen.ro/io.github.ThinkRoot99.Lanruj.flatpakref
+```
+
+The ThinkOpen repository is added by itself, as `thinkopen`. Where GNOME Software or Discover is installed, opening the [install file](https://flatpak.thinkopen.ro/io.github.ThinkRoot99.Lanruj.flatpakref) and pressing Install does the same. If this is the first Flatpak app you install for yourself, Lanruj may appear in the applications menu only after you log out and back in; on Cinnamon (Linux Mint), Ctrl+Alt+Esc is enough.
+
+**Updates** arrive by themselves: in GNOME Software, Discover, the Linux Mint Update Manager or with `flatpak update`.
+
+The repository is signed with the "ThinkOpen Flatpak" key (fingerprint `53B6 167D BD79 B812 2F37 B488 6B01 D464 E5B9 BC0B`), which is already in the install files.
+
+**Without the repository**, the `lanruj.flatpak` file from the releases page installs with `flatpak install --user lanruj.flatpak` (or without `--user`, for all users). From version 0.5.0 on, it links itself to the repository, so it gets updates too.
+
+**Installed from the file before the repository** (up to 0.5.0)? That installation does not get updates. Move it once: uninstall it *without* `--delete-data`, then install it from the repository as above. Your journal and settings stay.
+
+```
+flatpak uninstall io.github.ThinkRoot99.Lanruj
+flatpak install https://flatpak.thinkopen.ro/io.github.ThinkRoot99.Lanruj.flatpakref
+```
 
 ### AppImage
 
 The AppImage carries everything it needs; nothing else has to be installed.
 
-1. Download `Lanruj-<version>-x86_64.AppImage` and put it where you want to keep it, for example in `~/Applications`.
+1. Download `Lanruj-<version>-x86_64.AppImage` from the [releases page](https://github.com/ThinkRoot99/Lanruj/releases) and put it where you want to keep it, for example in `~/Applications`.
 2. Make it executable: right-click it, Properties, Permissions, allow running it as a program; or in a terminal:
    ```
    chmod +x Lanruj-<version>-x86_64.AppImage
@@ -51,30 +82,6 @@ The AppImage carries everything it needs; nothing else has to be installed.
 At every start, Lanruj adds itself to the applications menu, so after the first start you can open it from there. If you move the file, the menu entry follows it at the next start.
 
 To update, download the new version, start it once and delete the old file.
-
-### Flatpak
-
-Flatpak must be installed and Flathub added. Most distributions have both; on Debian, run `sudo apt install flatpak` and follow [flathub.org/setup](https://flathub.org/setup).
-
-There are two ways to install it; both download the GNOME 51 runtime from Flathub if it is missing.
-
-**For you only**, without a password:
-
-```
-flatpak install --user lanruj.flatpak
-```
-
-If this is the first Flatpak app you install for yourself, Lanruj may appear in the applications menu only after you log out and back in; on Cinnamon (Linux Mint), Ctrl+Alt+Esc is enough.
-
-**For all users** of the computer, which asks for your administrator password, because the file does not come from a signed repository such as Flathub:
-
-```
-flatpak install lanruj.flatpak
-```
-
-Lanruj appears in the applications menu right away.
-
-Double-clicking `lanruj.flatpak` works only where GNOME Software is installed; elsewhere, for example on Linux Mint, use one of the commands above. To update, install the new `lanruj.flatpak` the same way.
 
 ### Uninstalling
 
@@ -95,9 +102,10 @@ The settings stay in `~/.config/lanruj`, `~/.local/state/lanruj` and `~/.cache/l
 ```
 flatpak uninstall --delete-data io.github.ThinkRoot99.Lanruj
 flatpak uninstall --unused
+flatpak remote-delete thinkopen
 ```
 
-If you installed it for you only, add `--user` to both commands. `--delete-data` also removes the Flatpak version's settings; the second command removes the GNOME runtime if no other app needs it.
+If you installed it for you only, add `--user` to all three commands. `--delete-data` also removes the Flatpak version's settings; the second command removes the GNOME runtime if no other app needs it; the third removes the ThinkOpen repository.
 
 **The journal itself** stays in `~/.lanruj` and the backups in `~/Documents/Lanruj - copii` (or the folder you chose in Preferences). Delete them only if you are sure you no longer need what you wrote.
 
@@ -136,7 +144,7 @@ The packages (Flatpak and AppImage) are built with `LANRUJ_PACHET=1`, which make
 - `data/icons`: the app icon.
 - `data/fonts`: the bundled fonts and their licences.
 - `data/screenshots`: the screenshot shown above.
-- `flatpak`: the Flatpak recipe; `appimage`: the AppImage build (`sh appimage/construieste.sh`, in an Ubuntu 26.04 container with podman) and its test on bare images of several distributions (`appimage/proba.sh`).
+- `flatpak`: the Flatpak recipe (the packages in the ThinkOpen repository are built from it); `appimage`: the AppImage build (`sh appimage/construieste.sh`, in an Ubuntu 26.04 container with podman) and its test on bare images of several distributions (`appimage/proba.sh`).
 
 ## Fonts
 

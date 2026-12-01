@@ -6,6 +6,9 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 
 ## [Unreleased]
 
+### Added
+- **ThinkOpen Flatpak repository**: Lanruj now installs from the signed repository at https://flatpak.thinkopen.ro/ and updates through the software centre or `flatpak update`. The `lanruj.flatpak` file on the releases page links itself to the repository. The README explains installing, moving an older installation made from the file, and removing the repository.
+
 ### Fixed
 - **English quotes for journal places**: in English, the journal places listed in the Index and on pages ("Mentioned in the journal") now use English quotation marks instead of Romanian ones.
 
