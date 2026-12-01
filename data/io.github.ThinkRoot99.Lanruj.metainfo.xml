@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.5.0" date="2026-12-01">
+      <description>
+        <p>You now write straight on the page, on the line after the last entry, without the field at the bottom. Text from the journal can go into the Index as an entry with its own title, which gathers several places from the journal and opens each one exactly where it is.</p>
+      </description>
+    </release>
     <release version="0.4.3" date="2026-11-27">
       <description>
         <p>The website moves to lanruj.thinkopen.ro and the contact address to lanruj@thinkopen.ro; the keyboard shortcuts are explained in the documentation.</p>

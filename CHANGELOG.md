@@ -6,6 +6,8 @@ Versions before 1.0 are development versions; 1.0 will be the first public relea
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
 ### Changed
 - **Writing straight on the page** ([#1](https://github.com/ThinkRoot99/Lanruj/issues/1), an idea from Billy): the writing field at the bottom of the page is gone. You now write on the page itself, on the line right after the last entry, which looks like the text in the Journal (no frame, no background): type, press Enter, the entry appears and the cursor stays on the next line. The signs, ↑ ↓ to select, Tab for notes, the paperclip for pictures and the Vim keys work as before.
 
