@@ -6,6 +6,8 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
 ### Fixed
 - **Activity names cut off in Tracking**: when one activity had a name long enough for two lines ("In bed by 11"), the names above the columns were hidden. Long names now take two lines and all names are visible.
 

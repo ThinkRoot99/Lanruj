@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.6.1" date="2026-12-04">
+      <description>
+        <p>Fixes the activity names above the columns in Tracking, which were cut off when one of them was long.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-04">
       <description>
         <p>Tracking grows up: edit, move and group your activities in tabs, type an x when you do not know the amount, enter time in minutes and see the total hours slept. The grid scrolls sideways instead of squeezing its columns.</p>
