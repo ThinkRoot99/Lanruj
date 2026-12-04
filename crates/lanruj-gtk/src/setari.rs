@@ -68,6 +68,11 @@ pub struct Settings {
     pub lock_on_screen: bool,
     /// Parola jurnalului criptat stă în portofelul de chei (deschis odată cu sesiunea).
     pub remember: bool,
+    /// Versiunile noi (doar în AppImage): `None` = nu a fost întrebat încă.
+    pub updates: Option<bool>,
+    /// Ziua ultimei verificări și versiunea care nu se mai anunță.
+    pub updates_checked: String,
+    pub updates_skipped: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,7 +127,7 @@ pub const BACKUPS: [(Backup, &str, &str, &str); 3] = [
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { lang: Some(Lang::En), paper: Paper::Dots, color: PaperColor::Warm, scheme: Scheme::System, evening_hour: 21, auto_migrate: true, tray: false, sidebar_compact: false, text: 100, diary_text: 100, font: String::new(), start: Start::Day, one_page: false, worth: 3, backup: Backup::Weekly, backup_dir: None, backup_keep: 10, vim: false, lock: Lock::None, lock_on_screen: false, remember: false }
+        Settings { lang: Some(Lang::En), paper: Paper::Dots, color: PaperColor::Warm, scheme: Scheme::System, evening_hour: 21, auto_migrate: true, tray: false, sidebar_compact: false, text: 100, diary_text: 100, font: String::new(), start: Start::Day, one_page: false, worth: 3, backup: Backup::Weekly, backup_dir: None, backup_keep: 10, vim: false, lock: Lock::None, lock_on_screen: false, remember: false, updates: None, updates_checked: String::new(), updates_skipped: String::new() }
     }
 }
 
@@ -261,6 +266,9 @@ impl Settings {
         if let Ok(b) = kf.boolean("lanruj", "tine-minte-parola") {
             s.remember = b;
         }
+        s.updates = kf.boolean("lanruj", "versiuni-noi").ok();
+        s.updates_checked = get("versiuni-verificate").unwrap_or_default();
+        s.updates_skipped = get("versiune-amanata").unwrap_or_default();
         // Fără fișierul încuietorii, nu e nicio încuietoare (de exemplu după ce a fost șters).
         if s.lock != Lock::None && !lock_file().is_file() {
             s.lock = Lock::None;
@@ -291,6 +299,11 @@ impl Settings {
         kf.set_string("lanruj", "incuietoare", key_of(&LOCKS, self.lock));
         kf.set_boolean("lanruj", "incuie-la-ecran", self.lock_on_screen);
         kf.set_boolean("lanruj", "tine-minte-parola", self.remember);
+        if let Some(b) = self.updates {
+            kf.set_boolean("lanruj", "versiuni-noi", b);
+            kf.set_string("lanruj", "versiuni-verificate", &self.updates_checked);
+            kf.set_string("lanruj", "versiune-amanata", &self.updates_skipped);
+        }
         let p = path();
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir)?;

@@ -238,31 +238,37 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     ),
     (
         "Monitorizarea",
-        "<b>Monitorizarea</b>, din bara laterală, are trei file, lună de lună. Săgețile din antet (sau Alt+← →) schimbă luna.\n\n\
-         <b>Activități</b>: scrii sus ce vrei să urmărești și alegi felul: <b>cu bifă</b> (cafea, făcut patul) sau <b>cu număr</b> (flotări; apă, cu unitatea „pahare”) sau <b>cu timp</b> (plank: 1:30 înseamnă un minut și 30 de secunde), apoi Enter. \
-         În fiecare zi bifezi sau scrii câte ai făcut. În dreapta vezi în câte zile ai făcut fiecare și, la cele cu număr, totalul și media pe zi. \
-         Lista trece singură în lunile următoare; clic dreapta pe un nume îl scoate.\n\n\
+        "<b>Monitorizarea</b>, din bara laterală, are activitățile, somnul și serviciul, lună de lună. Săgețile din antet (sau Alt+← →) schimbă luna.\n\n\
+         <b>Activități</b>: apasă <b>Activitate nouă</b>, scrie numele și alege cum se notează: cu o <b>bifă</b> (cafea, făcut patul), cu un <b>număr</b> (flotări; apă, cu unitatea „pahare”) sau cu <b>timp</b>. \
+         La timpul în secunde (plank), 44 înseamnă 44 de secunde, iar 1:30 un minut și jumătate; la cel în minute (citit, mers), 44 înseamnă 44 de minute, iar 1:30 o oră și jumătate. \
+         În loc de cantitate poți scrie <b>x</b>, de exemplu când nu știi câte pahare ai băut; ce înseamnă x alegi la fiecare activitate. Zilele cu x se numără separat.\n\n\
+         Clic pe numele unei activități: o editezi, o muți sau o scoți. La editare, ce ai notat se păstrează și alegi în ce luni se aplică schimbarea. Lista trece singură în lunile următoare.\n\n\
+         <b>File</b>: cu „+” strângi activitățile pe file (Sănătate, Sport…). Tragi o activitate pe o filă ca s-o muți acolo; clic dreapta pe o filă: o redenumești, o muți sau o scoți. „Toate” le arată pe toate. \
+         Dacă nu încap pe lățime, grila se derulează în lateral (bara de jos sau Shift și rotița).\n\n\
          <b>Somn</b>: pentru fiecare zi scrii cât ai dormit noaptea și cât ziua (7:30, 7,5 sau 45m), apoi Enter. \
-         În dreapta, graficul lunii se face singur: noaptea cu albastru, ziua cu ocru deasupra, plus mediile.\n\n\
+         În dreapta, graficul lunii se face singur: noaptea cu albastru, ziua cu ocru deasupra, plus totalurile și mediile.\n\n\
          <b>Serviciu</b>: clic pe o zi pentru <b>Serviciu</b> (24 de ore), <b>Rezervă</b>, <b>Concediu</b> sau <b>Liber</b>; tot în meniu scrii o <b>notă</b> pentru zi \
          și adaugi <b>ore suplimentare</b> (de exemplu 08:00-12:00), cu notă dacă vrei. Cu tastatura, pe ziua aleasă: S, R, C, O, Delete. \
          În dreapta: zilele de serviciu și de rezervă, orele suplimentare, zilele de concediu și totalul orelor lucrate. \
          Notele lunii apar toate sub totaluri. Ce ai trecut aici, cu notele, apare și în pagina zilei, în zilele săptămânii și în calendarul lunii; un clic pe casetă te aduce înapoi aici.\n\n\
-         <b>Pe hârtie</b>: în Monitorizare, Ctrl+P tipărește luna pe două foi A4 (activitățile și somnul cu graficul; serviciul cu calendarul, totalurile și notele), \
+         <b>Pe hârtie</b>: în Monitorizare, Ctrl+P tipărește luna pe foi A4 (activitățile și somnul cu graficul; serviciul cu calendarul, totalurile și notele), \
          iar „Pagina ca PDF” (Ctrl+Shift+E) le salvează ca PDF. Zilele care n-au venit rămân goale, ca să le completezi de mână.\n\n\
          Luna stă în <tt>monitorizare/2026-11.md</tt>, ca text simplu.",
         "Tracking",
-        "<b>Tracking</b>, in the sidebar, has three tabs, month by month. The arrows in the header (or Alt+← →) change the month.\n\n\
-         <b>Activities</b>: type at the top what you want to follow and choose its kind: <b>tick</b> (coffee, making the bed) or <b>count</b> (push-ups; water, with the unit \"glasses\") or <b>time</b> (plank: 1:30 means one minute and 30 seconds), then Enter. \
-         Each day, tick it or type how many. On the right you see on how many days you did each one and, for counted ones, the total and the daily average. \
-         The list carries over to the next months; right-click a name to remove it.\n\n\
+        "<b>Tracking</b>, in the sidebar, has your activities, sleep and work, month by month. The arrows in the header (or Alt+← →) change the month.\n\n\
+         <b>Activities</b>: press <b>New activity</b>, type the name and choose how it is entered: with a <b>tick</b> (coffee, making the bed), a <b>number</b> (push-ups; water, with the unit \"glasses\") or a <b>time</b>. \
+         For time in seconds (plank), 44 means 44 seconds and 1:30 a minute and a half; for time in minutes (reading, walking), 44 means 44 minutes and 1:30 an hour and a half. \
+         Instead of an amount you can type <b>x</b>, for example when you do not know how many glasses you drank; you choose what x means for each activity. Days with x are counted separately.\n\n\
+         Click an activity's name to edit, move or remove it. Editing keeps what you entered, and you choose the months it applies to. The list carries over to the next months.\n\n\
+         <b>Tabs</b>: with \"+\" you keep activities together in tabs (Health, Sport…). Drag an activity onto a tab to move it there; right-click a tab to rename, move or remove it. \"All\" shows every activity. \
+         When they do not fit, the grid scrolls sideways (the bar at the bottom, or Shift and the mouse wheel).\n\n\
          <b>Sleep</b>: for each day, type how long you slept at night and during the day (7:30, 7.5 or 45m), then Enter. \
-         On the right, the month's chart draws itself: night in blue, daytime sleep in ochre on top, plus the averages.\n\n\
+         On the right, the month's chart draws itself: night in blue, daytime sleep in ochre on top, plus the totals and averages.\n\n\
          <b>Work</b>: click a day for <b>Duty</b> (24 hours), <b>Standby</b>, <b>Leave</b> or <b>Free</b>; in the same menu write a <b>note</b> for the day \
          and add <b>overtime</b> (for example 08:00-12:00), with a note if you like. With the keyboard, on the chosen day: D, S, L, O, Delete. \
          On the right: duty and standby days, overtime, leave days and total hours worked. \
          All of the month's notes are listed under the totals. What you enter here, notes included, also appears on the day page, on the week's days and in the month calendar; clicking it brings you back here.\n\n\
-         <b>On paper</b>: in Tracking, Ctrl+P prints the month on two A4 sheets (activities and sleep with the chart; work with the calendar, totals and notes), \
+         <b>On paper</b>: in Tracking, Ctrl+P prints the month on A4 sheets (activities and sleep with the chart; work with the calendar, totals and notes), \
          and \"Page as PDF\" (Ctrl+Shift+E) saves them as a PDF. Days still to come stay empty, so you can fill them in by hand.\n\n\
          The month is stored in <tt>monitorizare/2026-11.md</tt> as plain text.",
     ),

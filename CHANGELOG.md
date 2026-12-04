@@ -7,9 +7,20 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 ## [Unreleased]
 
 ### Added
+- **Total hours slept** ([#3](https://github.com/ThinkRoot99/Lanruj/issues/3)): Tracking shows the month's total sleep (at night, during the day and together) and each day's total; the printed month shows them too.
+- **An "x" instead of an amount** ([#4](https://github.com/ThinkRoot99/Lanruj/issues/4)): in every activity with a number or a time, a day can have `x` instead of the amount, with a meaning you choose ("amount unknown", "too much"). Days with `x` are counted separately and do not change the total or the average.
+- **Editing activities** ([#5](https://github.com/ThinkRoot99/Lanruj/issues/5)): click an activity's name to edit, move or remove it. Its name, kind, unit, the meaning of `x` and its tab can be changed, for this month only, from this month on or in all months; everything already entered is kept. Removing an activity now asks first.
+- **Time in minutes** ([#5](https://github.com/ThinkRoot99/Lanruj/issues/5)): for reading or walking, `44` means 44 minutes and `1:30` an hour and a half. Activities in seconds, such as a plank, work as before.
+- **Activity tabs** ([#6](https://github.com/ThinkRoot99/Lanruj/issues/6)): activities can be grouped in your own tabs (Health, Sport…), which can be renamed, moved and removed. Activities are moved between tabs and reordered by dragging or from their menu.
+- **New versions of the AppImage** ([#7](https://github.com/ThinkRoot99/Lanruj/issues/7)): if you allow it, the AppImage checks GitHub once a day for a new version and, when you ask it to, downloads it, checks it and replaces the old file. It asks first and is off until you say yes. The Flatpak is updated by the system and has no such check. Each release also gets a `.zsync` file, for Gear Lever and AppImageUpdate.
 - **ThinkOpen Flatpak repository**: Lanruj now installs from the signed repository at https://flatpak.thinkopen.ro/ and updates through the software centre or `flatpak update`. The `lanruj.flatpak` file on the releases page links itself to the repository. The README explains installing, moving an older installation made from the file, and removing the repository.
 
+### Changed
+- **The activity grid scrolls sideways** ([#6](https://github.com/ThinkRoot99/Lanruj/issues/6)) instead of squeezing its columns; the days and the names stay in place. The names no longer show the unit. With many activities, the printed month uses as many sheets as it needs, tab by tab.
+
 ### Fixed
+- **Romanian totals** ([#5](https://github.com/ThinkRoot99/Lanruj/issues/5)): "20 de spălări" and "15 din 30 de zile", with "de" where it belongs, and an optional singular for the unit ("1 spălare").
+- **An emptied activity list stays empty**: after removing the last activity of a month, the previous month's list no longer comes back.
 - **English quotes for journal places**: in English, the journal places listed in the Index and on pages ("Mentioned in the journal") now use English quotation marks instead of Romanian ones.
 
 ## [0.5.0] - 2026-12-01

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Monitorizarea, pe luni, cu trei file:
-//! - Activități: lista ta (cafea, citit…) bifată pe zile, și de câte ori ai făcut fiecare;
+//! - Activități: lista ta (cafea, citit…), pe zile, cu filele și totalurile ei (în activitati.rs);
 //! - Somn: câte ore ai dormit noaptea și ziua, cu graficul lunii;
 //! - Serviciu: ture, concediu și ore suplimentare, cu totalurile lunii.
 
@@ -10,7 +10,7 @@ use adw::prelude::*;
 use chrono::{Datelike, Duration, NaiveDate};
 use gtk::glib;
 use lanruj_core::Lang;
-use lanruj_core::monitor::{Activity, Overtime, Shift, Span, Totals, Tracking, WorkOnDay, duration, parse_duration, parse_seconds, seconds_text};
+use lanruj_core::monitor::{Overtime, Shift, Span, Totals, Tracking, WorkOnDay, duration, parse_duration};
 use std::rc::Rc;
 
 /// Fila aleasă.
@@ -22,7 +22,7 @@ pub enum Tab {
     Work,
 }
 
-fn days_in(y: i32, m: u32) -> Vec<NaiveDate> {
+pub fn days_in(y: i32, m: u32) -> Vec<NaiveDate> {
     let mut d = NaiveDate::from_ymd_opt(y, m, 1).expect("lună validă");
     let mut out = Vec::new();
     while d.month() == m {
@@ -32,7 +32,7 @@ fn days_in(y: i32, m: u32) -> Vec<NaiveDate> {
     out
 }
 
-fn short_day(lang: Lang, d: NaiveDate) -> String {
+pub fn short_day(lang: Lang, d: NaiveDate) -> String {
     let n = match lang {
         Lang::Ro => ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"],
         Lang::En => ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
@@ -94,13 +94,8 @@ impl App {
                 self.right.fill_activity_counts(self, y, m, &t);
                 (tr(lang, "Activități", "Activities"), match t.activities.len() {
                     0 => tr(lang, "adaugă prima activitate", "add your first activity").to_string(),
-                    n => match lang {
-                        Lang::Ro if n == 1 => "o activitate".to_string(),
-                        Lang::Ro if n >= 20 => format!("{n} de activități"),
-                        Lang::Ro => format!("{n} activități"),
-                        Lang::En if n == 1 => "1 activity".to_string(),
-                        Lang::En => format!("{n} activities"),
-                    },
+                    1 => tr(lang, "o activitate", "1 activity").to_string(),
+                    n => lang.count(n as u32, "", tr(lang, "activități", "activities")),
                 })
             }
         };
@@ -161,248 +156,11 @@ impl Page {
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
-        let tabs = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        tabs.add_css_class("file-monitorizare");
-        for (which, name) in [
-            (Tab::Activities, tr(lang, "Activități", "Activities")),
-            (Tab::Sleep, tr(lang, "Somn", "Sleep")),
-            (Tab::Work, tr(lang, "Serviciu", "Work")),
-        ] {
-            let b = gtk::Button::builder().label(name).css_classes(["fila"]).build();
-            if which == tab {
-                b.add_css_class("aleasa");
-            }
-            let weak = Rc::downgrade(app);
-            b.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.tracking_tab.set(which);
-                    app.tracking_focus.set(None);
-                    app.refresh();
-                }
-            });
-            tabs.append(&b);
-        }
-        self.list.append(&tabs);
+        self.pin_top(&self.tracking_tabs(app, t, tab));
         match tab {
             Tab::Activities => self.activities_grid(app, y, m, t),
             Tab::Sleep => self.sleep_rows(app, y, m, t),
             Tab::Work => self.work_calendar(app, y, m, t),
-        }
-    }
-
-    // ---- Activități ----
-
-    fn activities_grid(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
-        let lang = app.lang;
-        // Adaugă o activitate: numele, felul (bifă sau număr) și, la număr, unitatea (opțional).
-        let form = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        form.add_css_class("activitate-noua");
-        let add = gtk::Entry::builder()
-            .placeholder_text(tr(lang, "Activitate nouă (cafea, flotări, apă…)", "New activity (coffee, push-ups, water…)"))
-            .hexpand(true)
-            .build();
-        let kinds = gtk::StringList::new(&[tr(lang, "cu bifă", "tick"), tr(lang, "cu număr", "count"), tr(lang, "cu timp", "time")]);
-        let kind = gtk::DropDown::builder().model(&kinds).build();
-        let unit = gtk::Entry::builder().placeholder_text(tr(lang, "unitate: pahare", "unit: glasses")).width_chars(12).visible(false).build();
-        let u2 = unit.clone();
-        kind.connect_selected_notify(move |k| u2.set_visible(k.selected() == 1));
-        form.append(&add);
-        form.append(&kind);
-        form.append(&unit);
-        let submit = {
-            let (weak, add, kind, unit) = (Rc::downgrade(app), add.clone(), kind.clone(), unit.clone());
-            move || {
-                let name = add.text().trim().replace([',', '(', ')'], " ").trim().to_string();
-                let Some(app) = weak.upgrade() else { return };
-                if name.is_empty() {
-                    return;
-                }
-                let (counted, timed) = (kind.selected() >= 1, kind.selected() == 2);
-                let u = unit.text().trim().replace([',', '(', ')'], " ").trim().to_string();
-                let a = Activity { name: name.clone(), counted, unit: (counted && !timed && !u.is_empty()).then_some(u), timed };
-                app.change_tracking(y, m, None, move |t| {
-                    if !t.activities.iter().any(|x| x.name.to_lowercase() == name.to_lowercase()) {
-                        t.activities.push(a);
-                    }
-                });
-            }
-        };
-        let s1 = submit.clone();
-        add.connect_activate(move |_| s1());
-        unit.connect_activate(move |_| submit());
-        self.list.append(&form);
-        if t.activities.is_empty() {
-            self.list.append(
-                &gtk::Label::builder()
-                    .label(tr(
-                        lang,
-                        "Scrie mai sus ce vrei să urmărești în fiecare zi. „Cu bifă” e pentru lucruri făcute sau nu (cafea, făcut patul); „cu număr” e pentru cantități (flotări, apă în pahare); „cu timp” e pentru durate (plank: 1:30).",
-                        "Type above what you want to follow every day. \"Tick\" is for things done or not (coffee, making the bed); \"count\" is for amounts (push-ups, water in glasses); \"time\" is for durations (plank: 1:30).",
-                    ))
-                    .wrap(true)
-                    .xalign(0.0)
-                    .css_classes(["indiciu"])
-                    .build(),
-            );
-            return;
-        }
-        let grid = gtk::Grid::builder().row_spacing(2).column_spacing(6).css_classes(["grila-activitati"]).build();
-        // Capul de tabel: numele activităților (și unitatea); clic dreapta: scoate.
-        for (c, a) in t.activities.iter().enumerate() {
-            let head = match (&a.unit, a.timed) {
-                (_, true) => format!("{}\n({})", a.name, tr(lang, "min:s", "min:s")),
-                (Some(u), _) => format!("{}\n({u})", a.name),
-                (None, _) => a.name.clone(),
-            };
-            let l = gtk::Label::builder()
-                .label(head)
-                .justify(gtk::Justification::Center)
-                .css_classes(["activitate-nume"])
-                .wrap(true)
-                .wrap_mode(gtk::pango::WrapMode::WordChar)
-                .max_width_chars(7)
-                .valign(gtk::Align::End)
-                .build();
-            l.set_tooltip_text(Some(&format!("{}\n{}", a.name, tr(lang, "Clic dreapta: scoate din listă", "Right-click: remove from the list"))));
-            let menu = gtk::GestureClick::builder().button(3).build();
-            let (weak, name) = (Rc::downgrade(app), a.name.clone());
-            menu.connect_pressed(move |_, _, _, _| {
-                if let Some(app) = weak.upgrade() {
-                    let n = name.clone();
-                    app.change_tracking(y, m, None, move |t| {
-                        t.activities.retain(|x| x.name != n);
-                        for s in t.done.values_mut() {
-                            s.remove(&n);
-                        }
-                    });
-                }
-            });
-            l.add_controller(menu);
-            grid.attach(&l, c as i32 + 1, 0, 1, 1);
-        }
-        let today = app.today.get();
-        for (r, d) in days_in(y, m).into_iter().enumerate() {
-            let row = r as i32 + 1;
-            let l = gtk::Label::builder().label(short_day(lang, d)).xalign(0.0).css_classes(["zi-activitate"]).build();
-            if d.weekday().num_days_from_monday() >= 5 {
-                l.add_css_class("weekend");
-            }
-            if d == today {
-                l.add_css_class("azi");
-            }
-            grid.attach(&l, 0, row, 1, 1);
-            let done = t.done.get(&d.day());
-            for (c, a) in t.activities.iter().enumerate() {
-                let n = done.and_then(|s| s.get(&a.name)).copied().unwrap_or(0);
-                let (name, day) = (a.name.clone(), d.day());
-                // Salvează valoarea zilei fără să refacă ecranul; se refac doar totalurile din dreapta.
-                let store = {
-                    let weak = Rc::downgrade(app);
-                    move |v: u32| {
-                        let Some(app) = weak.upgrade() else { return };
-                        let n = name.clone();
-                        let res = app.journal.update_tracking(y, m, app.lang, move |t| {
-                            let s = t.done.entry(day).or_default();
-                            if v > 0 { s.insert(n, v); } else { s.remove(&n); }
-                            if s.is_empty() {
-                                t.done.remove(&day);
-                            }
-                        });
-                        match res {
-                            Ok(t) => app.right.fill_activity_counts(&app, y, m, &t),
-                            Err(e) => app.error(&e),
-                        }
-                    }
-                };
-                let w: gtk::Widget = if a.counted {
-                    let timed = a.timed;
-                    let e = gtk::Entry::builder().width_chars(if timed { 4 } else { 3 }).max_width_chars(5).xalign(0.5).css_classes(["numar-activitate"]).build();
-                    if n > 0 {
-                        e.set_text(&a.value_text(n));
-                    }
-                    if !timed {
-                        e.set_input_purpose(gtk::InputPurpose::Digits);
-                    }
-                    e.set_sensitive(d <= today);
-                    let last = Rc::new(std::cell::Cell::new(n));
-                    let save = {
-                        let last = last.clone();
-                        move |e: &gtk::Entry| {
-                            let text = e.text().trim().to_string();
-                            let v = if text.is_empty() { Some(0) } else if timed { parse_seconds(&text) } else { text.parse::<u32>().ok() };
-                            let Some(v) = v else {
-                                e.add_css_class("error");
-                                return;
-                            };
-                            e.remove_css_class("error");
-                            if v != last.get() {
-                                last.set(v);
-                                store(v);
-                            }
-                        }
-                    };
-                    let s1 = save.clone();
-                    e.connect_activate(move |e| s1(e));
-                    let fo = gtk::EventControllerFocus::new();
-                    let ew = e.clone();
-                    fo.connect_leave(move |_| save(&ew));
-                    e.add_controller(fo);
-                    e.upcast()
-                } else {
-                    let cb = gtk::CheckButton::builder().active(n > 0).halign(gtk::Align::Center).build();
-                    cb.set_sensitive(d <= today);
-                    cb.connect_toggled(move |b| store(u32::from(b.is_active())));
-                    cb.upcast()
-                };
-                grid.attach(&w, c as i32 + 1, row, 1, 1);
-            }
-        }
-        self.list.append(&grid);
-    }
-
-    /// Dreapta, la Activități: în câte zile ai făcut fiecare și, la cele cu număr, cât în total.
-    pub fn fill_activity_counts(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
-        let lang = app.lang;
-        self.header(tr(lang, "Luna aceasta", "This month"), tr(lang, "De câte ori", "How often"));
-        if let Some(q) = &self.quick {
-            q.set_visible(false);
-        }
-        let today = app.today.get();
-        // Zilele trecute ale lunii (toată luna, dacă e o lună trecută).
-        let passed = days_in(y, m).into_iter().filter(|d| *d <= today).count() as u32;
-        for (a, days, sum) in t.activity_counts() {
-            let row = gtk::Box::new(gtk::Orientation::Vertical, 4);
-            row.add_css_class("total-rand");
-            let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            top.append(&gtk::Label::builder().label(&a.name).xalign(0.0).hexpand(true).build());
-            let of = match lang {
-                Lang::Ro => format!("{days} din {passed} zile"),
-                Lang::En => format!("{days} of {passed} days"),
-            };
-            if a.timed {
-                let avg = sum.checked_div(days).unwrap_or(0);
-                let total = match lang {
-                    Lang::Ro => format!("{} în total · {} pe zi · {of}", seconds_text(sum), seconds_text(avg)),
-                    Lang::En => format!("{} in total · {} a day · {of}", seconds_text(sum), seconds_text(avg)),
-                };
-                top.append(&gtk::Label::builder().label(total).css_classes(["total-ore"]).build());
-            } else if a.counted {
-                let unit = a.unit.clone().unwrap_or_default();
-                let avg = if days > 0 { sum as f64 / days as f64 } else { 0.0 };
-                let avg = format!("{avg:.1}");
-                let avg = if lang == Lang::Ro { avg.replace('.', ",") } else { avg };
-                let total = match lang {
-                    Lang::Ro => format!("{sum} {unit} · {avg} pe zi · {of}"),
-                    Lang::En => format!("{sum} {unit} · {avg} a day · {of}"),
-                };
-                top.append(&gtk::Label::builder().label(total.replace("  ", " ")).css_classes(["total-ore"]).build());
-            } else {
-                top.append(&gtk::Label::builder().label(of).css_classes(["total-ore"]).build());
-            }
-            row.append(&top);
-            let bar = gtk::LevelBar::builder().min_value(0.0).max_value(passed.max(1) as f64).value(days as f64).css_classes(["bara-activitate"]).build();
-            row.append(&bar);
-            self.list.append(&row);
         }
     }
 
@@ -462,6 +220,7 @@ impl Page {
         let grid = gtk::Grid::builder().row_spacing(3).column_spacing(10).css_classes(["grila-somn"]).build();
         grid.attach(&gtk::Label::builder().label(tr(lang, "Noaptea", "Night")).css_classes(["activitate-nume"]).build(), 1, 0, 1, 1);
         grid.attach(&gtk::Label::builder().label(tr(lang, "Ziua", "Day")).css_classes(["activitate-nume"]).build(), 2, 0, 1, 1);
+        grid.attach(&gtk::Label::builder().label(tr(lang, "Total", "Total")).css_classes(["activitate-nume"]).build(), 3, 0, 1, 1);
         let today = app.today.get();
         let focus = app.tracking_focus.get();
         for (r, d) in days_in(y, m).into_iter().enumerate() {
@@ -475,6 +234,10 @@ impl Page {
             }
             grid.attach(&l, 0, row, 1, 1);
             let s = t.sleep.get(&d.day()).copied().unwrap_or_default();
+            if s.night.is_some() || s.day.is_some() {
+                let sum = s.night.unwrap_or(0) + s.day.unwrap_or(0);
+                grid.attach(&gtk::Label::builder().label(hours_text(sum)).xalign(0.0).css_classes(["total-somn"]).build(), 3, row, 1, 1);
+            }
             for (col, night) in [(1, true), (2, false)] {
                 let e = gtk::Entry::builder().width_chars(6).max_width_chars(6).css_classes(["ore-somn"]).build();
                 if let Some(v) = if night { s.night } else { s.day } {
@@ -556,7 +319,11 @@ impl Page {
 
         let (night, day) = t.sleep_average();
         let nights = t.sleep.values().filter(|s| s.night.is_some()).count();
+        let (night_sum, day_sum) = t.sleep_total();
         let rows = [
+            (tr(lang, "Total ore dormite", "Total hours slept"), hours_text(night_sum + day_sum)),
+            (tr(lang, "Noaptea, în total", "Total at night"), hours_text(night_sum)),
+            (tr(lang, "Ziua, în total", "Total during the day"), hours_text(day_sum)),
             (tr(lang, "Noaptea, în medie", "Average at night"), night.map(hours_text).unwrap_or_else(|| "-".into())),
             (tr(lang, "Ziua, în medie", "Average during the day"), day.map(hours_text).unwrap_or_else(|| "-".into())),
             (tr(lang, "Nopți notate", "Nights entered"), nights.to_string()),

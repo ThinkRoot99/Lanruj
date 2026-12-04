@@ -18,12 +18,15 @@
 //!
 //! ## Activități
 //!
-//! Listă: cafea, citit, flotări (număr), apă (pahare)
+//! Listă: cafea, flotări (număr), plank (timp), citit (timp, minute)
+//! Listă (Sănătate): apă (pahar / pahare; x = cantitate necunoscută)
 //!
-//! - 1 cafea, citit, flotări 30, apă 6
-//! - 2 apă 4
+//! - 1 cafea, flotări 30, citit 1h30, apă 6
+//! - 2 plank 1:30, apă x
 //! ```
 //!
+//! Fiecare filă de activități are rândul ei „Listă (nume)”; unitatea poate avea și singularul, iar „x” în loc de
+//! cantitate e un marcaj, cu înțelesul din listă.
 //! Zilele la rând cu același fel de serviciu se scriu ca interval. Secțiunile
 //! necunoscute rămân neatinse. Citește și engleza (Work, Sleep, Activities).
 
@@ -136,40 +139,85 @@ pub struct Overtime {
     pub note: String,
 }
 
-/// O activitate urmărită: cu bifă, cu număr (și unitate, de exemplu „pahare”) sau cu timp (plank).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Activity {
-    pub name: String,
-    pub counted: bool,
-    pub unit: Option<String>,
-    /// Cu timp: valorile sunt secunde, scrise „1:30” (minute:secunde).
-    pub timed: bool,
+/// Cum se măsoară o activitate.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Measure {
+    /// Făcută sau nu.
+    #[default]
+    Check,
+    Number,
+    /// Cu timp, pentru durate scurte (plank): un număr simplu înseamnă secunde, „1:30” = un minut și jumătate.
+    Seconds,
+    /// Cu timp, pentru durate lungi (citit): un număr simplu înseamnă minute, „1:30” = o oră și jumătate.
+    Minutes,
 }
 
-/// „1:30” (minute:secunde), „1:02:00”, „90s”, „2m”, „1h”, „1h30” → secunde.
-pub fn parse_seconds(s: &str) -> Option<u32> {
+/// O activitate urmărită.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Activity {
+    pub name: String,
+    pub measure: Measure,
+    /// Unitatea, la plural („pahare”) și, opțional, la singular („pahar”); doar la cele cu număr.
+    pub unit: Option<String>,
+    pub one: Option<String>,
+    /// Ce înseamnă „x” în loc de cantitate („prea mult”).
+    pub mark: Option<String>,
+    /// Fila în care stă; `None` = doar în „Toate”.
+    pub group: Option<String>,
+}
+
+/// Ce s-a notat într-o zi la o activitate: cantitatea (bifa = 1, timpul în secunde) sau marcajul „x”.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Value {
+    Amount(u32),
+    X,
+}
+
+/// Totalul unei activități: zilele cu o cantitate, zilele cu „x” și suma cantităților.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Count {
+    pub activity: Activity,
+    pub days: u32,
+    pub marks: u32,
+    pub sum: u32,
+}
+
+/// Un timp, în secunde: „1:30”, „1:02:00”, „90s”, „2m”, „1h30”, „1 h 30 min” sau un număr simplu.
+/// `minutes`: numărul simplu e în minute, iar „1:30” înseamnă ore și minute; altfel secunde, respectiv minute și secunde.
+pub fn parse_time(s: &str, minutes: bool) -> Option<u32> {
     let s = s.trim().to_lowercase().replace(' ', "");
     if s.is_empty() {
         return None;
     }
-    if let Some(v) = s.strip_suffix('s') {
-        return v.parse().ok();
+    let total = |h: u32, m: u32, sec: u32| h.checked_mul(3600)?.checked_add(m.checked_mul(60)?)?.checked_add(sec);
+    if s.contains(':') {
+        let parts: Vec<u32> = s.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+        return match parts.as_slice() {
+            [h, m] if minutes && *m < 60 => total(*h, *m, 0),
+            [m, sec] if !minutes && *sec < 60 => total(0, *m, *sec),
+            [h, m, sec] if *m < 60 && *sec < 60 => total(*h, *m, *sec),
+            _ => None,
+        };
     }
-    if let Some(v) = s.strip_suffix("min").or_else(|| s.strip_suffix('m')) {
-        return v.parse::<u32>().ok().map(|m| m * 60);
+    // Bucăți „număr + literă”; numărul fără literă de la sfârșit e în unitatea următoare („1h30” = 30 de minute).
+    let (mut rest, mut sum, mut next) = (s.as_str(), 0u32, if minutes { 60 } else { 1 });
+    while !rest.is_empty() {
+        let digits = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+        let n: u32 = rest[..digits].parse().ok()?;
+        rest = &rest[digits..];
+        let letters = rest.find(|c: char| c.is_ascii_digit()).unwrap_or(rest.len());
+        let size = match &rest[..letters] {
+            "h" => 3600,
+            "m" | "min" => 60,
+            "s" | "sec" => 1,
+            "" => next,
+            _ => return None,
+        };
+        rest = &rest[letters..];
+        next = if size == 3600 { 60 } else { 1 };
+        sum = sum.checked_add(n.checked_mul(size)?)?;
     }
-    if let Some((h, m)) = s.split_once('h') {
-        let h: u32 = h.parse().ok()?;
-        let m: u32 = if m.is_empty() { 0 } else { m.parse().ok()? };
-        return Some(h * 3600 + m * 60);
-    }
-    let parts: Vec<u32> = s.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
-    match parts.as_slice() {
-        [m, sec] if *sec < 60 => Some(m * 60 + sec),
-        [h, m, sec] if *m < 60 && *sec < 60 => Some(h * 3600 + m * 60 + sec),
-        [sec] => Some(*sec),
-        _ => None,
-    }
+    Some(sum)
 }
 
 /// Secunde → „1:30” sau „1:02:00”.
@@ -177,44 +225,176 @@ pub fn seconds_text(s: u32) -> String {
     if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }
 
+/// Secunde → „1 h 30 min”, „44 min”, „2 h”.
+pub fn minutes_text(s: u32) -> String {
+    let parts: Vec<String> = [(s / 3600, "h"), (s / 60 % 60, "min"), (s % 60, "s")].iter().filter(|(n, _)| *n > 0).map(|(n, u)| format!("{n} {u}")).collect();
+    if parts.is_empty() { "0 min".into() } else { parts.join(" ") }
+}
+
+/// Secunde → „1h30”, „44m”, „90s”: la fel de limpede oricum s-ar măsura activitatea.
+fn clear_time(s: u32) -> String {
+    match (s / 3600, s / 60 % 60, s % 60) {
+        (h, 0, 0) if h > 0 => format!("{h}h"),
+        (0, m, 0) => format!("{m}m"),
+        (h, m, 0) => format!("{h}h{m:02}"),
+        _ => format!("{s}s"),
+    }
+}
+
+/// Împarte la virgulele din afara parantezelor.
+fn split_list(s: &str) -> Vec<&str> {
+    let (mut out, mut depth, mut start) = (Vec::new(), 0i32, 0);
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth <= 0 => {
+                out.push(&s[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&s[start..]);
+    out
+}
+
+/// „Listă: …” sau „Listă (Sănătate): …” → fila și activitățile.
+fn list_line(line: &str) -> Option<(Option<String>, &str)> {
+    let rest = ["Listă", "Lista", "List"].iter().find_map(|p| line.strip_prefix(p))?.trim_start();
+    if let Some(r) = rest.strip_prefix('(') {
+        let (group, r) = r.split_once(')')?;
+        let group = group.trim();
+        return Some(((!group.is_empty()).then(|| group.to_string()), r.trim_start().strip_prefix(':')?));
+    }
+    Some((None, rest.strip_prefix(':')?))
+}
+
 impl Activity {
     pub fn check(name: &str) -> Activity {
-        Activity { name: name.to_string(), counted: false, unit: None, timed: false }
+        Activity { name: name.to_string(), ..Default::default() }
     }
 
-    /// Valoarea unei zile, ca text: „30”, „1:30”, sau nimic pentru bifă.
-    pub fn value_text(&self, v: u32) -> String {
-        if self.timed { seconds_text(v) } else { v.to_string() }
+    pub fn timed(&self) -> bool {
+        matches!(self.measure, Measure::Seconds | Measure::Minutes)
     }
 
-    /// „cafea”, „flotări (număr)”, „apă (pahare)”.
-    fn parse(s: &str) -> Option<Activity> {
+    pub fn counted(&self) -> bool {
+        self.measure != Measure::Check
+    }
+
+    /// Cantitatea, ca text: „30”, „1:30”, „1 h 30 min”.
+    pub fn amount_text(&self, n: u32) -> String {
+        match self.measure {
+            Measure::Seconds => seconds_text(n),
+            Measure::Minutes => minutes_text(n),
+            _ => n.to_string(),
+        }
+    }
+
+    /// Valoarea unei zile, ca text: cantitatea sau „x”.
+    pub fn value_text(&self, v: Value) -> String {
+        match v {
+            Value::Amount(n) => self.amount_text(n),
+            Value::X => "x".into(),
+        }
+    }
+
+    /// Ce s-a scris într-o zi: „30”, „1:30”, „x”.
+    pub fn parse_value(&self, s: &str) -> Option<Value> {
         let s = s.trim();
-        if s.is_empty() {
+        if self.counted() && matches!(s, "x" | "X" | "×") {
+            return Some(Value::X);
+        }
+        match self.measure {
+            Measure::Seconds => parse_time(s, false),
+            Measure::Minutes => parse_time(s, true),
+            _ => s.parse().ok(),
+        }
+        .map(Value::Amount)
+    }
+
+    /// Valoarea, când felul activității se schimbă de la `from` la al ei: ce mai are înțeles se păstrează.
+    fn convert(&self, from: Measure, v: Value) -> Value {
+        use Measure::*;
+        let n = match v {
+            _ if self.measure == Check => return Value::Amount(1),
+            // O bifă nu are cantitate: devine „x”.
+            _ if from == Check => return Value::X,
+            Value::X => return Value::X,
+            Value::Amount(n) => n,
+        };
+        Value::Amount(match (from, self.measure) {
+            (Number, Minutes) => n.saturating_mul(60),
+            (Minutes, Number) => n.div_ceil(60),
+            _ => n,
+        })
+    }
+
+    /// „cafea”, „flotări (număr)”, „apă (pahar / pahare; x = necunoscut)”, „citit (timp, minute)”.
+    fn parse(s: &str, group: Option<&str>) -> Option<Activity> {
+        let (name, rest) = s.split_once('(').unwrap_or((s, ""));
+        let name = name.trim();
+        if name.is_empty() {
             return None;
         }
-        if let Some((name, rest)) = s.split_once('(') {
-            let unit = rest.trim_end_matches(')').trim();
-            let f = fold(unit);
-            if matches!(f.as_str(), "timp" | "time") {
-                return Some(Activity { name: name.trim().to_string(), counted: true, unit: None, timed: true });
-            }
-            let plain = matches!(f.as_str(), "numar" | "number" | "");
-            return Some(Activity { name: name.trim().to_string(), counted: true, unit: (!plain).then(|| unit.to_string()), timed: false });
+        let mut a = Activity { name: name.to_string(), group: group.map(str::to_string), ..Default::default() };
+        if !s.contains('(') {
+            return Some(a);
         }
-        Some(Activity::check(s))
+        a.measure = Measure::Number;
+        for part in rest.trim().trim_end_matches(')').split(';').map(str::trim) {
+            if let Some((_, m)) = part.split_once('=').filter(|(x, _)| x.trim().eq_ignore_ascii_case("x")) {
+                a.mark = Some(m.trim().to_string()).filter(|m| !m.is_empty());
+                continue;
+            }
+            match fold(part).replace(' ', "").as_str() {
+                "timp" | "time" => a.measure = Measure::Seconds,
+                "timp,minute" | "time,minutes" => a.measure = Measure::Minutes,
+                "numar" | "number" | "" => {}
+                _ => match part.split_once(" / ") {
+                    Some((one, many)) => (a.one, a.unit) = (Some(one.trim().to_string()), Some(many.trim().to_string())),
+                    None => a.unit = Some(part.to_string()),
+                },
+            }
+        }
+        Some(a)
     }
 
     fn text(&self, lang: Lang) -> String {
-        if self.timed {
-            return format!("{} ({})", self.name, if lang == Lang::Ro { "timp" } else { "time" });
+        let ro = lang == Lang::Ro;
+        let mut spec = match (self.measure, &self.unit, &self.one) {
+            (Measure::Check, ..) => return self.name.clone(),
+            (Measure::Seconds, ..) => (if ro { "timp" } else { "time" }).to_string(),
+            (Measure::Minutes, ..) => (if ro { "timp, minute" } else { "time, minutes" }).to_string(),
+            (_, Some(u), Some(one)) => format!("{one} / {u}"),
+            (_, Some(u), None) => u.clone(),
+            (_, None, _) => (if ro { "număr" } else { "number" }).to_string(),
+        };
+        if let Some(m) = &self.mark {
+            spec.push_str(&format!("; x = {m}"));
         }
-        match (&self.unit, self.counted) {
-            (Some(u), _) => format!("{} ({u})", self.name),
-            (None, true) => format!("{} ({})", self.name, if lang == Lang::Ro { "număr" } else { "number" }),
-            (None, false) => self.name.clone(),
-        }
+        format!("{} ({spec})", self.name)
     }
+}
+
+/// Pune elementul de la `from` pe locul celui de la `to`.
+fn place<T>(v: &mut Vec<T>, from: usize, to: usize) {
+    let x = v.remove(from);
+    v.insert(to, x);
+}
+
+/// Pentru ce luni e o schimbare a listei de activități.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    /// Luna aceasta și următoarele.
+    Onward,
+    /// Doar luna aceasta.
+    Month,
+    /// Toate lunile, și cele trecute.
+    All,
+    /// Luna aceasta și cele de după ea în care nu s-a notat încă nimic.
+    Unstarted,
 }
 
 /// Ce s-a întâmplat la serviciu într-o zi, pentru celelalte pagini (zi, săptămână, lună).
@@ -241,8 +421,12 @@ pub struct Tracking {
     pub sleep: BTreeMap<u32, Sleep>,
     /// Activitățile urmărite, în ordinea lor.
     pub activities: Vec<Activity>,
-    /// Ce activități s-au făcut în fiecare zi și de câte ori (o bifă = 1).
-    pub done: BTreeMap<u32, BTreeMap<String, u32>>,
+    /// Filele de activități, în ordinea lor.
+    pub groups: Vec<String>,
+    /// Luna are lista ei, chiar dacă e goală (altfel o ia pe cea dinainte).
+    pub listed: bool,
+    /// Ce s-a notat în fiecare zi la fiecare activitate.
+    pub done: BTreeMap<u32, BTreeMap<String, Value>>,
     /// Alte secțiuni, ca text, ca să nu se piardă la scriere.
     pub other: Vec<String>,
 }
@@ -339,23 +523,21 @@ impl Tracking {
                     }
                 }
                 Sec::Activities => {
-                    if let Some(list) = line.strip_prefix("Listă:").or_else(|| line.strip_prefix("Lista:")).or_else(|| line.strip_prefix("List:")) {
-                        t.activities = list.split(',').filter_map(Activity::parse).collect();
+                    if let Some((group, list)) = list_line(line) {
+                        t.listed = true;
+                        if let Some(g) = &group {
+                            t.add_group(g);
+                        }
+                        t.activities.extend(split_list(list).into_iter().filter_map(|a| Activity::parse(a, group.as_deref())));
                     } else if let Some(rest) = item {
                         let (d, names) = rest.split_once(' ').unwrap_or((rest, ""));
                         let Ok(d) = d.parse::<u32>() else { continue };
-                        let set = t.done.entry(d).or_default();
                         for a in names.split(',').map(str::trim).filter(|a| !a.is_empty()) {
-                            // „flotări 30” = 30; „plank 1:30” = 90 de secunde; „cafea” = 1.
-                            let (name, n) = match a.rsplit_once(' ') {
-                                Some((name, n)) if n.parse::<u32>().is_ok() => (name.trim(), n.parse::<u32>().unwrap_or(1)),
-                                Some((name, n)) if n.contains(':') && parse_seconds(n).is_some() => (name.trim(), parse_seconds(n).unwrap_or(0)),
-                                _ => (a, 1),
-                            };
-                            set.insert(name.to_string(), n);
+                            let (name, v) = t.read_done(a);
                             if !t.activities.iter().any(|x| x.name == name) {
-                                t.activities.push(Activity::check(name));
+                                t.activities.push(Activity::check(&name));
                             }
+                            t.done.entry(d).or_default().insert(name, v);
                         }
                     }
                 }
@@ -366,7 +548,137 @@ impl Tracking {
         while t.other.last().is_some_and(|l| l.trim().is_empty()) {
             t.other.pop();
         }
+        t.arrange();
         t
+    }
+
+    /// „flotări 30”, „plank 1:30”, „apă x” sau doar numele.
+    fn read_done(&self, a: &str) -> (String, Value) {
+        let whole = (a.to_string(), Value::Amount(1));
+        if self.activities.iter().any(|x| x.name == a) {
+            return whole;
+        }
+        let Some((name, v)) = a.rsplit_once(' ').map(|(n, v)| (n.trim(), v)) else { return whole };
+        let value = match self.activities.iter().find(|x| x.name == name) {
+            Some(x) => x.parse_value(v),
+            // O activitate care nu e în listă: se citește doar un număr sau un timp.
+            None => v.parse().ok().or_else(|| v.contains(':').then(|| parse_time(v, false)).flatten()).map(Value::Amount),
+        };
+        value.map(|v| (name.to_string(), v)).unwrap_or(whole)
+    }
+
+    /// Activitățile stau în ordinea filelor: întâi cele fără filă.
+    fn arrange(&mut self) {
+        let groups = &self.groups;
+        self.activities.sort_by_key(|a| a.group.as_ref().and_then(|g| groups.iter().position(|x| x == g)).map_or(0, |i| i + 1));
+    }
+
+    fn position(&self, name: &str) -> Option<usize> {
+        self.activities.iter().position(|a| a.name == name)
+    }
+
+    pub fn has_activity(&self, name: &str) -> bool {
+        self.activities.iter().any(|a| a.name.to_lowercase() == name.to_lowercase())
+    }
+
+    /// Adaugă o activitate, dacă nu există deja.
+    pub fn add_activity(&mut self, a: Activity) {
+        if self.has_activity(&a.name) {
+            return;
+        }
+        if let Some(g) = &a.group {
+            self.add_group(g);
+        }
+        self.listed = true;
+        self.activities.push(a);
+        self.arrange();
+    }
+
+    /// Scoate activitatea, cu tot ce s-a notat la ea.
+    pub fn remove_activity(&mut self, name: &str) {
+        self.listed = true;
+        self.activities.retain(|a| a.name != name);
+        for day in self.done.values_mut() {
+            day.remove(name);
+        }
+        self.done.retain(|_, day| !day.is_empty());
+    }
+
+    /// Schimbă activitatea `old`; valorile notate se păstrează.
+    pub fn edit_activity(&mut self, old: &str, new: &Activity) {
+        let Some(i) = self.position(old) else { return };
+        // Numele nou e deja al altei activități: nu se amestecă.
+        if self.activities.iter().enumerate().any(|(k, a)| k != i && a.name.to_lowercase() == new.name.to_lowercase()) {
+            return;
+        }
+        let from = self.activities[i].measure;
+        for day in self.done.values_mut() {
+            if let Some(v) = day.remove(old) {
+                day.insert(new.name.clone(), if from == new.measure { v } else { new.convert(from, v) });
+            }
+        }
+        if let Some(g) = &new.group {
+            self.add_group(g);
+        }
+        self.activities[i] = new.clone();
+        self.arrange();
+    }
+
+    /// Pune activitatea pe locul alteia (și în fila ei).
+    pub fn place_activity(&mut self, name: &str, target: &str) {
+        let (Some(from), Some(to)) = (self.position(name), self.position(target)) else { return };
+        self.activities[from].group = self.activities[to].group.clone();
+        place(&mut self.activities, from, to);
+        self.arrange();
+    }
+
+    /// Mută activitatea în altă filă (`None` = fără filă).
+    pub fn set_group(&mut self, name: &str, group: Option<&str>) {
+        if let Some(i) = self.position(name) {
+            self.activities[i].group = group.map(str::to_string);
+            self.arrange();
+        }
+    }
+
+    pub fn add_group(&mut self, name: &str) {
+        if !self.groups.iter().any(|g| g == name) {
+            self.groups.push(name.to_string());
+            self.listed = true;
+        }
+    }
+
+    pub fn rename_group(&mut self, old: &str, new: &str) {
+        let Some(i) = self.groups.iter().position(|g| g == old) else { return };
+        if self.groups.iter().any(|g| g == new) {
+            self.groups.remove(i);
+        } else {
+            self.groups[i] = new.to_string();
+        }
+        for a in self.activities.iter_mut().filter(|a| a.group.as_deref() == Some(old)) {
+            a.group = Some(new.to_string());
+        }
+        self.arrange();
+    }
+
+    /// Pune fila pe locul alteia.
+    pub fn place_group(&mut self, name: &str, target: &str) {
+        let at = |n: &str| self.groups.iter().position(|g| g == n);
+        let (Some(from), Some(to)) = (at(name), at(target)) else { return };
+        place(&mut self.groups, from, to);
+        self.arrange();
+    }
+
+    /// Scoate fila; activitățile ei rămân, fără filă.
+    pub fn remove_group(&mut self, name: &str) {
+        self.groups.retain(|g| g != name);
+        for a in self.activities.iter_mut().filter(|a| a.group.as_deref() == Some(name)) {
+            a.group = None;
+        }
+        self.arrange();
+    }
+
+    fn has_list(&self) -> bool {
+        self.listed || !self.activities.is_empty()
     }
 
     pub fn to_markdown(&self, year: i32, month: u32, lang: Lang) -> String {
@@ -414,22 +726,36 @@ impl Tracking {
                 }
             }
         }
-        if !self.activities.is_empty() {
+        if self.has_list() {
             out.push_str(if ro { "\n## Activități\n\n" } else { "\n## Activities\n\n" });
-            let list: Vec<String> = self.activities.iter().map(|a| a.text(lang)).collect();
-            out.push_str(&format!("{} {}\n", if ro { "Listă:" } else { "List:" }, list.join(", ")));
+            let word = if ro { "Listă" } else { "List" };
+            for g in std::iter::once(None).chain(self.groups.iter().map(Some)) {
+                let list: Vec<String> = self.activities.iter().filter(|a| a.group.as_ref() == g).map(|a| a.text(lang)).collect();
+                let head = match g {
+                    // Rândul fără filă lipsește doar când toate activitățile sunt în file.
+                    None if list.is_empty() && !self.groups.is_empty() => continue,
+                    None => format!("{word}:"),
+                    Some(g) => format!("{word} ({g}):"),
+                };
+                out.push_str(format!("{head} {}", list.join(", ")).trim_end());
+                out.push('\n');
+            }
             let rows: Vec<String> = self
                 .done
                 .iter()
-                .filter(|(_, s)| s.values().any(|n| *n > 0))
-                .map(|(d, s)| {
-                    // În ordinea listei; cele cu număr îl au după nume.
+                .filter_map(|(d, s)| {
+                    // În ordinea listei; cele cu număr îl au după nume. Timpul în minute se scrie „1h30”, ca să fie limpede.
                     let names: Vec<String> = self
                         .activities
                         .iter()
-                        .filter_map(|a| s.get(&a.name).filter(|n| **n > 0).map(|n| if a.counted { format!("{} {}", a.name, a.value_text(*n)) } else { a.name.clone() }))
+                        .filter_map(|a| s.get(&a.name).filter(|v| **v != Value::Amount(0)).map(|v| (a, *v)))
+                        .map(|(a, v)| match (a.measure, v) {
+                            (Measure::Check, _) => a.name.clone(),
+                            (Measure::Minutes, Value::Amount(n)) => format!("{} {}", a.name, clear_time(n)),
+                            _ => format!("{} {}", a.name, a.value_text(v)),
+                        })
                         .collect();
-                    format!("- {d} {}\n", names.join(", "))
+                    (!names.is_empty()).then(|| format!("- {d} {}\n", names.join(", ")))
                 })
                 .collect();
             if !rows.is_empty() {
@@ -464,13 +790,28 @@ impl Tracking {
         (avg(self.sleep.values().filter_map(|s| s.night).collect()), avg(self.sleep.values().filter_map(|s| s.day).collect()))
     }
 
-    /// Pentru fiecare activitate: în câte zile s-a făcut și cât în total (la cele cu număr).
-    pub fn activity_counts(&self) -> Vec<(Activity, u32, u32)> {
+    /// Cât s-a dormit în toată luna (noaptea, ziua), în minute.
+    pub fn sleep_total(&self) -> (u32, u32) {
+        (self.sleep.values().filter_map(|s| s.night).sum(), self.sleep.values().filter_map(|s| s.day).sum())
+    }
+
+    /// Totalurile activităților, în ordinea lor.
+    pub fn activity_counts(&self) -> Vec<Count> {
         self.activities
             .iter()
             .map(|a| {
-                let vals: Vec<u32> = self.done.values().filter_map(|s| s.get(&a.name).copied()).filter(|n| *n > 0).collect();
-                (a.clone(), vals.len() as u32, vals.iter().sum())
+                let mut c = Count { activity: a.clone(), days: 0, marks: 0, sum: 0 };
+                for v in self.done.values().filter_map(|s| s.get(&a.name)) {
+                    match v {
+                        Value::X => c.marks += 1,
+                        Value::Amount(0) => {}
+                        Value::Amount(n) => {
+                            c.days += 1;
+                            c.sum = c.sum.saturating_add(*n);
+                        }
+                    }
+                }
+                c
             })
             .collect()
     }
@@ -505,7 +846,7 @@ impl Tracking {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.work.is_empty() && self.overtime.is_empty() && self.sleep.is_empty() && self.activities.is_empty() && self.other.is_empty()
+        self.work.is_empty() && self.overtime.is_empty() && self.sleep.is_empty() && !self.has_list() && self.other.is_empty()
     }
 }
 
@@ -517,13 +858,13 @@ impl Journal {
     /// Luna; dacă nu are încă listă de activități, o ia de la cea mai apropiată lună dinainte.
     pub fn load_tracking(&self, year: i32, month: u32) -> io::Result<Tracking> {
         let mut t = self.read_tracking(year, month)?;
-        if t.activities.is_empty() {
+        if !t.has_list() {
             let mut idx = year * 12 + month as i32 - 1;
             for _ in 0..24 {
                 idx -= 1;
                 let prev = self.read_tracking(idx.div_euclid(12), (idx.rem_euclid(12) + 1) as u32)?;
-                if !prev.activities.is_empty() {
-                    t.activities = prev.activities;
+                if prev.has_list() {
+                    (t.activities, t.groups) = (prev.activities, prev.groups);
                     break;
                 }
             }
@@ -552,6 +893,42 @@ impl Journal {
             self.write_text(&path, &t.to_markdown(year, month, lang))?;
         }
         Ok(t)
+    }
+
+    /// Schimbă lista de activități în lunile din `scope`. Lunile fără listă proprie o iau pe cea dinainte, deci se schimbă singure.
+    pub fn update_activities(&self, year: i32, month: u32, scope: Scope, lang: Lang, f: impl Fn(&mut Tracking)) -> io::Result<()> {
+        if scope == Scope::Month {
+            // Luna următoare păstrează lista de până acum.
+            let (y, m) = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
+            let mut next = self.read_tracking(y, m)?;
+            if !next.has_list() {
+                let now = self.load_tracking(year, month)?;
+                (next.activities, next.groups) = (now.activities, now.groups);
+                if next.has_list() {
+                    self.write_text(&self.tracking_path(y, m), &next.to_markdown(y, m, lang))?;
+                }
+            }
+        }
+        self.update_tracking(year, month, lang, &f)?;
+        for (y, m) in self.tracking_months() {
+            let later = (y, m) > (year, month);
+            let mut t = self.read_tracking(y, m)?;
+            let wanted = match scope {
+                Scope::Month => false,
+                Scope::Onward => later,
+                Scope::All => (y, m) != (year, month),
+                Scope::Unstarted => later && t.done.is_empty(),
+            };
+            if !wanted || !t.has_list() {
+                continue;
+            }
+            let old = t.clone();
+            f(&mut t);
+            if t != old {
+                self.write_text(&self.tracking_path(y, m), &t.to_markdown(y, m, lang))?;
+            }
+        }
+        Ok(())
     }
 
     /// Schimbă ziua `date` la serviciu (cu `None` o face liberă, fără notă).
@@ -589,8 +966,8 @@ mod tests {
         assert_eq!(t.sleep[&1], Sleep { night: Some(450), day: Some(45) });
         assert_eq!(t.sleep_average(), (Some(420), Some(45)));
         let c = t.activity_counts();
-        assert_eq!((c[0].1, c[2].1, c[2].2, c[3].2), (2, 1, 30, 10), "cafea 2 zile; flotări o zi, 30; apă 10 pahare");
-        assert_eq!(c[3].0.unit.as_deref(), Some("pahare"));
+        assert_eq!((c[0].days, c[2].days, c[2].sum, c[3].sum), (2, 1, 30, 10), "cafea 2 zile; flotări o zi, 30; apă 10 pahare");
+        assert_eq!(c[3].activity.unit.as_deref(), Some("pahare"));
         assert_eq!(t.to_markdown(2026, 11, Lang::Ro), LUNA, "se scrie înapoi la fel");
         assert_eq!(t.work_on(3), vec![WorkOnDay::Overtime(Span { start: 480, end: 720 }, "inventar".into())]);
         assert_eq!(t.work_on(2), vec![WorkOnDay::Day(Shift::Service, "predare la 8".into())]);
@@ -601,11 +978,11 @@ mod tests {
         let en = Tracking::parse("# November 2026\n\n## Work\n\n- 2 duty\n- 3 overtime 8-12\n- 4 standby\n\n## Sleep\n\n- 1 night 7.5\n\n## Activities\n\nList: coffee, push-ups (number)\n\n- 1 coffee, push-ups 20\n");
         assert_eq!(en.totals(), Totals { shifts: 1, reserve: 1, leave: 0, overtime: 240 });
         assert_eq!(en.sleep[&1].night, Some(450));
-        assert_eq!(en.activity_counts()[1].2, 20);
+        assert_eq!(en.activity_counts()[1].sum, 20);
         // Activitate cu timp: plank.
         let pl = Tracking::parse("## Activități\n\nListă: plank (timp)\n\n- 1 plank 1:30\n- 2 plank 2:00\n");
-        assert!(pl.activities[0].timed);
-        assert_eq!(pl.activity_counts()[0].2, 210);
+        assert!(pl.activities[0].timed());
+        assert_eq!(pl.activity_counts()[0].sum, 210);
         assert!(pl.to_markdown(2026, 11, Lang::Ro).contains("Listă: plank (timp)\n\n- 1 plank 1:30\n- 2 plank 2:00\n"));
         assert_eq!(t.work_notes_list().len(), 2, "nota serviciului din 2 și a orelor din 3");
     }
@@ -618,8 +995,20 @@ mod tests {
         assert_eq!(parse_duration("abc"), None);
         assert_eq!(Span::parse("08:00-12:00").unwrap().minutes(), 240);
         assert_eq!(Span::parse("22-2").unwrap().minutes(), 240);
-        for (s, sec) in [("1:30", 90), ("90s", 90), ("2m", 120), ("1h", 3600), ("1h30", 5400), ("1:02:00", 3720), ("45", 45)] {
-            assert_eq!(parse_seconds(s), Some(sec), "{s}");
+        for (s, sec) in [("1:30", 90), ("90s", 90), ("2m", 120), ("1h", 3600), ("1h30", 5400), ("1:02:00", 3720), ("45", 45), ("1 min 30 s", 90)] {
+            assert_eq!(parse_time(s, false), Some(sec), "{s}");
+        }
+        for (s, min) in [("44", 44), ("1:30", 90), ("1h30", 90), ("2h", 120), ("44m", 44), ("1 h 30 min", 90), ("12 h", 720)] {
+            assert_eq!(parse_time(s, true), Some(min * 60), "{s}");
+        }
+        for s in ["", "abc", "1:75", "h", "5x", "99999999999", "99999999h"] {
+            assert_eq!((parse_time(s, true), parse_time(s, false)), (None, None), "{s}");
+        }
+        // Ce se arată într-o căsuță se citește înapoi la fel.
+        for n in [1, 59, 60, 90, 2640, 3600, 5400, 45000, 3661] {
+            assert_eq!(parse_time(&minutes_text(n), true), Some(n));
+            assert_eq!(parse_time(&clear_time(n), true), Some(n));
+            assert_eq!(parse_time(&seconds_text(n), false), Some(n));
         }
         assert_eq!((seconds_text(90), seconds_text(3720)), ("1:30".into(), "1:02:00".into()));
     }
@@ -629,7 +1018,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("lanruj-monitor-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let j = Journal::new(&root);
-        j.update_tracking(2026, 11, Lang::Ro, |t| t.activities = vec![Activity::check("cafea"), Activity { name: "apă".into(), counted: true, unit: Some("pahare".into()), timed: false }]).unwrap();
+        j.update_tracking(2026, 11, Lang::Ro, |t| t.activities = vec![Activity::check("cafea"), Activity { name: "apă".into(), measure: Measure::Number, unit: Some("pahare".into()), ..Default::default() }]).unwrap();
         let dec = j.load_tracking(2026, 12).unwrap().activities;
         assert_eq!(dec.len(), 2, "decembrie primește lista din noiembrie");
         assert_eq!(dec[1].unit.as_deref(), Some("pahare"));
@@ -638,6 +1027,85 @@ mod tests {
         assert_eq!(j.work_on(d), vec![WorkOnDay::Day(Shift::Service, String::new())]);
         j.set_shift(d, None, Lang::Ro).unwrap();
         assert!(!j.tracking_path(2026, 10).exists(), "o lună goală nu lasă fișier");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    const FILE: &str = "# Noiembrie 2026\n\n## Activități\n\nListă: cafea, vitamina 3, plank (timp)\nListă (Sănătate): apă (pahar / pahare; x = cantitate necunoscută), viteză (km/h)\nListă (Acasă): citit (timp, minute; x = da, dar nu știu cât)\nListă (Goală):\n\n- 1 cafea, vitamina 3, plank 1:30, apă 6, citit 1h30\n- 2 plank x, apă x, citit 44m\n";
+
+    #[test]
+    fn marcaje_unitati_si_file() {
+        let t = Tracking::parse(FILE);
+        assert_eq!(t.to_markdown(2026, 11, Lang::Ro), FILE, "se scrie înapoi la fel");
+        assert_eq!(t.groups, ["Sănătate", "Acasă", "Goală"]);
+        let c = t.activity_counts();
+        assert_eq!((c[1].days, c[1].sum), (1, 1), "un nume care se termină cu un număr rămâne nume");
+        assert_eq!((c[3].days, c[3].marks, c[3].sum), (1, 1, 6));
+        assert_eq!((c[3].activity.one.as_deref(), c[3].activity.unit.as_deref()), (Some("pahar"), Some("pahare")));
+        assert_eq!(c[4].activity.unit.as_deref(), Some("km/h"));
+        assert_eq!(c[5].sum, (90 + 44) * 60);
+        assert_eq!(c[5].activity.mark.as_deref(), Some("da, dar nu știu cât"));
+        assert_eq!(t.sleep_total(), (0, 0));
+    }
+
+    #[test]
+    fn schimbarea_activitatilor() {
+        let mut t = Tracking::parse(FILE);
+        let mut apa = t.activities[3].clone();
+        // Numele nou păstrează zilele; numele altei activități nu se ia.
+        apa.name = "lichide".into();
+        t.edit_activity("apă", &apa);
+        assert_eq!(t.done[&1]["lichide"], Value::Amount(6));
+        t.edit_activity("lichide", &Activity::check("Cafea"));
+        assert!(t.has_activity("lichide"));
+        // Bifă → număr: „x”; număr → bifă: 1; număr → minute: numărul e în minute.
+        t.edit_activity("cafea", &Activity { measure: Measure::Number, ..Activity::check("cafea") });
+        assert_eq!(t.done[&1]["cafea"], Value::X);
+        t.edit_activity("lichide", &Activity { measure: Measure::Minutes, ..Activity::check("lichide") });
+        assert_eq!((t.done[&1]["lichide"], t.done[&2]["lichide"]), (Value::Amount(360), Value::X));
+        t.edit_activity("lichide", &Activity::check("lichide"));
+        assert_eq!((t.done[&1]["lichide"], t.done[&2]["lichide"]), (Value::Amount(1), Value::Amount(1)));
+        // Filele: ordinea, numele, mutarea și scoaterea.
+        t.place_group("Acasă", "Sănătate");
+        assert_eq!(t.groups, ["Acasă", "Sănătate", "Goală"]);
+        t.rename_group("Sănătate", "Corp");
+        t.set_group("cafea", Some("Corp"));
+        t.place_activity("viteză", "citit");
+        assert_eq!(t.activities[t.position("viteză").unwrap()].group.as_deref(), Some("Acasă"));
+        t.remove_group("Corp");
+        assert!(t.has_activity("cafea") && t.groups == ["Acasă", "Goală"]);
+        assert_eq!(Tracking::parse(&t.to_markdown(2026, 11, Lang::Ro)), t);
+    }
+
+    #[test]
+    fn schimbarea_pe_luni() {
+        let root = std::env::temp_dir().join(format!("lanruj-monitor-luni-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let j = Journal::new(&root);
+        let names = |y, m| j.load_tracking(y, m).unwrap().activities.iter().map(|a| a.name.clone()).collect::<Vec<_>>().join(",");
+        for m in [10, 11] {
+            j.update_tracking(2026, m, Lang::Ro, |t| {
+                t.add_activity(Activity::check("apa"));
+                t.done.entry(1).or_default().insert("apa".into(), Value::Amount(1));
+            })
+            .unwrap();
+        }
+        let rename = |to: &'static str| move |t: &mut Tracking| t.edit_activity(&t.activities[0].name.clone(), &Activity::check(to));
+        j.update_activities(2026, 11, Scope::Month, Lang::Ro, rename("doar")).unwrap();
+        assert_eq!((names(2026, 10), names(2026, 11), names(2026, 12), names(2027, 1)), ("apa".into(), "doar".into(), "apa".into(), "apa".into()));
+        j.update_activities(2026, 11, Scope::Onward, Lang::Ro, rename("de-acum")).unwrap();
+        assert_eq!((names(2026, 10), names(2026, 11), names(2026, 12)), ("apa".into(), "de-acum".into(), "de-acum".into()));
+        j.update_activities(2026, 11, Scope::All, Lang::Ro, rename("toate")).unwrap();
+        assert_eq!((names(2026, 10), names(2027, 2)), ("toate".into(), "toate".into()));
+        // O activitate nouă ajunge și în lunile cu listă proprie, dar neîncepute; nu și în cele trecute.
+        j.update_activities(2026, 11, Scope::Unstarted, Lang::Ro, |t| t.add_activity(Activity::check("nou"))).unwrap();
+        assert_eq!((names(2026, 10), names(2026, 12)), ("toate".into(), "toate,nou".into()));
+        // Scoasă și ultima activitate, lista rămâne goală (nu revine din luna dinainte).
+        j.update_activities(2026, 11, Scope::Unstarted, Lang::Ro, |t| {
+            t.remove_activity("toate");
+            t.remove_activity("nou");
+        })
+        .unwrap();
+        assert_eq!((names(2026, 11), names(2026, 10)), (String::new(), "toate".into()));
         std::fs::remove_dir_all(root).unwrap();
     }
 }

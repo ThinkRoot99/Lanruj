@@ -14,7 +14,7 @@ RUNTIME=$A/unelte/runtime-x86_64
 
 # Pe btrfs, podman nu poate folosi overlay: imaginile stau în appimage/.podman, cu driverul btrfs.
 P="podman --storage-driver=btrfs --root=$A/.podman/root --runroot=${XDG_RUNTIME_DIR:-/tmp}/lanruj-podman"
-IMG=localhost/lanruj-appimage:ubuntu-26.04
+IMG=localhost/lanruj-appimage:ubuntu-26.04-zsync
 
 # Imaginea cu uneltele se face o singură dată. (Fără „podman build”: are nevoie de overlay.)
 if ! $P image exists $IMG; then
@@ -32,4 +32,12 @@ $P run --rm \
 OUT=$A/Lanruj-$VER-x86_64.AppImage
 cat "$RUNTIME" "$A/build/Lanruj.squashfs" > "$OUT"
 chmod +x "$OUT"
+
+# Pentru Gear Lever și AppImageUpdate: unde se caută versiunea nouă (în locul lăsat de runtime) și fișierul .zsync,
+# cu care se descarcă doar ce s-a schimbat. Amândouă fișierele se urcă la Releases.
+OFF=$(readelf -S -W "$OUT" 2>/dev/null | sed 's/^ *\[ *[0-9]*\] *//' | awk '$1 == ".upd_info" { print $4 }')
+printf '%s' "gh-releases-zsync|ThinkRoot99|Lanruj|latest|Lanruj-*-x86_64.AppImage.zsync" |
+    dd of="$OUT" bs=1 seek=$((0x$OFF)) conv=notrunc status=none
+NAME=$(basename "$OUT")
+$P run --rm -v "$A:/a" -w /a $IMG zsyncmake -u "$NAME" -o "$NAME.zsync" "$NAME"
 echo "Gata: $OUT ($(du -h "$OUT" | cut -f1))"

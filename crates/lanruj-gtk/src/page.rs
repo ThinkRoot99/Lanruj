@@ -90,6 +90,21 @@ impl Page {
         Page { root, label, title, banner, list, scroll, footer, quick, current: std::cell::Cell::new(None) }
     }
 
+    /// Pune ceva deasupra paginii, care rămâne pe loc la derulare.
+    pub fn pin_top(&self, w: &impl IsA<gtk::Widget>) {
+        self.banner.append(w);
+        self.banner.set_visible(true);
+    }
+
+    /// Pune ceva dedesubtul paginii, care rămâne pe loc la derulare.
+    pub fn pin_bottom(&self, w: &impl IsA<gtk::Widget>) {
+        while let Some(c) = self.footer.first_child() {
+            self.footer.remove(&c);
+        }
+        self.footer.append(w);
+        self.footer.set_visible(true);
+    }
+
     fn clear(&self) {
         self.current.set(None);
         // Rândul de scris rămâne (și cu el cursorul); restul paginii se golește.

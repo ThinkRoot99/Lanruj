@@ -32,6 +32,15 @@ impl Lang {
         if v.starts_with("ro") { Lang::Ro } else { Lang::En }
     }
 
+    /// „1 pahar”, „5 pahare”, „20 de pahare”, „101 pahare”.
+    pub fn count(self, n: u32, one: &str, many: &str) -> String {
+        match self {
+            _ if n == 1 => format!("1 {one}"),
+            Lang::Ro if n % 100 == 0 || n % 100 >= 20 => format!("{n} de {many}"),
+            _ => format!("{n} {many}"),
+        }
+    }
+
     pub fn weekday(self, w: Weekday) -> &'static str {
         let i = w.num_days_from_monday() as usize;
         match self {
@@ -115,5 +124,13 @@ mod tests {
         assert_eq!(Lang::Ro.week_range(m), "16-22 noiembrie 2026");
         assert_eq!(Lang::Ro.week_range(NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()), "30 noiembrie - 6 decembrie 2026");
         assert_eq!(Lang::Ro.week_range(NaiveDate::from_ymd_opt(2026, 12, 28).unwrap()), "28 decembrie 2026 - 3 ianuarie 2027");
+    }
+
+    #[test]
+    fn numarare() {
+        for (n, t) in [(0, "0 de zile"), (1, "1 zi"), (19, "19 zile"), (20, "20 de zile"), (100, "100 de zile"), (101, "101 zile"), (119, "119 zile"), (120, "120 de zile")] {
+            assert_eq!(Lang::Ro.count(n, "zi", "zile"), t);
+        }
+        assert_eq!(Lang::En.count(20, "day", "days"), "20 days");
     }
 }

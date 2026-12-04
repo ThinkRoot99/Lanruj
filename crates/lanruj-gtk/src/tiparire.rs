@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Monitorizarea pe hârtie: două foi A4 desenate special (nu o captură de ecran).
-//! Foaia 1: activitățile și somnul, pe zile, cu graficul somnului. Foaia 2: serviciul,
-//! cu calendarul, totalurile și notele lunii. Zilele care n-au venit rămân goale,
+//! Monitorizarea pe hârtie: foi A4 desenate special (nu o captură de ecran).
+//! Foaia 1: activitățile și somnul, pe zile, cu graficul somnului. Dacă activitățile nu încap, urmează alte foi
+//! cu ele, pe file. Ultima foaie: serviciul, cu calendarul, totalurile și notele lunii. Zilele care n-au venit rămân goale,
 //! ca foaia să se poată completa de mână.
 
 use crate::{App, tr};
@@ -10,7 +10,7 @@ use chrono::{Datelike, Duration, NaiveDate};
 use gtk::cairo;
 use gtk::pango;
 use lanruj_core::Lang;
-use lanruj_core::monitor::{Shift, Tracking, WorkOnDay, duration, seconds_text};
+use lanruj_core::monitor::{Activity, Measure, Shift, Tracking, Value, WorkOnDay, duration};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -68,7 +68,32 @@ impl Sheet {
         Sheet { lang: app.lang, y, m, t }
     }
 
-    pub const PAGES: i32 = 2;
+    pub fn pages(&self) -> i32 {
+        self.activity_sheets().len() as i32 + 1
+    }
+
+    /// Activitățile, pe foi: cel mult 9 pe prima (lângă somn) și 11 pe celelalte. O filă nu se rupe dacă încape întreagă.
+    fn activity_sheets(&self) -> Vec<Vec<&Activity>> {
+        let mut out: Vec<Vec<&Activity>> = vec![Vec::new()];
+        for group in self.t.activities.chunk_by(|a, b| a.group == b.group) {
+            let room = |out: &Vec<Vec<&Activity>>| (if out.len() == 1 { 9 } else { 11 }) - out.last().map_or(0, Vec::len);
+            if group.len() > room(&out) && group.len() <= 11 {
+                out.push(Vec::new());
+            }
+            for a in group {
+                if room(&out) == 0 {
+                    out.push(Vec::new());
+                }
+                out.last_mut().expect("cel puțin o foaie").push(a);
+            }
+        }
+        out
+    }
+
+    /// Cantitatea, scurt, cât să încapă în coloană.
+    fn amount(&self, a: &Activity, n: u32) -> String {
+        if a.measure == Measure::Minutes { duration(n / 60) } else { a.amount_text(n) }
+    }
 
     fn days(&self) -> Vec<NaiveDate> {
         let mut d = NaiveDate::from_ymd_opt(self.y, self.m, 1).expect("lună validă");
@@ -88,38 +113,57 @@ impl Sheet {
         M + 50.0
     }
 
-    /// Desenează foaia `n` (0 sau 1) pe o suprafață de W × H puncte.
+    /// Desenează foaia `n` (de la 0) pe o suprafață de W × H puncte.
     pub fn draw(&self, cr: &cairo::Context, n: i32) {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint().ok();
-        if n == 0 { self.activities_and_sleep(cr) } else { self.work(cr) }
+        match self.activity_sheets().get(n as usize) {
+            Some(acts) => self.activities(cr, acts, n == 0),
+            None => self.work(cr),
+        }
         text(cr, M, H - M + 8.0, "Lanruj", 7.0, false, MUTED, None, false);
     }
 
-    fn activities_and_sleep(&self, cr: &cairo::Context) {
+    /// O foaie cu activități; pe prima stau și somnul, cu graficul lui.
+    fn activities(&self, cr: &cairo::Context, acts: &[&Activity], with_sleep: bool) {
         let lang = self.lang;
-        let top = self.head(cr, tr(lang, "Activități și somn", "Activities and sleep"));
-        let acts = &self.t.activities;
+        let mut top = self.head(cr, if with_sleep { tr(lang, "Activități și somn", "Activities and sleep") } else { tr(lang, "Activități", "Activities") });
         let days = self.days();
         // Coloanele: ziua, activitățile, somnul (noaptea, ziua).
         let day_w = 44.0;
-        let sleep_w = 46.0;
+        let sleep_w = if with_sleep { 46.0 } else { 0.0 };
         let avail = W - 2.0 * M - day_w - 2.0 * sleep_w;
         let act_w = if acts.is_empty() { 0.0 } else { (avail / acts.len() as f64).min(70.0) };
         let head_h = 30.0;
         let row_h = 15.0;
+        // Numele filelor, deasupra activităților lor.
+        if acts.iter().any(|a| a.group.is_some()) {
+            let mut x = M + day_w;
+            for group in acts.chunk_by(|a, b| a.group == b.group) {
+                let w = act_w * group.len() as f64;
+                if let Some(g) = &group[0].group {
+                    text(cr, x + 2.0, top - 4.0, g, 7.5, false, MUTED, Some(w - 4.0), true);
+                    line(cr, x + 4.0, top + 7.0, x + w - 4.0, top + 7.0, LINE, 0.6);
+                }
+                x += w;
+            }
+            top += 10.0;
+        }
         let mut x = M + day_w;
         for a in acts {
-            let name = match (&a.unit, a.timed) {
-                (_, true) => format!("{}\n(min:s)", a.name),
-                (Some(u), _) => format!("{}\n({u})", a.name),
+            let name = match (a.measure, &a.unit) {
+                (Measure::Seconds, _) => format!("{}\n(min:s)", a.name),
+                (Measure::Minutes, _) => format!("{}\n(h:min)", a.name),
+                (_, Some(u)) if u.to_lowercase() != a.name.to_lowercase() => format!("{}\n({u})", a.name),
                 _ => a.name.clone(),
             };
             text(cr, x + 2.0, top, &name, 7.5, true, INK, Some(act_w - 4.0), true);
             x += act_w;
         }
-        text(cr, x + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "noaptea", "night")), 7.5, true, INK, Some(sleep_w - 4.0), true);
-        text(cr, x + sleep_w + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "ziua", "day")), 7.5, true, INK, Some(sleep_w - 4.0), true);
+        if with_sleep {
+            text(cr, x + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "noaptea", "night")), 7.5, true, INK, Some(sleep_w - 4.0), true);
+            text(cr, x + sleep_w + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "ziua", "day")), 7.5, true, INK, Some(sleep_w - 4.0), true);
+        }
         let table_right = x + 2.0 * sleep_w;
         let mut y = top + head_h;
         line(cr, M, y, table_right, y, INK, 0.8);
@@ -139,15 +183,17 @@ impl Sheet {
             let done = self.t.done.get(&d.day());
             let mut x = M + day_w;
             for a in acts {
-                let v = done.and_then(|s| s.get(&a.name)).copied().unwrap_or(0);
-                if v > 0 {
-                    let s = if a.counted { a.value_text(v) } else { "✓".to_string() };
-                    text(cr, x, y + 2.0, &s, 8.5, !a.counted, INK, Some(act_w), true);
-                }
+                let s = match done.and_then(|s| s.get(&a.name)) {
+                    None | Some(Value::Amount(0)) => String::new(),
+                    Some(_) if !a.counted() => "✓".into(),
+                    Some(Value::X) => "x".into(),
+                    Some(Value::Amount(n)) => self.amount(a, *n),
+                };
+                text(cr, x, y + 2.0, &s, 8.5, s == "✓" || s == "x", INK, Some(act_w), true);
                 line(cr, x, y, x, y + row_h, LINE, 0.4);
                 x += act_w;
             }
-            let s = self.t.sleep.get(&d.day()).copied().unwrap_or_default();
+            let s = self.t.sleep.get(&d.day()).copied().filter(|_| with_sleep).unwrap_or_default();
             for (i, v) in [s.night, s.day].into_iter().enumerate() {
                 let sx = x + i as f64 * sleep_w;
                 line(cr, sx, y, sx, y + row_h, LINE, 0.4);
@@ -161,30 +207,43 @@ impl Sheet {
         // Totalurile activităților, sub coloane.
         let mut x = M + day_w;
         text(cr, M + 2.0, y + 3.0, tr(lang, "Total", "Total"), 7.5, true, INK, None, false);
-        for (a, n, sum) in self.t.activity_counts() {
-            let s = if a.timed {
-                seconds_text(sum)
-            } else if a.counted {
-                sum.to_string()
-            } else {
-                match lang {
-                    Lang::Ro => format!("{n} zile"),
-                    Lang::En => format!("{n} days"),
-                }
-            };
-            text(cr, x, y + 3.0, &s, 7.5, true, INK, Some(act_w), true);
+        let mut total_h: f64 = 12.0;
+        let mut legend = Vec::new();
+        for c in self.t.activity_counts().iter().filter(|c| acts.contains(&&c.activity)) {
+            let a = &c.activity;
+            let mut s = if a.counted() { self.amount(a, c.sum) } else { lang.count(c.days, tr(lang, "zi", "day"), tr(lang, "zile", "days")) };
+            if c.marks > 0 {
+                s = if c.days == 0 { format!("{} x", c.marks) } else { format!("{s}\n+ {} x", c.marks) };
+            }
+            total_h = total_h.max(text(cr, x, y + 3.0, &s, 7.5, true, INK, Some(act_w), true));
+            if let Some(m) = a.mark.as_ref().filter(|_| a.counted()) {
+                legend.push(format!("{}: x = {m}", a.name));
+            }
             x += act_w;
         }
-        let (night, day) = self.t.sleep_average();
-        let avg = |v: Option<u32>| v.map(duration).unwrap_or_default();
-        text(cr, x, y + 3.0, &format!("⌀ {}", avg(night)), 7.5, true, INK, Some(sleep_w), true);
-        text(cr, x + sleep_w, y + 3.0, &format!("⌀ {}", avg(day)), 7.5, true, INK, Some(sleep_w), true);
-        y += 22.0;
+        let (night, day) = self.t.sleep_total();
+        if with_sleep {
+            let (night_avg, day_avg) = self.t.sleep_average();
+            for (i, (sum, avg)) in [(night, night_avg), (day, day_avg)].into_iter().enumerate() {
+                let s = avg.map(|avg| format!("{}\n⌀ {}", duration(sum), duration(avg))).unwrap_or_default();
+                total_h = total_h.max(text(cr, x + i as f64 * sleep_w, y + 3.0, &s, 7.5, true, INK, Some(sleep_w), true));
+            }
+        }
+        y += total_h + 8.0;
+        if !legend.is_empty() {
+            y += text(cr, M, y, &legend.join("  ·  "), 7.5, false, MUTED, Some(W - 2.0 * M), false);
+        }
+        if !with_sleep {
+            return;
+        }
+        y += 6.0;
 
         // Graficul somnului.
         let chart_top = y + 20.0;
         let chart_h = (H - M - 20.0 - chart_top).clamp(60.0, 150.0);
-        text(cr, M, chart_top - 24.0, tr(lang, "Somnul lunii (noaptea jos, ziua deasupra)", "Sleep this month (night below, day above)"), 8.0, true, MUTED, None, false);
+        let title = tr(lang, "Somnul lunii (noaptea jos, ziua deasupra)", "Sleep this month (night below, day above)");
+        let total = if night + day > 0 { format!(" · {}: {} h", tr(lang, "total", "total"), duration(night + day)) } else { String::new() };
+        text(cr, M, chart_top - 18.0, &format!("{title}{total}"), 8.0, true, MUTED, None, false);
         let left = M + 22.0;
         let width = W - M - left;
         let max = 12.0 * 60.0;
@@ -310,7 +369,7 @@ impl Sheet {
     pub fn write_pdf(&self, path: &Path) -> Result<(), String> {
         let surface = cairo::PdfSurface::new(W, H, path).map_err(|e| e.to_string())?;
         let cr = cairo::Context::new(&surface).map_err(|e| e.to_string())?;
-        for n in 0..Self::PAGES {
+        for n in 0..self.pages() {
             self.draw(&cr, n);
             cr.show_page().map_err(|e| e.to_string())?;
         }
@@ -325,7 +384,7 @@ impl App {
         let sheet = Rc::new(Sheet::new(self, y, m));
         let op = gtk::PrintOperation::new();
         op.set_job_name("Lanruj");
-        op.set_n_pages(Sheet::PAGES);
+        op.set_n_pages(sheet.pages());
         op.set_use_full_page(false);
         let s = sheet.clone();
         op.connect_draw_page(move |_, ctx, n| {

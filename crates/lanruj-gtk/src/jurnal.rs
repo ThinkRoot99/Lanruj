@@ -1004,6 +1004,7 @@ impl App {
                     _ => crate::monitorizare::Tab::Activities,
                 });
                 self.tracking_focus.set(None);
+                self.tracking_group.replace(None);
                 self.go_tracking(year, month);
             }
             Target::Index => {

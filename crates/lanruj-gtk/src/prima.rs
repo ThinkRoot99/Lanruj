@@ -39,6 +39,8 @@ struct Choice {
     password: String,
     /// Cheia și codul de recuperare, generate când se ajunge la pasul cheii.
     key: Option<(Arc<Key>, String)>,
+    /// Verificarea versiunilor noi (doar în AppImage); niciun răspuns nu e ales dinainte.
+    updates: Option<bool>,
 }
 
 struct Wizard {
@@ -63,7 +65,7 @@ fn label(s: &str, classes: &[&str]) -> gtk::Label {
 pub fn show(app: &adw::Application, root: PathBuf, then: impl Fn(&adw::Application, Option<Arc<Key>>) + 'static) {
     let window = adw::ApplicationWindow::builder().application(app).title("Lanruj").default_width(780).default_height(760).build();
     window.add_css_class("lanruj");
-    let choice = Choice { lang: Lang::En, paper: Paper::Dots, color: PaperColor::Warm, font: String::new(), text: 100, encrypt: false, password: String::new(), key: None };
+    let choice = Choice { lang: Lang::En, paper: Paper::Dots, color: PaperColor::Warm, font: String::new(), text: 100, encrypt: false, password: String::new(), key: None, updates: None };
     let w = Rc::new(Wizard { window: window.clone(), root, choice: RefCell::new(choice), step: Cell::new(0), key_ok: Cell::new(false), then: Box::new(then) });
     let style = adw::StyleManager::default();
     let set_night = {
@@ -234,6 +236,7 @@ impl Wizard {
         let lang = self.lang();
         let c = self.choice.borrow();
         match step {
+            0 if crate::actualizari::available() && c.updates.is_none() => Some(tr(lang, "Alege dacă Lanruj verifică versiunile noi.", "Choose whether Lanruj checks for new versions.").into()),
             2 if c.encrypt && c.password.chars().count() < 8 => Some(
                 tr(
                     lang,
@@ -286,6 +289,26 @@ impl Wizard {
                 }
             });
         }
+        if !crate::actualizari::available() {
+            return;
+        }
+        b.append(&label(tr(lang, "Versiuni noi: verifică o dată pe zi?", "New versions: check once a day?"), &["heading"]));
+        b.append(&label(crate::actualizari::explain(lang), &["dim-label"]));
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        row.set_homogeneous(true);
+        let now = self.choice.borrow().updates;
+        let yes = gtk::ToggleButton::builder().label(tr(lang, "Da", "Yes")).active(now == Some(true)).build();
+        let no = gtk::ToggleButton::builder().label(tr(lang, "Nu", "No")).group(&yes).active(now == Some(false)).build();
+        for (btn, v) in [(yes, true), (no, false)] {
+            row.append(&btn);
+            let w = self.clone();
+            btn.connect_toggled(move |x| {
+                if x.is_active() {
+                    w.choice.borrow_mut().updates = Some(v);
+                }
+            });
+        }
+        b.append(&row);
     }
 
     fn page_paper(self: &Rc<Self>, b: &gtk::Box) {
@@ -517,6 +540,7 @@ impl Wizard {
         s.color = c.color;
         s.font = c.font.clone();
         s.text = c.text;
+        s.updates = c.updates;
         if let Err(e) = s.save() {
             eprintln!("lanruj: setările: {e}");
         }

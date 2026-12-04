@@ -20,3 +20,4 @@ appimage/.target/
 appimage/unelte/
 appimage/build/
 appimage/*.AppImage
+appimage/*.zsync

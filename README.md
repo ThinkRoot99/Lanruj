@@ -22,7 +22,7 @@ Website: [lanruj.thinkopen.ro](https://lanruj.thinkopen.ro)
   - the time for each entry of the day;
   - web links (typed addresses become links by themselves) and links to a day, a specific task, event or note, a page or Tracking, with a sign on the linked entry that leads back to the journal.
 - **Notes**: ideas jotted down quickly, like small slips of paper stuck on the notebook, on every page, until you delete them.
-- **Tracking**, month by month: your own activities (ticked, counted or timed), sleep with a chart, and work (duty, standby, leave, overtime), with notes.
+- **Tracking**, month by month: your own activities (ticked, counted or timed), grouped in tabs if you like, sleep with a chart, and work (duty, standby, leave, overtime), with notes.
 - **Index** with a page for each topic, **tags**, and **search** across everything: pages, journal, notes, Tracking and the Index, with exact phrases and words to leave out.
 - **Colours, links, pictures and files** inside your pages.
 - **Export** to PDF (a page as it looks, several days, the journal or the month's Tracking on A4 sheets), **printing**, and the whole journal as a **zip** archive, with or without a password.
@@ -81,7 +81,7 @@ The AppImage carries everything it needs; nothing else has to be installed.
 
 At every start, Lanruj adds itself to the applications menu, so after the first start you can open it from there. If you move the file, the menu entry follows it at the next start.
 
-To update, download the new version, start it once and delete the old file.
+**Updates.** At the first start, Lanruj asks whether it may check once a day for a new version (from GitHub; nothing else is sent). If you say yes, it tells you when one is out and, when you ask it to, downloads it, checks it and replaces the file. The answer can be changed any time in Preferences. Gear Lever and AppImageUpdate can update the file too. Up to version 0.5.0, download the new version by hand, start it once and delete the old file.
 
 ### Uninstalling
 

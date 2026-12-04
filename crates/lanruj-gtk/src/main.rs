@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Lanruj: jurnal în stilul Bullet Journal, pe fișiere Markdown.
 
+mod activitati;
+mod actualizari;
 mod bara;
 mod bilete;
 mod cautare;
@@ -84,6 +86,9 @@ pub struct App {
     pub tracking_focus: Cell<Option<NaiveDate>>,
     /// Monitorizare: fila aleasă (Activități, Somn, Serviciu).
     pub tracking_tab: Cell<monitorizare::Tab>,
+    /// Fila de activități aleasă (`None` = toate) și cât e derulată grila în lateral.
+    pub tracking_group: RefCell<Option<String>>,
+    pub tracking_scroll: Cell<f64>,
     /// Schema Vim: prima tastă dintr-o pereche (dd, gg, >>, <<).
     vim_pending: Cell<Option<char>>,
     /// Ziua din calendarul lunii care se editează acum.
@@ -1541,6 +1546,22 @@ impl App {
         });
         win.add(&tray);
         general.add(&win);
+        if actualizari::available() {
+            let g = adw::PreferencesGroup::builder().title(tr(lang, "Versiuni noi", "New versions")).build();
+            let row = adw::SwitchRow::builder()
+                .title(tr(lang, "Verifică o dată pe zi", "Check once a day"))
+                .subtitle(actualizari::explain(lang))
+                .active(s.updates == Some(true))
+                .build();
+            let weak = Rc::downgrade(self);
+            row.connect_active_notify(move |r| {
+                if let Some(app) = weak.upgrade() {
+                    app.set_updates(r.is_active());
+                }
+            });
+            g.add(&row);
+            general.add(&g);
+        }
 
         // Pagina și textul.
         let pages = adw::PreferencesGroup::builder().title(tr(lang, "Caietul", "Notebook")).build();
@@ -2451,6 +2472,8 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         notes_widgets: RefCell::new(Vec::new()),
         tracking_focus: Cell::new(None),
         tracking_tab: Cell::new(monitorizare::Tab::default()),
+        tracking_group: RefCell::new(None),
+        tracking_scroll: Cell::new(0.0),
         vim_pending: Cell::new(None),
     });
     if state.settings.borrow().tray {
@@ -2949,6 +2972,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         if let Some(s) = weak.upgrade() {
             s.auto_migration();
             s.backup(false);
+            s.start_updates();
         }
     });
     // Doar la dezvoltare: pornește direct în ecranul lunii, pentru capturi.
@@ -3170,6 +3194,8 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
                         Ok("serviciu") => monitorizare::Tab::Work,
                         _ => monitorizare::Tab::Activities,
                     });
+                    // LANRUJ_GRUP: fila de activități aleasă
+                    state.tracking_group.replace(std::env::var("LANRUJ_GRUP").ok());
                     state.go_tracking(t.year(), t.month());
                 }
                 Ok("ghid") => {
@@ -3202,7 +3228,9 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             if let Ok(p) = std::env::var("LANRUJ_PNG") {
                 let w = state.window.clone();
                 let st = state.clone();
-                glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+                // LANRUJ_DUPA: după câte milisecunde (cât se dau clicurile de probă)
+                let ms = std::env::var("LANRUJ_DUPA").ok().and_then(|v| v.parse().ok()).unwrap_or(1500);
+                glib::timeout_add_local_once(std::time::Duration::from_millis(ms), move || {
                     if std::env::var_os("LANRUJ_MASOARA").is_some() {
                         st.right.debug_heights();
                     }
