@@ -159,6 +159,21 @@ pub fn is_devel() -> bool {
     std::env::var_os("LANRUJ_DEVEL").is_some_and(|v| !v.is_empty())
 }
 
+/// Primul widget cu clasa dată, căutat în adâncime.
+fn with_class(w: &gtk::Widget, class: &str) -> Option<gtk::Widget> {
+    if w.has_css_class(class) {
+        return Some(w.clone());
+    }
+    let mut c = w.first_child();
+    while let Some(x) = c {
+        if let Some(found) = with_class(&x, class) {
+            return Some(found);
+        }
+        c = x.next_sibling();
+    }
+    None
+}
+
 fn today() -> NaiveDate {
     // Pentru capturile site-ului: LANRUJ_AZI=2026-11-21 (doar în versiunea de probă).
     #[cfg(debug_assertions)]
@@ -490,8 +505,7 @@ impl App {
         self.left.place_quick();
         self.right.place_quick();
         self.refresh_migration_header();
-        let on_today = !month_view && !future_view && !week_view && !index_view && !topic_view && !tracking_view && self.shown.get() == self.today.get();
-        self.today_button.set_visible(!self.migrating() && !on_today);
+        self.today_button.set_visible(!self.migrating() && self.present().is_some_and(|v| v != self.view.get() || (v == View::Day && self.shown.get() != self.today.get())));
         self.migrate_button.set_visible(!self.migrating() && !future_view && !index_view && !topic_view && !tracking_view);
         if index_view || topic_view {
             for w in &self.normal_header {
@@ -756,6 +770,57 @@ impl App {
     }
 
     /// Calendarul mic: ziua arătată selectată, zilele scrise cu un punct.
+    /// Pagina de azi a secțiunii deschise: luna aceasta în Monitorizare, săptămâna aceasta… Indexul nu are una.
+    fn present(&self) -> Option<View> {
+        let t = self.today.get();
+        Some(match self.view.get() {
+            View::Day => View::Day,
+            View::Diary(_) => View::Diary(t),
+            View::Week(..) => View::Week(t.iso_week().year(), t.iso_week().week()),
+            View::Month(..) => View::Month(t.year(), t.month()),
+            View::Future(..) => {
+                let (y, m) = self.future_start();
+                View::Future(y, m)
+            }
+            View::Tracking(..) => View::Tracking(t.year(), t.month()),
+            View::Index | View::Topic(..) => return None,
+        })
+    }
+
+    /// „Azi” (Alt+Home): la ziua de azi, în secțiunea deschisă. Din Index, la pagina zilei.
+    fn go_today(self: &Rc<Self>) {
+        match self.present().unwrap_or(View::Day) {
+            View::Diary(d) => {
+                self.go_diary(d);
+                self.diary.view.grab_focus();
+            }
+            View::Week(y, w) => self.go_week(y, w),
+            View::Month(y, m) => self.go_month(y, m),
+            View::Future(y, m) => self.go_future(y, m),
+            View::Tracking(y, m) => {
+                self.tracking_focus.set(None);
+                self.go_tracking(y, m);
+            }
+            _ => {
+                self.go(self.today.get());
+                if let Some(q) = &self.right.quick {
+                    q.grab_focus();
+                }
+            }
+        }
+        // Rândul zilei de azi, adus la vedere și când luna e mai lungă decât fereastra.
+        if !matches!(self.view.get(), View::Day | View::Diary(_)) {
+            for page in [&self.left, &self.right] {
+                let scroll = page.scroll.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
+                    if let (Some(v), Some(w)) = (scroll.child().and_downcast::<gtk::Viewport>(), with_class(scroll.upcast_ref(), "azi")) {
+                        v.scroll_to(&w, None);
+                    }
+                });
+            }
+        }
+    }
+
     fn sync_calendar(&self) {
         self.calendar_busy.set(true);
         let d = match self.mig.borrow().as_ref().map(|m| m.source) {
@@ -2334,7 +2399,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     let today_button = gtk::Button::builder()
         .label(tr(lang, "Azi", "Today"))
         .action_name("win.today")
-        .tooltip_text(tr(lang, "Înapoi la ziua de azi (Alt+Home)", "Back to today (Alt+Home)"))
+        .tooltip_text(tr(lang, "Înapoi la azi, în aceeași secțiune (Alt+Home)", "Back to today, in the same section (Alt+Home)"))
         .visible(false)
         .build();
     header.pack_start(&today_button);
@@ -2844,15 +2909,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     let weak = Rc::downgrade(&state);
     a.connect_activate(move |_, _| {
         if let Some(s) = weak.upgrade() {
-            if matches!(s.view.get(), View::Diary(_)) {
-                s.go_diary(s.today.get());
-                s.diary.view.grab_focus();
-                return;
-            }
-            s.go(s.today.get());
-            if let Some(q) = &s.right.quick {
-                q.grab_focus();
-            }
+            s.go_today();
         }
     });
     window.add_action(&a);

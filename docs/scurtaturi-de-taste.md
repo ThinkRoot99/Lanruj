@@ -35,7 +35,7 @@ Tastele acestea merg oriunde în aplicație.
 |---|---|
 | **Alt+←** sau **Ctrl+Page Up** | Te duce la pagina de dinainte: ziua, săptămâna sau luna de dinainte, ori ziua de jurnal de dinainte, după ce e deschis. |
 | **Alt+→** sau **Ctrl+Page Down** | Te duce la pagina de după, la fel. |
-| **Alt+Home** | Te aduce înapoi la azi. În jurnal, deschide jurnalul de azi. |
+| **Alt+Home** | Te aduce înapoi la azi, în aceeași secțiune: ziua de azi, jurnalul de azi, săptămâna aceasta sau luna aceasta. |
 | **Ctrl+G** | Deschide un calendar, ca să sari la orice dată. |
 | **Ctrl+P** | Tipărește pagina deschisă. În jurnal, tipărește textul zilei respective, pe foi A4. |
 | **Ctrl+Shift+E** | Salvează pagina deschisă ca fișier PDF. În jurnal, salvează textul zilei respective, pe foi A4. |

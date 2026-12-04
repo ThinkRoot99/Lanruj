@@ -98,7 +98,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     ),
     (
         "Paginile",
-        "<b>Pagina zilei</b>: săgețile din antet (Alt+← →) merg de la o zi la alta; <b>Azi</b> (Alt+Home) te aduce înapoi. \
+        "<b>Pagina zilei</b>: săgețile din antet (Alt+← →) merg de la o zi la alta; <b>Azi</b> (Alt+Home) te aduce înapoi. În celelalte secțiuni, <b>Azi</b> deschide jurnalul de azi, săptămâna aceasta sau luna aceasta, fără să schimbe secțiunea. \
          Calendarul mic din bara laterală deschide orice zi; zilele scrise sunt colorate.\n\n\
          <b>Pagina săptămânii</b>: în stânga planul (ce vrei să faci săptămâna asta), în dreapta zilele pe scurt; clic pe o zi o deschide.\n\n\
          <b>Pagina lunii</b>: calendarul (dublu clic pe o zi ca să scrii ce e atunci) și sarcinile lunii.\n\n\
@@ -107,7 +107,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          Fiecare rând din index are pagina lui (de exemplu „Concediu”), în care scrii ce ține de el; rândurile care încep cu o dată \
          (<tt>26.11 Delfinariu</tt>) apar și în ziua aceea. Pe zilele din interval apare banda „Concediu · ziua 1 din 8”.",
         "Pages",
-        "<b>Day</b>: the arrows in the header (Alt+← →) go from day to day; <b>Today</b> (Alt+Home) brings you back. \
+        "<b>Day</b>: the arrows in the header (Alt+← →) go from day to day; <b>Today</b> (Alt+Home) brings you back. In the other sections, <b>Today</b> opens today's journal, this week or this month, without leaving the section. \
          The small calendar in the sidebar opens any day; written days are colored.\n\n\
          <b>Week</b>: the plan on the left (what you want to do this week), the days at a glance on the right; click a day to open it.\n\n\
          <b>Month</b>: the calendar (double-click a day to write what's on) and the month's tasks.\n\n\

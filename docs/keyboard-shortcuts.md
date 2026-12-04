@@ -35,7 +35,7 @@ These work everywhere in the app.
 |---|---|
 | **Alt+←** or **Ctrl+Page Up** | Goes to the previous page: the previous day, week or month, or the previous journal day, depending on what is open. |
 | **Alt+→** or **Ctrl+Page Down** | Goes to the next page, in the same way. |
-| **Alt+Home** | Takes you back to today. In the journal, it opens today's journal. |
+| **Alt+Home** | Takes you back to today, in the same section: today's page, today's journal, this week or this month. |
 | **Ctrl+G** | Opens a calendar so you can jump to any date. |
 | **Ctrl+P** | Prints the page that is open. In the journal, it prints the text of that day on A4 sheets. |
 | **Ctrl+Shift+E** | Saves the open page as a PDF file. In the journal, it saves the text of that day on A4 sheets. |
