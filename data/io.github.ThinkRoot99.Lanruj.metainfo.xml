@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.7.0" date="2026-12-05">
+      <description>
+        <p>A calmer look: the Journal toolbar is a single row, notes wait in the sidebar instead of covering the text, the main menu is much shorter, and empty pages greet you with a small drawing and a question.</p>
+      </description>
+    </release>
     <release version="0.6.2" date="2026-12-04">
       <description>
         <p>The Today button stays in the section you are in: in Tracking it opens this month, in the Journal today's journal, and so on.</p>
