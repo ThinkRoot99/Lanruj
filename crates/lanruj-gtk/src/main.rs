@@ -15,6 +15,7 @@ mod copii;
 mod export;
 mod fonturi;
 mod ghid;
+mod gol;
 mod migrare;
 mod monitorizare;
 mod page;

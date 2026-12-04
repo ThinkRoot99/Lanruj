@@ -627,6 +627,14 @@ impl Page {
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
+        if t.activities.is_empty() {
+            self.list.append(&crate::gol::invite(
+                crate::gol::Art::Plant,
+                tr(lang, "Obiceiurile cresc aici", "Habits grow here"),
+                tr(lang, "Adaugă o activitate și urmărește-o zi de zi.", "Add an activity and follow it day by day."),
+            ));
+            return;
+        }
         let today = app.today.get();
         // Zilele trecute ale lunii (toată luna, dacă e o lună trecută).
         let passed = days_in(y, m).into_iter().filter(|d| *d <= today).count() as u32;

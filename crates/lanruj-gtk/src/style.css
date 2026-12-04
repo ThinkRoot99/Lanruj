@@ -610,3 +610,8 @@ button.pomenire { padding: 2px 6px; font-size: 13px; }
 button.pomenit { min-width: 22px; min-height: 22px; padding: 0 2px; opacity: 0.7; }
 button.rand-legatura { padding: 4px 8px; }
 .grupa-jurnal { border-left: 1px solid alpha(var(--cerneala), 0.15); padding-left: 6px; margin-left: 4px; }
+
+/* ---- Paginile goale ---- */
+.pagina-goala .desen { color: var(--cerneala); opacity: 0.6; }
+.pagina-goala .titlu-gol { font-family: "Caveat"; font-size: 32px; font-weight: 600; color: var(--cerneala); opacity: 0.85; margin-top: 6px; }
+.pagina-goala .text-gol { font-size: 15px; color: var(--cerneala); opacity: 0.65; }

@@ -122,7 +122,6 @@ impl Page {
     }
 
     pub fn fill(&self, app: &Rc<App>, day: &Day, r: PageRef, label: &str, title: &str, mig: Option<&MigView>) {
-        let lang = app.lang;
         self.label.set_label(&label.to_uppercase());
         self.label.set_visible(!label.is_empty());
         self.title.set_label(title);
@@ -225,13 +224,11 @@ impl Page {
         {
             self.list.append(p);
         }
-        if !any {
-            let l = gtk::Label::builder()
-                .label(tr(lang, "Nicio intrare încă.", "Nothing written yet."))
-                .xalign(0.0)
-                .css_classes(["intrare", "gol"])
-                .build();
-            self.list.append(&l);
+        if !any
+            && mig.is_none()
+            && let Some(w) = empty_page(app, r)
+        {
+            self.list.append(&w);
         }
 
         // Etichetele și nota sunt doar ale zilelor.
@@ -348,7 +345,8 @@ impl Page {
             self.list.append(q);
             return;
         }
-        let last = self.list.last_child();
+        // Pe o pagină goală, desenul stă sub rândul de scris.
+        let last = self.list.last_child().and_then(|w| if w.has_css_class(crate::gol::CLASS) { w.prev_sibling() } else { Some(w) });
         if last.as_ref() != Some(q.upcast_ref()) {
             self.list.reorder_child_after(q, last.as_ref());
         }
@@ -502,19 +500,11 @@ impl Page {
             }
         }
         if !any {
-            self.list.append(
-                &gtk::Label::builder()
-                    .label(tr(
-                        lang,
-                        "Aici pui zilele de care vrei să-ți amintești: un concediu, o aniversare, un proiect. Din orice zi: Ctrl+I.",
-                        "Put here the days you want to remember: a holiday, an anniversary, a project. From any day: Ctrl+I.",
-                    ))
-                    .xalign(0.0)
-                    .wrap(true)
-                    .css_classes(["gol"])
-                    .margin_top(10)
-                    .build(),
-            );
+            self.list.append(&crate::gol::invite(
+                crate::gol::Art::Book,
+                tr(lang, "Zile de ținut minte", "Days to remember"),
+                tr(lang, "Un concediu, o aniversare, un proiect. Din orice zi le adaugi cu Ctrl+I.", "A holiday, an anniversary, a project. Add them from any day with Ctrl+I."),
+            ));
         }
         add
     }
@@ -528,7 +518,9 @@ impl Page {
     ) {
         let lang = app.lang;
         self.header(tr(lang, "Făcut singur, din jurnal", "Made automatically"), tr(lang, "Etichete și luni", "Tags and months"));
-        self.list.append(&gtk::Label::builder().label(tr(lang, "Luni", "Months")).xalign(0.0).css_classes(["index-sectiune"]).build());
+        if !months.is_empty() {
+            self.list.append(&gtk::Label::builder().label(tr(lang, "Luni", "Months")).xalign(0.0).css_classes(["index-sectiune"]).build());
+        }
         for ((y, m), n) in months {
             let (y, m) = (*y, *m);
             let count = match lang {
@@ -960,6 +952,31 @@ pub fn rich_markup(text: &str, night: bool) -> String {
         }
     }
     out
+}
+
+/// Ce arată o pagină goală: ziua, săptămâna și luna de acum, luna viitoare din Planuri și paginile din Index.
+fn empty_page(app: &App, r: PageRef) -> Option<gtk::Box> {
+    use crate::gol::{Art, invite};
+    let (l, t) = (app.lang, app.today.get());
+    let next = t.checked_add_months(chrono::Months::new(1))?;
+    Some(match r {
+        PageRef::Day(d) if d == t => invite(Art::Cup, tr(l, "O zi nouă", "A new day"), tr(l, "Ce ai de făcut azi?", "What's on for today?")),
+        PageRef::Week { year, week } if (year, week) == (t.iso_week().year(), t.iso_week().week()) => {
+            invite(Art::List, tr(l, "Săptămâna ta", "Your week"), tr(l, "Ce vrei să faci săptămâna aceasta?", "What do you want to do this week?"))
+        }
+        PageRef::Month { year, month } if (year, month) == (t.year(), t.month()) => {
+            invite(Art::Mountain, tr(l, "Luna ta", "Your month"), tr(l, "Ce vrei să faci luna aceasta?", "What do you want to do this month?"))
+        }
+        PageRef::Future { year, month } if (year, month) == (next.year(), next.month()) => {
+            invite(Art::Plane, tr(l, "Ce urmează?", "What's next?"), tr(l, "Notează aici planurile pentru mai târziu.", "Write down your plans for later."))
+        }
+        PageRef::Topic { .. } => invite(
+            Art::Feather,
+            tr(l, "Ce vrei să ții minte?", "What do you want to remember?"),
+            tr(l, "Scrie aici tot ce ține de acest subiect.", "Write down anything about this topic."),
+        ),
+        _ => return None,
+    })
 }
 
 fn sign_of(kind: Kind) -> &'static str {

@@ -300,6 +300,14 @@ impl Page {
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
+        if t.sleep.is_empty() {
+            self.list.append(&crate::gol::invite(
+                crate::gol::Art::Moon,
+                tr(lang, "Somn ușor!", "Sleep well!"),
+                tr(lang, "Notează câte ore ai dormit, iar graficul apare aici.", "Enter the hours you slept and the chart appears here."),
+            ));
+            return;
+        }
         let n_days = days_in(y, m).len() as u32;
         let data: Vec<(u32, u32)> = (1..=n_days).map(|d| t.sleep.get(&d).map(|s| (s.night.unwrap_or(0), s.day.unwrap_or(0))).unwrap_or((0, 0))).collect();
         let area = gtk::DrawingArea::builder().content_height(240).hexpand(true).css_classes(["grafic-somn"]).build();

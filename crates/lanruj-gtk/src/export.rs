@@ -125,7 +125,7 @@ fn hide_tools(w: &gtk::Widget, hide: bool, hidden: &mut Vec<gtk::Widget>) {
         sw.vadjustment().set_value(0.0);
     }
     if hide {
-        let tool = w.has_css_class("rapid") || (w.has_css_class("adauga") && w.is::<gtk::MenuButton>());
+        let tool = w.has_css_class("rapid") || w.has_css_class(crate::gol::CLASS) || (w.has_css_class("adauga") && w.is::<gtk::MenuButton>());
         if tool && w.is_visible() {
             w.set_visible(false);
             hidden.push(w.clone());

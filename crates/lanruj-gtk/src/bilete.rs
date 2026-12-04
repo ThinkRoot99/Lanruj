@@ -46,6 +46,10 @@ impl App {
             count += 1;
         }
         self.notes_count.set_label(&count.to_string());
+        // Fără bilete, locul lor nu cere nicio înălțime (pe ferestre scunde, calendarul rămâne la vedere).
+        if let Some(sw) = self.notes_side.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>() {
+            sw.set_vscrollbar_policy(if count == 0 { gtk::PolicyType::External } else { gtk::PolicyType::Automatic });
+        }
         self.notes_button.set_visible(compact && count > 0);
         if count == 0 {
             self.notes_button.popdown();

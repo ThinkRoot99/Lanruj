@@ -18,6 +18,8 @@ use std::rc::Rc;
 
 pub struct Diary {
     pub root: gtk::Box,
+    /// Desenul de pe foaia goală.
+    empty: gtk::Box,
     heading: gtk::Label,
     words: gtk::Label,
     pub view: gtk::TextView,
@@ -632,7 +634,15 @@ impl Diary {
         paper.add_css_class("foaie-jurnal");
         paper.append(&head);
         paper.append(&bar);
-        paper.append(&scroll);
+        // Jurnalul de azi, încă gol: o invitație peste foaie (clicul trece prin ea, în text).
+        let empty = crate::gol::invite(
+            crate::gol::Art::Feather,
+            tr(lang, "Cum a fost ziua?", "How was your day?"),
+            tr(lang, "Câteva rânduri sunt de ajuns.", "A few lines are enough."),
+        );
+        let over = gtk::Overlay::builder().child(&scroll).build();
+        over.add_overlay(&empty);
+        paper.append(&over);
         let mentions = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).visible(false).css_classes(["pomeniri"]).build();
         mentions.set_margin_start(36);
         mentions.set_margin_end(36);
@@ -644,6 +654,7 @@ impl Diary {
         root.append(&clamp);
         clamp.set_vexpand(true);
         Rc::new(Diary {
+            empty,
             root,
             heading,
             words,
@@ -862,6 +873,12 @@ impl App {
         self.diary.save_id.replace(Some(id));
     }
 
+    /// Invitația de pe foaie: doar azi și doar cât nu e nimic scris.
+    fn show_diary_invite(&self) {
+        let dy = &self.diary;
+        dy.empty.set_visible(dy.buf().char_count() == 0 && dy.date.get() == Some(self.today.get()));
+    }
+
     /// Arată jurnalul zilei `d` (îl citește din nou doar dacă e altă zi).
     pub fn refresh_diary(self: &Rc<Self>, d: NaiveDate) {
         let night = self.window_night();
@@ -878,6 +895,7 @@ impl App {
             }
         }
         self.diary.heading.set_label(&self.lang.day_title(d));
+        self.show_diary_invite();
         self.title.set_title(tr(self.lang, "Jurnal", "Journal"));
         self.title.set_subtitle(&self.lang.day_title_short(d));
         self.fill_diary_mentions(d);
@@ -1427,6 +1445,7 @@ impl App {
             if dy.loading.get() {
                 return;
             }
+            app.show_diary_invite();
             if let Some((o, n)) = dy.inserted.take() {
                 // Scrisul nou ia stilul ales sau pe cel al textului dinainte.
                 let at = buf.iter_at_offset(o);
