@@ -10,7 +10,7 @@ use chrono::Datelike;
 use gtk::{gdk, glib, pango};
 use lanruj_core::Lang;
 use lanruj_core::monitor::{Activity, Count, Measure, Scope, Tracking, Value};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Lățimea unei coloane din grilă.
@@ -243,9 +243,9 @@ impl App {
             },
             KINDS.iter().position(|k| *k == a.measure).unwrap_or(0),
         );
-        let unit = entry(tr(lang, "Unitatea, la plural (pahare)", "Unit, plural (glasses)"), a.unit.as_ref());
-        let one = entry(tr(lang, "Unitatea, la singular (pahar)", "Unit, singular (glass)"), a.one.as_ref());
-        let mark = entry(tr(lang, "Ce înseamnă x în loc de cantitate (opțional)", "What x means instead of an amount (optional)"), a.mark.as_ref());
+        let unit = entry(tr(lang, "Unitatea pentru mai multe: 5 pahare", "Unit for several: 5 glasses"), a.unit.as_ref());
+        let one = entry(tr(lang, "Unitatea pentru una singură: 1 pahar", "Unit for just one: 1 glass"), a.one.as_ref());
+        let mark = entry(tr(lang, "x în loc de cantitate înseamnă: prea mult", "x instead of an amount means: too much"), a.mark.as_ref());
         let main = adw::PreferencesGroup::new();
         for r in [name.upcast_ref::<gtk::Widget>(), kind.upcast_ref(), unit.upcast_ref(), one.upcast_ref(), mark.upcast_ref()] {
             main.add(r);
@@ -276,28 +276,15 @@ impl App {
         }
         let warn = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["warning"]).build();
 
-        // Unitatea unei activități noi pornește de la numele ei („Flotări” → „flotări”), cât timp nu e scrisă alta.
-        let suggested = Rc::new(RefCell::new(String::new()));
         let amounts = t.activity_counts().into_iter().find(|c| Some(&c.activity.name) == old.as_ref().map(|o| &o.name)).map_or(0, |c| c.days);
-        let suggest = gtk::Button::builder().valign(gtk::Align::Center).css_classes(["flat"]).tooltip_text(tr(lang, "Folosește numele ca unitate", "Use the name as the unit")).build();
-        unit.add_suffix(&suggest);
-        let (u2, n2) = (unit.clone(), name.clone());
-        suggest.connect_clicked(move |_| u2.set_text(&clean(&n2.text()).to_lowercase()));
         let update = {
-            let (name, kind, unit, one, mark, warn, was) = (name.clone(), kind.clone(), unit.clone(), one.clone(), mark.clone(), warn.clone(), old.as_ref().map(|o| o.measure));
+            let (kind, unit, one, mark, warn, was) = (kind.clone(), unit.clone(), one.clone(), mark.clone(), warn.clone(), old.as_ref().map(|o| o.measure));
             move || {
                 let k = KINDS[kind.selected() as usize % 4];
                 for r in [&unit, &one] {
                     r.set_visible(k == Measure::Number);
                 }
                 mark.set_visible(k != Measure::Check);
-                let own = clean(&name.text()).to_lowercase();
-                if was.is_none() && k == Measure::Number && unit.text() == suggested.borrow().as_str() && *suggested.borrow() != own {
-                    suggested.replace(own.clone());
-                    unit.set_text(&own);
-                }
-                suggest.set_label(&own);
-                suggest.set_visible(was.is_some() && !own.is_empty() && unit.text().is_empty());
                 let lost = k == Measure::Check && was.is_some_and(|w| w != Measure::Check) && amounts > 0;
                 warn.set_visible(lost);
                 warn.set_label(&match lang {
@@ -307,14 +294,8 @@ impl App {
             }
         };
         update();
-        let u = update.clone();
-        kind.connect_selected_notify(move |_| u());
-        let u = update.clone();
-        unit.connect_changed(move |_| u());
-        name.connect_changed(move |n| {
-            n.remove_css_class("error");
-            update();
-        });
+        kind.connect_selected_notify(move |_| update());
+        name.connect_changed(|n| n.remove_css_class("error"));
 
         let body = gtk::Box::new(gtk::Orientation::Vertical, 18);
         body.set_width_request(440);
@@ -352,11 +333,12 @@ impl App {
             }
             let measure = KINDS[kind.selected() as usize % 4];
             let number = measure == Measure::Number;
-            let unit = text_of(&unit).filter(|_| number);
+            // Scrisă doar în al doilea câmp, unitatea e bună pentru amândouă.
+            let unit = text_of(&unit).or_else(|| text_of(&one)).filter(|_| number);
             let a = Activity {
                 name: new_name,
                 measure,
-                one: text_of(&one).filter(|_| unit.is_some()),
+                one: text_of(&one).filter(|o| unit.as_ref().is_some_and(|u| u != o)),
                 unit,
                 // Aici virgulele au voie.
                 mark: Some(mark.text().replace([';', '(', ')'], " ").trim().to_string()).filter(|m| !m.is_empty() && measure != Measure::Check),
