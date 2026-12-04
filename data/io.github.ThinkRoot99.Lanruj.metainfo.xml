@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.6.2" date="2026-12-04">
+      <description>
+        <p>The Today button stays in the section you are in: in Tracking it opens this month, in the Journal today's journal, and so on.</p>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-04">
       <description>
         <p>Fixes the activity names above the columns in Tracking, which were cut off when one of them was long.</p>

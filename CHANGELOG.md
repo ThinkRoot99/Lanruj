@@ -6,6 +6,8 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-04
+
 ### Changed
 - **Today stays in the current section** ([#8](https://github.com/ThinkRoot99/Lanruj/issues/8)): the Today button (Alt+Home) opens the current month in Tracking, this week, this month or today's journal, instead of always going to the day page. It is shown only when you are not already there.
 
