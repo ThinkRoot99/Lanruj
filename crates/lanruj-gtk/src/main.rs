@@ -82,6 +82,11 @@ pub struct App {
     /// Biletele, lipite peste caiet (fiecare e un strat al acestui Overlay).
     pub notes_over: gtk::Overlay,
     pub notes_widgets: RefCell<Vec<gtk::Widget>>,
+    /// Biletele din bara laterală și, cu bara strânsă, cele din butonul lor.
+    pub notes_side: gtk::Box,
+    pub notes_pop: gtk::Box,
+    pub notes_button: gtk::MenuButton,
+    pub notes_count: gtk::Label,
     /// Monitorizare: ziua aleasă cu tastatura, ca să rămână aleasă după schimbare.
     pub tracking_focus: Cell<Option<NaiveDate>>,
     /// Monitorizare: fila aleasă (Activități, Somn, Serviciu).
@@ -1329,7 +1334,7 @@ impl App {
                 tr(l, "General", "General"),
                 vec![
                     (tr(l, "Caută peste tot: pagini, jurnal, bilete, Monitorizare, Index", "Search everywhere: pages, journal, notes, Tracking, Index"), "<Control>f"),
-                    (tr(l, "Bilet nou: o idee notată în grabă, lipită pe caiet", "New note: an idea jotted down, stuck on the notebook"), "<Control>n"),
+                    (tr(l, "Bilet nou: o idee notată în grabă, păstrată în bara laterală", "New note: an idea jotted down, kept in the sidebar"), "<Control>n"),
                     (tr(l, "Adaugă în Index ziua arătată (în jurnal, Ctrl+I face cursiv)", "Add the shown day to the Index (in the journal, Ctrl+I is italic)"), "<Control>i"),
                     (tr(l, "Strânge bara laterală la iconițe sau o întinde la loc", "Shrink the sidebar to icons or expand it again"), "F9"),
                     (tr(l, "Mărește fereastra cât ecranul sau o readuce la mărimea ei", "Maximize the window or bring it back to its size"), "F11"),
@@ -2267,9 +2272,31 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     let calendar = gtk::Calendar::builder().css_classes(["calendar-mic"]).build();
     let side_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     side_box.append(&nav);
-    let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    spacer.set_vexpand(true);
-    side_box.append(&spacer);
+    // Biletele, în locul dintre meniu și calendar; cu bara strânsă, un buton care le arată.
+    let notes_side = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).css_classes(["bilete-bara"]).build();
+    let notes_scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).focusable(false).child(&notes_side).css_classes(["bilete"]).build();
+    side_box.append(&notes_scroll);
+    let notes_pop = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).width_request(230).css_classes(["bilete-bara"]).build();
+    let pop_scroll = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .max_content_height(420)
+        .focusable(false)
+        .child(&notes_pop)
+        .css_classes(["bilete"])
+        .build();
+    let notes_count = gtk::Label::new(None);
+    let notes_button = gtk::MenuButton::builder()
+        .child(&notes_count)
+        .popover(&gtk::Popover::builder().child(&pop_scroll).build())
+        .direction(gtk::ArrowType::Right)
+        .tooltip_text(tr(lang, "Biletele", "Notes"))
+        .halign(gtk::Align::Center)
+        .margin_top(6)
+        .visible(false)
+        .css_classes(["buton-bilete"])
+        .build();
+    side_box.append(&notes_button);
     // Calendarul se poate îngusta odată cu bara (taie din margini, fără bară de derulare).
     let cal_box = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::External)
@@ -2280,7 +2307,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         .build();
     side_box.append(&cal_box);
 
-    // Meniul principal: toate acțiunile care au taste, pe grupuri (GNOME arată singur tasta).
+    // Meniul principal: toate acțiunile care au taste, în submeniuri (GNOME arată singur tasta).
     let menu = gio::Menu::new();
     let section = |items: &[(&str, &str)]| {
         let m = gio::Menu::new();
@@ -2289,49 +2316,38 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         }
         m
     };
-    menu.append_section(
-        None,
-        &section(&[
-            (tr(lang, "Caută în jurnal", "Search the journal"), "win.search"),
-            (tr(lang, "Azi", "Today"), "win.today"),
-            (tr(lang, "Mergi la data…", "Go to date…"), "win.goto"),
-            (tr(lang, "Pagina de dinainte", "Previous page"), "win.prev"),
-            (tr(lang, "Pagina de după", "Next page"), "win.next"),
-            (tr(lang, "Migrează", "Migrate"), "win.migrate"),
-            (tr(lang, "Adaugă ziua în index", "Add the day to the index"), "win.index-add"),
-        ]),
-    );
-    menu.append_section(None, &section(&[
+    let first = section(&[(tr(lang, "Caută în jurnal", "Search the journal"), "win.search")]);
+    first.append_submenu(Some(tr(lang, "Pagina", "Page")), &section(&[
+        (tr(lang, "Azi", "Today"), "win.today"),
+        (tr(lang, "Mergi la data…", "Go to date…"), "win.goto"),
+        (tr(lang, "Pagina de dinainte", "Previous page"), "win.prev"),
+        (tr(lang, "Pagina de după", "Next page"), "win.next"),
+        (tr(lang, "Migrează", "Migrate"), "win.migrate"),
+        (tr(lang, "Adaugă ziua în index", "Add the day to the index"), "win.index-add"),
         (tr(lang, "Bilet nou", "New note"), "win.idea"),
+    ]));
+    first.append_submenu(Some(tr(lang, "Fereastra", "Window")), &section(&[
         (tr(lang, "Ecran complet", "Full screen"), "win.fullscreen"),
         (tr(lang, "Strânge sau întinde bara laterală", "Collapse or expand the sidebar"), "win.sidebar"),
+        (tr(lang, "Mărește sau micșorează fereastra", "Maximize or restore the window"), "win.maximize"),
+        (tr(lang, "Închide fereastra", "Close Window"), "window.close"),
     ]));
-    // Exportul, într-un submeniu.
-    let exp = section(&[
+    first.append_submenu(Some(tr(lang, "Exportă și tipărește", "Export and print")), &section(&[
         (tr(lang, "Pagina ca PDF…", "Page as PDF…"), "win.export-pdf"),
         (tr(lang, "Mai multe zile ca PDF…", "Several days as PDF…"), "win.export-pdf-days"),
         (tr(lang, "Tipărește pagina…", "Print the page…"), "win.print"),
         (tr(lang, "Tipărește mai multe zile…", "Print several days…"), "win.print-days"),
         (tr(lang, "Tot jurnalul ca arhivă zip…", "The whole journal as zip…"), "win.export-zip"),
-    ]);
-    menu.append_submenu(Some(tr(lang, "Exportă și tipărește", "Export and print")), &exp);
-    menu.append_section(
-        None,
-        &section(&[
-            (tr(lang, "Setări", "Preferences"), "win.preferences"),
-            (tr(lang, "Ghid", "Guide"), "win.guide"),
-            (tr(lang, "Scurtături de taste", "Keyboard Shortcuts"), "win.shortcuts"),
-            (tr(lang, "Despre Lanruj", "About Lanruj"), "app.about"),
-        ]),
-    );
-    menu.append_section(
-        None,
-        &section(&[
-            (tr(lang, "Mărește sau micșorează fereastra", "Maximize or restore the window"), "win.maximize"),
-            (tr(lang, "Închide fereastra", "Close Window"), "window.close"),
-            (tr(lang, "Ieșire", "Quit"), "app.quit"),
-        ]),
-    );
+    ]));
+    menu.append_section(None, &first);
+    let second = section(&[(tr(lang, "Setări", "Preferences"), "win.preferences")]);
+    second.append_submenu(Some(tr(lang, "Ajutor", "Help")), &section(&[
+        (tr(lang, "Ghid", "Guide"), "win.guide"),
+        (tr(lang, "Scurtături de taste", "Keyboard Shortcuts"), "win.shortcuts"),
+        (tr(lang, "Despre Lanruj", "About Lanruj"), "app.about"),
+    ]));
+    menu.append_section(None, &second);
+    menu.append_section(None, &section(&[(tr(lang, "Ieșire", "Quit"), "app.quit")]));
     let side_header = adw::HeaderBar::builder().show_end_title_buttons(false).show_start_title_buttons(false).build();
     let side_title = gtk::Label::builder().label("Lanruj").css_classes(["heading"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
     side_header.set_title_widget(Some(&side_title));
@@ -2347,6 +2363,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     side_header.pack_end(&search);
     hide_when_compact.push(search.clone().upcast());
     hide_when_compact.push(cal_box.clone().upcast());
+    hide_when_compact.push(notes_scroll.clone().upcast());
     let side_view = adw::ToolbarView::new();
     side_view.add_top_bar(&side_header);
     side_view.set_content(Some(&side_box));
@@ -2370,7 +2387,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     content_stack.add_named(&cautare.root, Some("cautare"));
     let diary = jurnal::Diary::new(lang);
     content_stack.add_named(&diary.root, Some("jurnal"));
-    // Deasupra caietului: biletele (în colțul din dreapta jos) și butonul de ieșire din ecranul complet.
+    // Deasupra caietului: biletele lipite pe pagină și butonul de ieșire din ecranul complet.
     let over = gtk::Overlay::new();
     over.set_child(Some(&content_stack));
 
@@ -2535,6 +2552,10 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         diary_links: RefCell::new(None),
         notes_over: over.clone(),
         notes_widgets: RefCell::new(Vec::new()),
+        notes_side,
+        notes_pop,
+        notes_button,
+        notes_count,
         tracking_focus: Cell::new(None),
         tracking_tab: Cell::new(monitorizare::Tab::default()),
         tracking_group: RefCell::new(None),
@@ -3017,7 +3038,15 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     }
     state.wire_diary();
     state.refresh();
+    state.wire_notes();
     state.refresh_notes();
+    // Bara strânsă sau întinsă: biletele trec în buton și înapoi.
+    let weak = Rc::downgrade(&state);
+    notes_scroll.connect_visible_notify(move |_| {
+        if let Some(s) = weak.upgrade() {
+            s.refresh_notes();
+        }
+    });
     window.present();
     state.watch_screen_lock();
     // Cu tastele Vim, fereastra pornește în modul normal (nu în câmpul de scris).

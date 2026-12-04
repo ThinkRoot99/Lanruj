@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Almost everything in Lanruj can be done without the mouse. This page lists every key combination and explains what it does. You can also see them in the app at any time: press **Ctrl+?** or open **☰ → Keyboard Shortcuts**.
+Almost everything in Lanruj can be done without the mouse. This page lists every key combination and explains what it does. You can also see them in the app at any time: press **Ctrl+?** or open **☰ → Help → Keyboard Shortcuts**.
 
 A few words about how the keys are written here:
 
@@ -18,7 +18,7 @@ These work everywhere in the app.
 | Keys | What they do |
 |---|---|
 | **Ctrl+F** | Searches everywhere: the day, week and month pages, the journal, the notes, Tracking and the Index. You can search for several words, for an exact phrase in quotes, or leave a word out with a minus sign (`-word`). |
-| **Ctrl+N** | Opens a new note: a small slip of paper for an idea you want to jot down quickly. It stays stuck on the notebook, on every page, until you delete it. |
+| **Ctrl+N** | Opens a new note: a small slip of paper for an idea you want to jot down quickly. It stays in the sidebar, in sight from every page, until you delete it. |
 | **Ctrl+I** | Adds the day you are looking at to the Index, so you can find it again easily. In the journal, Ctrl+I makes text italic instead. |
 | **F9** | Shrinks the sidebar down to its icons, or expands it again. |
 | **F11** | Maximizes the window to fill the screen, or brings it back to its previous size. |

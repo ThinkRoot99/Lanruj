@@ -1,6 +1,6 @@
 # Scurtături de taste
 
-Aproape tot ce se face în Lanruj se poate face și fără mouse. Pagina aceasta arată toate combinațiile de taste și explică ce face fiecare. Le găsești oricând și în aplicație: apasă **Ctrl+?** sau deschide **☰ → Scurtături de taste**.
+Aproape tot ce se face în Lanruj se poate face și fără mouse. Pagina aceasta arată toate combinațiile de taste și explică ce face fiecare. Le găsești oricând și în aplicație: apasă **Ctrl+?** sau deschide **☰ → Ajutor → Scurtături de taste**.
 
 Câteva cuvinte despre cum sunt scrise tastele aici:
 
@@ -18,7 +18,7 @@ Tastele acestea merg oriunde în aplicație.
 | Taste | Ce fac |
 |---|---|
 | **Ctrl+F** | Caută peste tot: în paginile zilelor, săptămânilor și lunilor, în jurnal, în bilete, în Monitorizare și în Index. Poți căuta mai multe cuvinte, o expresie exactă între ghilimele sau poți lăsa un cuvânt pe dinafară cu semnul minus (`-cuvânt`). |
-| **Ctrl+N** | Deschide un bilet nou: o hârtiuță pentru o idee pe care vrei s-o notezi repede. Rămâne lipită pe caiet, pe fiecare pagină, până o ștergi. |
+| **Ctrl+N** | Deschide un bilet nou: o hârtiuță pentru o idee pe care vrei s-o notezi repede. Rămâne în bara laterală, la vedere din orice pagină, până o ștergi. |
 | **Ctrl+I** | Adaugă în Index ziua pe care o vezi, ca s-o găsești ușor mai târziu. În jurnal, Ctrl+I face textul cursiv. |
 | **F9** | Strânge bara laterală până rămân doar iconițele sau o întinde la loc. |
 | **F11** | Mărește fereastra cât tot ecranul sau o readuce la mărimea de dinainte. |

@@ -8,6 +8,8 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ### Changed
 - **A calmer Journal toolbar**: one row with nine buttons instead of two rows with 27. Headings, colors, lists, links, fonts and sizes are in menus, most of them with names and shortcuts; the first button shows what kind of line you are on. Everything works as before and all shortcuts are the same.
+- **Notes no longer cover the text**: they are in the sidebar, between the menu and the calendar. Drag one onto the page to stick it there, or back to the sidebar; notes you had already moved stay where you put them. With the sidebar collapsed, a yellow button shows them.
+- **A shorter main menu**: 7 rows instead of 18, with the rest grouped under Page, Window, Export and print, and Help.
 
 ### Fixed
 - The web link icon now looks like a chain link.

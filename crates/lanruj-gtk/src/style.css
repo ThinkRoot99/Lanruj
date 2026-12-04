@@ -557,7 +557,7 @@ togglebutton.alegere-mare, button.alegere-mare { min-height: 54px; font-size: 17
 .alegere-cripta { font-weight: 700; margin-top: 6px; }
 .sub-alegere { margin-left: 28px; font-size: 14px; }
 
-/* ---- Biletele: foi mici, galbene, lipite pe caiet ---- */
+/* ---- Biletele: foi mici, galbene, în bara laterală sau lipite pe pagină ---- */
 scrolledwindow.bilete, scrolledwindow.bilete > viewport { background: none; }
 .bilet {
   background-color: #fff3a8;
@@ -580,6 +580,10 @@ textview.bilet-nou { padding: 10px; border-radius: 4px; }
 button.iesire-ecran { min-width: 36px; min-height: 36px; }
 .bilet.trage { box-shadow: 0 3px 8px alpha(black, 0.25); }
 .text-bilet { margin-top: 2px; }
+.bilete-bara { padding: 14px 22px 18px 22px; }
+popover .bilete-bara { padding: 8px 6px; }
+.bilete-bara .bilet { box-shadow: 0 1px 2px alpha(black, 0.16), 0 3px 8px alpha(black, 0.10); }
+menubutton.buton-bilete > button { min-width: 26px; min-height: 26px; padding: 0; border-radius: 3px; background: #fff3a8; color: #3a3320; font-weight: 700; box-shadow: 0 1px 3px alpha(black, 0.25); }
 
 /* ---- Jurnalul: o pagină mare de caiet, pentru scris liber ---- */
 .foaie-jurnal { min-height: 300px; }

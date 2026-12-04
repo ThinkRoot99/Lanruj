@@ -21,7 +21,7 @@ Website: [lanruj.thinkopen.ro](https://lanruj.thinkopen.ro)
   - headings, subheadings, quotes, bulleted, numbered (2, 2.1, 2.1.1) and check lists;
   - the time for each entry of the day;
   - web links (typed addresses become links by themselves) and links to a day, a specific task, event or note, a page or Tracking, with a sign on the linked entry that leads back to the journal.
-- **Notes**: ideas jotted down quickly, like small slips of paper stuck on the notebook, on every page, until you delete them.
+- **Notes**: ideas jotted down quickly, like small slips of paper, kept in the sidebar until you delete them; drag one onto the page to stick it there.
 - **Tracking**, month by month: your own activities (ticked, counted or timed), grouped in tabs if you like, sleep with a chart, and work (duty, standby, leave, overtime), with notes.
 - **Index** with a page for each topic, **tags**, and **search** across everything: pages, journal, notes, Tracking and the Index, with exact phrases and words to leave out.
 - **Colours, links, pictures and files** inside your pages.
