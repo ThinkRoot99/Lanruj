@@ -6,6 +6,8 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
 ### Added
 - **Total hours slept** ([#3](https://github.com/ThinkRoot99/Lanruj/issues/3)): Tracking shows the month's total sleep (at night, during the day and together) and each day's total; the printed month shows them too.
 - **An "x" instead of an amount** ([#4](https://github.com/ThinkRoot99/Lanruj/issues/4)): in every activity with a number or a time, a day can have `x` instead of the amount, with a meaning you choose ("amount unknown", "too much"). Days with `x` are counted separately and do not change the total or the average.
