@@ -1225,7 +1225,7 @@ pub fn serialize_colored(buf: &gtk::TextBuffer) -> String {
 }
 
 /// Pune culoarea pe bucata selectată sau, fără selecție, pe tot textul (fără semnul de la început).
-fn paint_view(view: &gtk::TextView, paint: Option<lanruj_core::colors::Paint>, night: bool) {
+pub fn paint_view(view: &gtk::TextView, paint: Option<lanruj_core::colors::Paint>, night: bool) {
     use lanruj_core::colors::Paint;
     let buf = view.buffer();
     let (a, b) = match buf.selection_bounds() {
@@ -1369,7 +1369,7 @@ pub enum ColorTarget {
 /// scrie adresa la cursor, ca legătură. „Scoate legătura” o scoate de pe selecție.
 fn link_button(lang: lanruj_core::Lang, view: &gtk::TextView, night: bool) -> gtk::MenuButton {
     let mb = gtk::MenuButton::builder()
-        .icon_name("insert-link-symbolic")
+        .icon_name("lanruj-legatura-symbolic")
         .focus_on_click(false)
         .css_classes(["flat", "buton-legatura"])
         .tooltip_text(tr(lang, "Legătură (Ctrl+K): selectează textul, apoi lipește adresa", "Link (Ctrl+K): select the text, then paste the address"))
@@ -1463,10 +1463,11 @@ pub(crate) fn normalize_url(t: &str) -> String {
 
 /// Bara de culori: textul colorat (A colorat), markerul (pătrățele) și „fără culoare”.
 pub fn color_bar(lang: lanruj_core::Lang, target: ColorTarget) -> gtk::Box {
-    use lanruj_core::colors::{MARKER_COLORS, Paint, TEXT_COLORS};
+    use lanruj_core::colors::Paint;
     let bar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     bar.add_css_class("bara-culori");
-    let apply = move |target: &ColorTarget, paint: Option<Paint>| match target {
+    let t = target.clone();
+    let (text, markers, none) = color_buttons(lang, Rc::new(move |paint: Option<Paint<'static>>| match &t {
         ColorTarget::Field(v, night) => paint_view(v, paint, *night),
         ColorTarget::Entry(weak, r, i, pop) => {
             pop.popdown();
@@ -1479,40 +1480,53 @@ pub fn color_bar(lang: lanruj_core::Lang, target: ColorTarget) -> gtk::Box {
                 glib::idle_add_local_once(move || app.color_entry(r, i, owned));
             }
         }
-    };
-    for (ro, en, day, _) in TEXT_COLORS {
-        // Butoanele nu iau focusul, ca selecția din câmpul de editare să rămână.
-        let b = gtk::Button::builder().label("A").focus_on_click(false).css_classes(["culoare-text", &format!("text-{}", &day[1..])]).build();
-        b.set_tooltip_text(Some(&format!("Text {}", if lang == lanruj_core::Lang::Ro { ro.to_lowercase() } else { en.to_lowercase() })));
-        let t = target.clone();
-        b.connect_clicked(move |_| apply(&t, Some(Paint::Color(day))));
-        bar.append(&b);
+    }));
+    for b in &text {
+        bar.append(b);
     }
     bar.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-    for (ro, en, color) in MARKER_COLORS {
-        let b = gtk::Button::builder().focus_on_click(false).css_classes(["culoare-marker", &format!("mark-{}", &color[1..])]).build();
-        b.set_tooltip_text(Some(&format!("Marker {}", if lang == lanruj_core::Lang::Ro { ro.to_lowercase() } else { en.to_lowercase() })));
-        let t = target.clone();
-        b.connect_clicked(move |_| apply(&t, Some(Paint::Marker(color))));
-        bar.append(&b);
+    for b in &markers {
+        bar.append(b);
     }
     bar.append(&gtk::Separator::new(gtk::Orientation::Vertical));
     if let ColorTarget::Field(v, night) = &target {
         bar.append(&link_button(lang, v, *night));
     }
-    let none = gtk::Button::builder().icon_name("edit-clear-symbolic").focus_on_click(false).css_classes(["flat", "fara-culoare"]).build();
-    none.set_tooltip_text(Some(tr(lang, "Fără culoare", "No color")));
-    let t = target.clone();
-    none.connect_clicked(move |_| apply(&t, None));
     bar.append(&none);
-    for b in [bar.clone().upcast::<gtk::Widget>()] {
-        let mut c = b.first_child();
-        while let Some(ch) = c {
-            ch.set_valign(gtk::Align::Center);
-            c = ch.next_sibling();
-        }
+    let mut c = bar.first_child();
+    while let Some(ch) = c {
+        ch.set_valign(gtk::Align::Center);
+        c = ch.next_sibling();
     }
     bar
+}
+
+/// Butoanele de culoare: ale textului, ale markerului și „Fără culoare”.
+/// Nu iau focusul la clic, ca selecția din câmpul de editare să rămână.
+pub fn color_buttons(
+    lang: lanruj_core::Lang,
+    apply: Rc<dyn Fn(Option<lanruj_core::colors::Paint<'static>>)>,
+) -> (Vec<gtk::Button>, Vec<gtk::Button>, gtk::Button) {
+    use lanruj_core::colors::{MARKER_COLORS, Paint, TEXT_COLORS};
+    let make = |b: gtk::Button, kind: &str, (ro, en): (&'static str, &'static str), paint: Paint<'static>| {
+        b.set_tooltip_text(Some(&format!("{kind} {}", tr(lang, ro, en).to_lowercase())));
+        let apply = apply.clone();
+        b.connect_clicked(move |_| apply(Some(paint)));
+        b
+    };
+    let text = TEXT_COLORS.iter().map(|(ro, en, day, _)| {
+        let b = gtk::Button::builder().label("A").focus_on_click(false).css_classes(["culoare-text", &format!("text-{}", &day[1..])]).build();
+        make(b, "Text", (ro, en), Paint::Color(day))
+    });
+    let markers = MARKER_COLORS.iter().map(|(ro, en, color)| {
+        let b = gtk::Button::builder().focus_on_click(false).css_classes(["culoare-marker", &format!("mark-{}", &color[1..])]).build();
+        make(b, "Marker", (ro, en), Paint::Marker(color))
+    });
+    let (text, markers) = (text.collect(), markers.collect());
+    let none = gtk::Button::builder().icon_name("edit-clear-symbolic").focus_on_click(false).css_classes(["flat", "fara-culoare"]).build();
+    none.set_tooltip_text(Some(tr(lang, "Fără culoare", "No color")));
+    none.connect_clicked(move |_| apply(None));
+    (text, markers, none)
 }
 
 /// Unde se poate muta o intrare: azi, mâine, lista lunii acesteia și a celei viitoare.

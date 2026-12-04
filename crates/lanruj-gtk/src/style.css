@@ -584,11 +584,21 @@ button.iesire-ecran { min-width: 36px; min-height: 36px; }
 /* ---- Jurnalul: o pagină mare de caiet, pentru scris liber ---- */
 .foaie-jurnal { min-height: 300px; }
 textview.jurnal-text, textview.jurnal-text text { background: none; color: var(--cerneala); font-size: 16px; }
-.bara-jurnal { border-bottom: 1px solid alpha(var(--cerneala), 0.12); padding-bottom: 4px; }
-.bara-jurnal separator { margin: 6px 4px; }
-button.unealta-jurnal { min-width: 30px; min-height: 30px; padding: 2px 6px; }
-button.unealta-jurnal.aprins { background-color: alpha(var(--cerneala), 0.14); }
-.bara-jurnal-culori { margin: 0; }
+.bara-jurnal { border-bottom: 1px solid alpha(var(--cerneala), 0.12); padding-bottom: 6px; }
+button.unealta-jurnal, menubutton.unealta-jurnal > button { min-width: 24px; min-height: 30px; padding: 2px 6px; }
+button.unealta-jurnal.aprins, menubutton.unealta-jurnal.aprins > button { background-color: alpha(var(--cerneala), 0.14); }
+menubutton.unealta-jurnal arrow { min-width: 12px; min-height: 12px; -gtk-icon-size: 12px; opacity: 0.55; }
+.semn-culori { font-weight: 800; padding: 0 2px; border-bottom: 3px solid #e5c93a; }
+.meniu-jurnal { padding: 2px; }
+.meniu-jurnal button.flat { padding: 5px 10px; font-weight: normal; }
+.meniu-jurnal button.aprins { background-color: alpha(currentColor, 0.1); }
+.meniu-jurnal .nume-grupa { margin: 8px 10px 2px 10px; }
+.meniu-jurnal .rand-palete { margin: 2px 8px 6px 8px; }
+.meniu-jurnal .lista-fonturi { padding: 0; background: none; }
+.meniu-jurnal .lista-fonturi row { min-height: 30px; margin: 0; padding: 0 10px; }
+.rand-titlu .nume { font-size: 1.3em; font-weight: 800; }
+.rand-subtitlu .nume { font-size: 1.12em; font-weight: 700; }
+.rand-citat .nume { font-style: italic; opacity: 0.8; }
 .pomeniri { margin-top: 6px; }
 button.pomenire { padding: 2px 6px; font-size: 13px; }
 .index-locuri { margin: -2px 0 6px 14px; padding-left: 6px; border-left: 2px solid alpha(currentColor, 0.15); }

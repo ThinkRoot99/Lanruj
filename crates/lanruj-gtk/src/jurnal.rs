@@ -35,16 +35,67 @@ pub struct Diary {
     night: Cell<bool>,
     lang: lanruj_core::Lang,
     buttons: Vec<(&'static str, gtk::Button)>,
-    /// Locul culorilor și markerelor în bară.
-    colors_slot: gtk::Box,
+    /// Felul rândului de la cursor, scris pe primul buton din bară.
+    style_label: gtk::Label,
+    list_button: gtk::MenuButton,
+    /// Culorile și markerul.
+    color_menu: Menu,
+    color_button: gtk::MenuButton,
     /// Fontul bucății de text (doar în jurnal): butonul și lista lui.
     font_button: gtk::MenuButton,
+    font_label: gtk::Label,
     font_list: gtk::ListBox,
     /// Mărimea: a bucății de text și a întregului jurnal.
-    size_button: gtk::MenuButton,
     size_buttons: Vec<(u32, gtk::Button)>,
     zoom_buttons: [gtk::Button; 3],
     zoom_label: gtk::Label,
+}
+
+/// Un meniu din bara de scris: rânduri cu iconiță, nume și scurtătură.
+struct Menu {
+    pop: gtk::Popover,
+    list: gtk::Box,
+}
+
+impl Menu {
+    fn new(view: &gtk::TextView) -> Menu {
+        let list = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["meniu-jurnal"]).build();
+        let pop = gtk::Popover::builder().child(&list).build();
+        // După alegere (sau Esc), scrii mai departe; focusul rămâne unde e dacă s-a deschis altă fereastră.
+        let v = view.clone();
+        pop.connect_closed(move |_| {
+            let v = v.clone();
+            glib::idle_add_local_once(move || {
+                let focus = v.root().and_then(|r| r.focus());
+                if focus.is_none_or(|f| f.ancestor(gtk::MenuButton::static_type()).is_some()) {
+                    v.grab_focus();
+                }
+            });
+        });
+        Menu { pop, list }
+    }
+
+    fn button(&self, tip: &str) -> gtk::MenuButton {
+        gtk::MenuButton::builder().popover(&self.pop).always_show_arrow(true).focus_on_click(false).css_classes(["flat", "unealta-jurnal"]).tooltip_text(tip).build()
+    }
+
+    fn heading(&self, text: &str) {
+        self.list.append(&gtk::Label::builder().label(text).xalign(0.0).css_classes(["caption-heading", "dim-label", "nume-grupa"]).build());
+    }
+
+    fn row(&self, icon: Option<&str>, name: &str, keys: &str) -> gtk::Button {
+        let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        if let Some(i) = icon {
+            b.append(&gtk::Image::from_icon_name(i));
+        }
+        b.append(&gtk::Label::builder().label(name).xalign(0.0).hexpand(true).css_classes(["nume"]).build());
+        b.append(&gtk::Label::builder().label(keys).css_classes(["caption", "dim-label"]).margin_start(18).build());
+        let row = gtk::Button::builder().child(&b).css_classes(["flat"]).build();
+        let pop = self.pop.clone();
+        row.connect_clicked(move |_| pop.popdown());
+        self.list.append(&row);
+        row
+    }
 }
 
 const INLINE: [(&str, &str); 4] = [("s:bold", "bold"), ("s:italic", "italic"), ("s:strike", "strike"), ("s:underline", "underline")];
@@ -454,80 +505,102 @@ impl Diary {
         head.append(&words);
         head.append(&heading);
 
-        // Bara de scris.
-        // Pe fereastră îngustă, uneltele trec pe rândul următor.
+        // Bara de scris: un singur rând. Ce se folosește des e la vedere, restul stă în meniuri cu nume și scurtături.
+        // Pe fereastră foarte îngustă, grupele trec pe rândul următor.
         let bar = adw::WrapBox::builder().child_spacing(2).line_spacing(2).build();
         bar.add_css_class("bara-jurnal");
-        bar.set_margin_start(30);
+        bar.set_margin_start(28);
         bar.set_margin_end(30);
         bar.set_margin_top(8);
         bar.set_margin_bottom(4);
         let mut buttons: Vec<(&'static str, gtk::Button)> = Vec::new();
-        let mk = |id: &'static str, icon: Option<&str>, label: Option<&str>, tip: &str| {
-            let b = gtk::Button::builder().focus_on_click(false).css_classes(["flat", "unealta-jurnal"]).tooltip_text(tip).build();
-            match (icon, label) {
-                (Some(i), _) => b.set_icon_name(i),
-                (None, Some(l)) => b.set_label(l),
-                _ => {}
-            }
-            (id, b)
-        };
-        // Uneltele, pe grupe (fără nume): scrisul, culorile, rândurile, listele, ce se adaugă.
-        // Culorile își iau locul abia în `wire_diary`, în cutia `colors_slot`.
-        let groups: Vec<Vec<(&'static str, gtk::Button)>> = vec![
-            vec![
-                mk("bold", Some("format-text-bold-symbolic"), None, tr(lang, "Îngroșat (Ctrl+B)", "Bold (Ctrl+B)")),
-                mk("italic", Some("format-text-italic-symbolic"), None, tr(lang, "Cursiv (Ctrl+I)", "Italic (Ctrl+I)")),
-                mk("underline", Some("format-text-underline-symbolic"), None, tr(lang, "Subliniat (Ctrl+U)", "Underline (Ctrl+U)")),
-                mk("strike", Some("format-text-strikethrough-symbolic"), None, tr(lang, "Tăiat (Ctrl+D)", "Strikethrough (Ctrl+D)")),
-                mk("curata", Some("edit-clear-all-symbolic"), None, tr(lang, "Fără formatare (Ctrl+Space)", "Clear formatting (Ctrl+Space)")),
-            ],
-            vec![],
-            vec![
-                mk("titlu", None, Some("T"), tr(lang, "Titlu (Ctrl+Shift+T)", "Heading (Ctrl+Shift+T)")),
-                mk("subtitlu", None, Some("t"), tr(lang, "Subtitlu (Ctrl+Shift+S)", "Subheading (Ctrl+Shift+S)")),
-                mk("citat", None, Some("„“"), tr(lang, "Citat (Ctrl+Shift+Q)", "Quote (Ctrl+Shift+Q)")),
-            ],
-            vec![
-                mk("lista", Some("view-list-bullet-symbolic"), None, tr(lang, "Listă (Ctrl+Shift+8); Tab și Shift+Tab schimbă nivelul", "List (Ctrl+Shift+8); Tab and Shift+Tab change the level")),
-                mk("numere", Some("view-list-ordered-symbolic"), None, tr(lang, "Listă numerotată (Ctrl+Shift+7): 1, 1.1, 1.1.1", "Numbered list (Ctrl+Shift+7): 1, 1.1, 1.1.1")),
-                mk("casute", None, Some("☐"), tr(lang, "Listă cu căsuțe (Ctrl+Shift+9); Ctrl+Enter bifează", "Checklist (Ctrl+Shift+9); Ctrl+Enter ticks")),
-            ],
-            vec![
-                mk("ora", Some("preferences-system-time-symbolic"), None, tr(lang, "Ora de acum (Ctrl+Shift+O): o scriere nouă în aceeași zi", "The time now (Ctrl+Shift+O): a new entry on the same day")),
-                mk("web", Some("insert-link-symbolic"), None, tr(lang, "Legătură web pe text (Ctrl+K); adresele scrise devin legături singure", "Web link on text (Ctrl+K); typed addresses become links by themselves")),
-                mk("leaga", Some("x-office-calendar-symbolic"), None, tr(lang, "Leagă de o zi, un rând, o pagină sau Monitorizare (Ctrl+L)", "Link to a day, an entry, a page or Tracking (Ctrl+L)")),
-            ],
-        ];
-        let colors_slot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        // Fontul: o listă cu fonturile Lanruj, fiecare scris cu el însuși.
-        let font_list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["navigation-sidebar"]).build();
+
+        let style_menu = Menu::new(&view);
+        let style_label = gtk::Label::builder().label("Text").xalign(0.0).width_chars(9).build();
+        let style_button = style_menu.button(tr(lang, "Felul rândului", "Line style"));
+        style_button.set_child(Some(&style_label));
+        for (id, name, keys, class) in [
+            ("text", "Text", "", "rand-text"),
+            ("titlu", tr(lang, "Titlu", "Heading"), "Ctrl+Shift+T", "rand-titlu"),
+            ("subtitlu", tr(lang, "Subtitlu", "Subheading"), "Ctrl+Shift+S", "rand-subtitlu"),
+            ("citat", tr(lang, "Citat", "Quote"), "Ctrl+Shift+Q", "rand-citat"),
+        ] {
+            let b = style_menu.row(None, name, keys);
+            b.add_css_class(class);
+            buttons.push((id, b));
+        }
+
+        let letters = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        for (id, icon, tip) in [
+            ("bold", "format-text-bold-symbolic", tr(lang, "Îngroșat (Ctrl+B)", "Bold (Ctrl+B)")),
+            ("italic", "format-text-italic-symbolic", tr(lang, "Cursiv (Ctrl+I)", "Italic (Ctrl+I)")),
+            ("underline", "format-text-underline-symbolic", tr(lang, "Subliniat (Ctrl+U)", "Underline (Ctrl+U)")),
+            ("strike", "format-text-strikethrough-symbolic", tr(lang, "Tăiat (Ctrl+D)", "Strikethrough (Ctrl+D)")),
+        ] {
+            let b = gtk::Button::builder().icon_name(icon).focus_on_click(false).css_classes(["flat", "unealta-jurnal"]).tooltip_text(tip).build();
+            letters.append(&b);
+            buttons.push((id, b));
+        }
+        // Culorile își iau butoanele abia în `wire_diary`.
+        let color_menu = Menu::new(&view);
+        let color_button = color_menu.button(tr(lang, "Culori și marker (Ctrl+Shift+G)", "Colors and marker (Ctrl+Shift+G)"));
+        color_button.set_child(Some(&gtk::Label::builder().label("A").css_classes(["semn-culori"]).valign(gtk::Align::Center).build()));
+        letters.append(&color_button);
+
+        let list_menu = Menu::new(&view);
+        let list_button = list_menu.button(tr(lang, "Liste", "Lists"));
+        list_button.set_child(Some(&gtk::Image::from_icon_name("view-list-bullet-symbolic")));
+        for (id, icon, name, keys, tip) in [
+            ("lista", "view-list-bullet-symbolic", tr(lang, "Listă", "List"), "Ctrl+Shift+8", tr(lang, "Tab și Shift+Tab schimbă nivelul", "Tab and Shift+Tab change the level")),
+            ("numere", "view-list-ordered-symbolic", tr(lang, "Listă numerotată", "Numbered list"), "Ctrl+Shift+7", "1, 1.1, 1.1.1"),
+            ("casute", "checkbox-symbolic", tr(lang, "Listă cu căsuțe", "Checklist"), "Ctrl+Shift+9", tr(lang, "Ctrl+Enter bifează", "Ctrl+Enter ticks")),
+        ] {
+            let b = list_menu.row(Some(icon), name, keys);
+            b.set_tooltip_text(Some(tip));
+            buttons.push((id, b));
+        }
+
+        let add_menu = Menu::new(&view);
+        let add_button = add_menu.button(tr(lang, "Adaugă ora sau o legătură", "Add the time or a link"));
+        add_button.set_child(Some(&gtk::Image::from_icon_name("list-add-symbolic")));
+        for (id, icon, name, keys, tip) in [
+            ("ora", "preferences-system-time-symbolic", tr(lang, "Ora de acum", "The time now"), "Ctrl+Shift+O", tr(lang, "O scriere nouă în aceeași zi", "A new entry on the same day")),
+            ("leaga", "x-office-calendar-symbolic", tr(lang, "Legătură în Lanruj", "Link inside Lanruj"), "Ctrl+L", tr(lang, "Spre o zi, un rând, o pagină sau Monitorizare", "To a day, an entry, a page or Tracking")),
+            ("web", "lanruj-legatura-symbolic", tr(lang, "Legătură web", "Web link"), "Ctrl+K", tr(lang, "Adresele scrise devin legături singure", "Typed addresses become links by themselves")),
+        ] {
+            let b = add_menu.row(Some(icon), name, keys);
+            b.set_tooltip_text(Some(tip));
+            buttons.push((id, b));
+        }
+
+        // Fontul și mărimea, ale textului selectat sau ale rândului; dedesubt, mărimea întregului jurnal.
+        let font_menu = Menu::new(&view);
+        let font_button = font_menu.button(tr(lang, "Fontul și mărimea (Ctrl+Shift+F); doar în jurnal", "Font and size (Ctrl+Shift+F); only in the journal"));
+        let font_label = gtk::Label::new(Some("Aa"));
+        font_button.set_child(Some(&font_label));
+        font_menu.heading(tr(lang, "Font", "Font"));
+        let font_list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["navigation-sidebar", "lista-fonturi"]).build();
         let row = |markup: &str| {
             let l = gtk::Label::builder().label(markup).use_markup(true).xalign(0.0).build();
-            l.set_margin_start(6);
-            l.set_margin_end(6);
             gtk::ListBoxRow::builder().child(&l).build()
         };
         font_list.append(&row(&glib::markup_escape_text(tr(lang, "Fontul din setări", "The font from Preferences"))));
         for f in &fonturi::FONTS {
             font_list.append(&row(&format!("<span font_family=\"{}\" size=\"large\">{}</span>", f.family, f.ro)));
         }
-        let fpop = gtk::Popover::builder().child(&font_list).build();
-        // Mărimea: sus, a textului selectat (sau a rândului); jos, a întregului jurnal.
-        let sbox = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        let sec_head = |t: &str| gtk::Label::builder().label(t).xalign(0.0).css_classes(["caption-heading", "dim-label"]).build();
-        sbox.append(&sec_head(tr(lang, "Textul selectat sau rândul (Ctrl+] / Ctrl+[)", "Selected text or the line (Ctrl+] / Ctrl+[)")));
+        font_menu.list.append(&font_list);
+        font_menu.heading(tr(lang, "Mărime (Ctrl+] și Ctrl+[)", "Size (Ctrl+] and Ctrl+[)"));
+        let sizes = gtk::Box::builder().spacing(2).css_classes(["rand-palete"]).build();
         let mut size_buttons = Vec::new();
         for (z, ro, en) in SIZES {
-            let b = gtk::Button::builder().css_classes(["flat"]).build();
-            let l = gtk::Label::builder().label(format!("<span size=\"{z}%\">{}</span>", tr(lang, ro, en))).use_markup(true).xalign(0.0).build();
-            b.set_child(Some(&l));
-            sbox.append(&b);
+            let b = gtk::Button::builder().css_classes(["flat"]).tooltip_text(tr(lang, ro, en)).valign(gtk::Align::Center).build();
+            b.set_child(Some(&gtk::Label::builder().label(format!("<span size=\"{z}%\">A</span>")).use_markup(true).build()));
+            sizes.append(&b);
             size_buttons.push((z, b));
         }
-        sbox.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-        sbox.append(&sec_head(tr(lang, "Tot jurnalul (Ctrl+plus / Ctrl+minus / Ctrl+0)", "The whole journal (Ctrl+plus / Ctrl+minus / Ctrl+0)")));
-        let zrow = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        font_menu.list.append(&sizes);
+        font_menu.heading(tr(lang, "Tot jurnalul (Ctrl+plus și Ctrl+minus)", "The whole journal (Ctrl+plus and Ctrl+minus)"));
+        let zrow = gtk::Box::builder().spacing(6).css_classes(["rand-palete"]).build();
         let zoom_buttons = [
             gtk::Button::builder().icon_name("zoom-out-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "Mai mic", "Smaller")).build(),
             gtk::Button::builder().label("100%").css_classes(["flat"]).tooltip_text(tr(lang, "Ca restul aplicației", "Like the rest of the app")).build(),
@@ -538,41 +611,20 @@ impl Diary {
         zrow.append(&zoom_label);
         zrow.append(&zoom_buttons[2]);
         zrow.append(&zoom_buttons[1]);
-        sbox.append(&zrow);
-        sbox.set_margin_top(6);
-        sbox.set_margin_bottom(6);
-        sbox.set_margin_start(6);
-        sbox.set_margin_end(6);
-        let spop = gtk::Popover::builder().child(&sbox).build();
-        let size_button = gtk::MenuButton::builder()
-            .label("A↕")
-            .popover(&spop)
-            .focus_on_click(false)
-            .css_classes(["flat", "unealta-jurnal"])
-            .tooltip_text(tr(lang, "Mărimea textului: a bucății selectate sau a întregului jurnal; doar în jurnal", "Text size: of the selected piece or of the whole journal; only in the journal"))
-            .build();
-        let font_button = gtk::MenuButton::builder()
-            .label("Aa")
-            .popover(&fpop)
-            .focus_on_click(false)
-            .css_classes(["flat", "unealta-jurnal", "buton-font"])
-            .tooltip_text(tr(lang, "Fontul (Ctrl+Shift+F): pe textul selectat sau, fără selecție, pe tot rândul; doar în jurnal", "Font (Ctrl+Shift+F): on the selected text or, with no selection, on the whole line; only in the journal"))
-            .build();
+        font_menu.list.append(&zrow);
+        font_menu.list.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        buttons.push(("curata", font_menu.row(Some("edit-clear-all-symbolic"), tr(lang, "Fără formatare", "Clear formatting"), "Ctrl+Space")));
+
         // Fiecare grupă e o cutie: pe fereastră îngustă, trece întreagă pe rândul următor.
-        for (k, g) in groups.into_iter().enumerate() {
-            let group = if k == 1 { colors_slot.clone() } else { gtk::Box::new(gtk::Orientation::Horizontal, 2) };
-            if k == 0 {
-                group.append(&font_button);
-                group.append(&size_button);
-            }
-            if k > 0 {
-                group.add_css_class("grupa-jurnal");
-            }
-            for (id, b) in g {
-                group.append(&b);
-                buttons.push((id, b));
-            }
-            bar.append(&group);
+        let lists = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        lists.append(&list_button);
+        lists.append(&add_button);
+        let fonts = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        fonts.append(&font_button);
+        bar.append(&style_button);
+        for group in [&letters, &lists, &fonts] {
+            group.add_css_class("grupa-jurnal");
+            bar.append(group);
         }
         let paper = gtk::Box::new(gtk::Orientation::Vertical, 0);
         paper.add_css_class("pagina");
@@ -606,10 +658,13 @@ impl Diary {
             night: Cell::new(false),
             lang,
             buttons,
-            colors_slot,
+            style_label,
+            list_button,
+            color_menu,
+            color_button,
             font_button,
+            font_label,
             font_list,
-            size_button,
             size_buttons,
             zoom_buttons,
             zoom_label,
@@ -731,26 +786,32 @@ impl Diary {
             None => self.style_here(),
         };
         for (id, on) in [("bold", st.bold), ("italic", st.italic), ("underline", st.underline), ("strike", st.strike)] {
-            let b = self.button(id);
-            if on { b.add_css_class("aprins") } else { b.remove_css_class("aprins") }
+            lit(&self.button(id), on);
         }
-        match st.font.as_deref().and_then(|f| fonturi::FONTS.iter().find(|x| x.family == f)) {
-            Some(f) => {
-                self.font_button.set_label(f.ro);
-                self.font_button.add_css_class("aprins");
-            }
-            None => {
-                self.font_button.set_label("Aa");
-                self.font_button.remove_css_class("aprins");
-            }
-        }
+        let font = st.font.as_deref().and_then(|f| fonturi::FONTS.iter().find(|x| x.family == f));
+        self.font_label.set_label(font.map_or("Aa", |f| f.ro));
+        lit(&self.font_button, font.is_some());
         let line = buf.iter_at_mark(&buf.get_insert()).line();
-        let kind = line_kind(&buf, line);
-        for (id, n) in [("titlu", "r:titlu"), ("subtitlu", "r:subtitlu"), ("citat", "r:citat")] {
-            let b = self.button(id);
-            if kind == Some(n) { b.add_css_class("aprins") } else { b.remove_css_class("aprins") }
+        let kind = self.kind_of(line);
+        let mut name = "Text";
+        for (id, n, ro, en) in [("titlu", "r:titlu", "Titlu", "Heading"), ("subtitlu", "r:subtitlu", "Subtitlu", "Subheading"), ("citat", "r:citat", "Citat", "Quote")] {
+            if kind == Some(n) {
+                name = tr(self.lang, ro, en);
+            }
+            lit(&self.button(id), kind == Some(n));
         }
+        self.style_label.set_label(name);
+        lit(&self.list_button, list_info(&line_text(&buf, line)).is_some());
     }
+
+    /// Felul rândului, și când e ales pe un rând încă gol.
+    fn kind_of(&self, line: i32) -> Option<&'static str> {
+        self.pending_line.get().filter(|(l, _)| *l == line).map(|(_, k)| k).or_else(|| line_kind(&self.buf(), line))
+    }
+}
+
+fn lit(w: &impl IsA<gtk::Widget>, on: bool) {
+    if on { w.add_css_class("aprins") } else { w.remove_css_class("aprins") }
 }
 
 impl App {
@@ -1299,24 +1360,30 @@ impl App {
         let dy = &self.diary;
         let buf = dy.buf();
         let lang = self.lang;
-        // Culorile, markerul și legătura web: aceleași unelte ca în pagini.
-        let colors = crate::page::color_bar(lang, crate::page::ColorTarget::Field(dy.view.clone(), self.window_night()));
-        // Fără selecție, culoarea se pune pe ce urmează să scrii (nu pe tot textul).
-        colors.add_css_class("bara-jurnal-culori");
-        dy.colors_slot.append(&colors);
-        // Legătura web are în jurnal butonul ei (text și adresă), iar „Fără formatare” scoate și culorile.
-        let mut c = colors.first_child();
-        while let Some(ch) = c {
-            if ch.has_css_class("buton-legatura") || ch.has_css_class("fara-culoare") || ch.is::<gtk::Separator>() && ch.next_sibling().is_some_and(|n| n.has_css_class("buton-legatura")) {
-                ch.set_visible(false);
-            }
-            c = ch.next_sibling();
+        // Culorile și markerul: aceleași butoane ca în pagini. Fără selecție, colorează cuvântul de la cursor.
+        let weak = Rc::downgrade(self);
+        let (text, markers, none) = crate::page::color_buttons(
+            lang,
+            Rc::new(move |paint| {
+                if let Some(app) = weak.upgrade() {
+                    app.diary.color_button.popdown();
+                    crate::page::paint_view(&app.diary.view, paint, app.diary.night.get());
+                }
+            }),
+        );
+        for (name, set) in [(tr(lang, "Culoarea textului", "Text color"), text), (tr(lang, "Marker", "Marker"), markers)] {
+            dy.color_menu.heading(name);
+            let row = gtk::Box::builder().spacing(4).css_classes(["bara-culori", "rand-palete"]).build();
+            set.iter().for_each(|b| row.append(b));
+            dy.color_menu.list.append(&row);
         }
+        let clear = dy.color_menu.row(Some("edit-clear-symbolic"), tr(lang, "Fără culoare", "No color"), "");
+        clear.connect_clicked(move |_| none.emit_clicked());
         for (z, b) in &dy.size_buttons {
             let (weak, z) = (Rc::downgrade(self), *z);
             b.connect_clicked(move |_| {
                 if let Some(app) = weak.upgrade() {
-                    app.diary.size_button.popdown();
+                    app.diary.font_button.popdown();
                     app.diary_size(if z == 100 { None } else { Some(z) });
                 }
             });
@@ -1439,7 +1506,7 @@ impl App {
                 }
             });
         }
-        for (id, kind) in [("titlu", "r:titlu"), ("subtitlu", "r:subtitlu"), ("citat", "r:citat")] {
+        for (id, kind) in [("text", ""), ("titlu", "r:titlu"), ("subtitlu", "r:subtitlu"), ("citat", "r:citat")] {
             let weak = Rc::downgrade(self);
             dy.button(id).connect_clicked(move |_| {
                 if let Some(app) = weak.upgrade() {
@@ -1690,7 +1757,9 @@ impl App {
             let i = buf.iter_at_mark(&buf.get_insert());
             (i, i)
         });
-        let on = line_kind(&buf, a.line()) != Some(kind);
+        // Fără fel („Text”) sau încă o dată același fel: rândul redevine text obișnuit.
+        let on = !kind.is_empty() && dy.kind_of(a.line()) != Some(kind);
+        dy.pending_line.set(None);
         for l in a.line()..=b.line() {
             if line_text(&buf, l).is_empty() && on {
                 dy.pending_line.set(Some((l, kind)));
@@ -1905,40 +1974,12 @@ impl App {
         dy.view.grab_focus();
     }
 
-    /// Culorile din tastatură (Ctrl+Shift+G): o fereastră mică cu culorile și markerele;
-    /// săgețile și Enter aleg, Esc închide.
+    /// Culorile din tastatură (Ctrl+Shift+G): deschide meniul; săgețile și Enter aleg, Esc închide.
     fn diary_colors(self: &Rc<Self>) {
-        let dy = &self.diary;
-        let pop = gtk::Popover::new();
-        let bar = crate::page::color_bar(self.lang, crate::page::ColorTarget::Field(dy.view.clone(), dy.night.get()));
-        let mut c = bar.first_child();
-        let mut first: Option<gtk::Widget> = None;
-        while let Some(ch) = c {
-            if ch.has_css_class("buton-legatura") {
-                ch.set_visible(false);
-            } else if let Some(b) = ch.downcast_ref::<gtk::Button>() {
-                b.set_focus_on_click(true);
-                b.set_can_focus(true);
-                first.get_or_insert_with(|| b.clone().upcast());
-                let p = pop.clone();
-                b.connect_clicked(move |_| p.popdown());
-            }
-            c = ch.next_sibling();
-        }
-        pop.set_child(Some(&bar));
-        pop.set_parent(&self.diary.view);
-        let at = dy.buf().iter_at_mark(&dy.buf().get_insert());
-        let r = dy.view.iter_location(&at);
-        let (x, y) = dy.view.buffer_to_window_coords(gtk::TextWindowType::Widget, r.x(), r.y() + r.height());
-        pop.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x, y, 1, 1)));
-        let v = dy.view.clone();
-        pop.connect_closed(move |p| {
-            p.unparent();
-            v.grab_focus();
-        });
-        pop.popup();
-        if let Some(f) = first {
-            f.grab_focus();
+        self.diary.color_button.popup();
+        let colors = self.diary.color_menu.list.first_child().and_then(|heading| heading.next_sibling());
+        if let Some(first) = colors.and_then(|row| row.first_child()) {
+            first.grab_focus();
         }
     }
 

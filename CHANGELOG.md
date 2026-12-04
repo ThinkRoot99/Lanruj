@@ -6,6 +6,12 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+### Changed
+- **A calmer Journal toolbar**: one row with nine buttons instead of two rows with 27. Headings, colors, lists, links, fonts and sizes are in menus, most of them with names and shortcuts; the first button shows what kind of line you are on. Everything works as before and all shortcuts are the same.
+
+### Fixed
+- The web link icon now looks like a chain link.
+
 ## [0.6.2] - 2026-12-04
 
 ### Changed
