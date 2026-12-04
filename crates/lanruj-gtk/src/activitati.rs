@@ -506,12 +506,9 @@ impl Page {
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         for a in &acts {
             let l = gtk::Label::builder()
-                .label(&a.name)
+                .label(two_lines(&a.name))
                 .justify(gtk::Justification::Center)
-                .wrap(true)
-                .wrap_mode(pango::WrapMode::WordChar)
                 .max_width_chars(9)
-                .lines(2)
                 .ellipsize(pango::EllipsizeMode::End)
                 .build();
             let b = gtk::Button::builder().child(&l).css_classes(["flat", "activitate-nume"]).width_request(COL).valign(gtk::Align::End).build();
@@ -727,9 +724,31 @@ fn day_cell(app: &Rc<App>, y: i32, m: u32, day: u32, a: &Activity, v: Value) -> 
     e.upcast()
 }
 
+/// Numele lung, rupt la spațiul cel mai apropiat de mijloc. Rândurile se hotărăsc aici, nu de GTK: într-un antet care se
+/// derulează, el cere înălțimea unui singur rând, iar numele ar ieși din antet.
+fn two_lines(name: &str) -> String {
+    let len = name.chars().count();
+    if len <= 9 {
+        return name.to_string();
+    }
+    let space = name.char_indices().enumerate().filter(|(_, (_, c))| *c == ' ').min_by_key(|(n, _)| (2 * n + 1).abs_diff(len));
+    match space {
+        Some((_, (at, _))) => format!("{}\n{}", &name[..at], &name[at + 1..]),
+        None => name.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_names_take_two_lines() {
+        assert_eq!(two_lines("Cafea"), "Cafea");
+        assert_eq!(two_lines("Culcare ora 23"), "Culcare\nora 23");
+        assert_eq!(two_lines("Făcut patul"), "Făcut\npatul");
+        assert_eq!(two_lines("Stomatologie"), "Stomatologie");
+    }
 
     #[test]
     fn totaluri() {
