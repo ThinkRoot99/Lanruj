@@ -6,6 +6,9 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+### Changed
+- **Contact address**: all ThinkOpen projects now share one address, contact@thinkopen.ro (About → Support questions, the website).
+
 ## [0.7.0] - 2026-12-05
 
 ### Changed
