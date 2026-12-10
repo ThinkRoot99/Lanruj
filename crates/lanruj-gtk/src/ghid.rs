@@ -245,7 +245,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          Clic pe numele unei activități: o editezi, o muți sau o scoți. La editare, ce ai notat se păstrează și alegi în ce luni se aplică schimbarea. Lista trece singură în lunile următoare.\n\n\
          <b>File</b>: cu „+” strângi activitățile pe file (Sănătate, Sport…). Tragi o activitate pe o filă ca s-o muți acolo; clic dreapta pe o filă: o redenumești, o muți sau o scoți. „Toate” le arată pe toate. \
          Dacă nu încap pe lățime, grila se derulează în lateral (bara de jos sau Shift și rotița).\n\n\
-         <b>Somn</b>: pentru fiecare zi scrii cât ai dormit noaptea și cât ziua (7:30, 7,5 sau 45m), apoi Enter. \
+         <b>Somn</b>: pentru fiecare zi scrii cât ai dormit noaptea și cât ziua (7:30, 7,5 sau 45m), apoi Enter: de la noapte treci la ziua aceleiași zile, iar de la zi rămâi pe loc. \
          În dreapta, graficul lunii se face singur: noaptea cu albastru, ziua cu ocru deasupra, plus totalurile și mediile.\n\n\
          <b>Serviciu</b>: clic pe o zi pentru <b>Serviciu</b> (24 de ore), <b>Rezervă</b>, <b>Concediu</b> sau <b>Liber</b>; tot în meniu scrii o <b>notă</b> pentru zi \
          și adaugi <b>ore suplimentare</b> (de exemplu 08:00-12:00), cu notă dacă vrei. Cu tastatura, pe ziua aleasă: S, R, C, O, Delete. \
@@ -262,7 +262,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          Click an activity's name to edit, move or remove it. Editing keeps what you entered, and you choose the months it applies to. The list carries over to the next months.\n\n\
          <b>Tabs</b>: with \"+\" you keep activities together in tabs (Health, Sport…). Drag an activity onto a tab to move it there; right-click a tab to rename, move or remove it. \"All\" shows every activity. \
          When they do not fit, the grid scrolls sideways (the bar at the bottom, or Shift and the mouse wheel).\n\n\
-         <b>Sleep</b>: for each day, type how long you slept at night and during the day (7:30, 7.5 or 45m), then Enter. \
+         <b>Sleep</b>: for each day, type how long you slept at night and during the day (7:30, 7.5 or 45m), then Enter: from night you move to the same day's daytime box, and from there you stay put. \
          On the right, the month's chart draws itself: night in blue, daytime sleep in ochre on top, plus the totals and averages.\n\n\
          <b>Work</b>: click a day for <b>Duty</b> (24 hours), <b>Standby</b>, <b>Leave</b> or <b>Free</b>; in the same menu write a <b>note</b> for the day \
          and add <b>overtime</b> (for example 08:00-12:00), with a note if you like. With the keyboard, on the chosen day: D, S, L, O, Delete. \

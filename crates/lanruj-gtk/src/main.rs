@@ -90,6 +90,8 @@ pub struct App {
     pub notes_count: gtk::Label,
     /// Monitorizare: ziua aleasă cu tastatura, ca să rămână aleasă după schimbare.
     pub tracking_focus: Cell<Option<NaiveDate>>,
+    /// Monitorizare → Somn: după Enter, căsuța de zi (nu cea de noapte) a zilei din `tracking_focus`.
+    pub sleep_focus_day: Cell<bool>,
     /// Monitorizare: fila aleasă (Activități, Somn, Serviciu).
     pub tracking_tab: Cell<monitorizare::Tab>,
     /// Fila de activități aleasă (`None` = toate) și cât e derulată grila în lateral.
@@ -2558,6 +2560,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         notes_button,
         notes_count,
         tracking_focus: Cell::new(None),
+        sleep_focus_day: Cell::new(false),
         tracking_tab: Cell::new(monitorizare::Tab::default()),
         tracking_group: RefCell::new(None),
         tracking_scroll: Cell::new(0.0),
@@ -3806,6 +3809,58 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
                     if let Some(app) = s2.window.application() {
                         app.quit();
                     }
+                });
+            });
+        }
+        Ok("test-somn") => {
+            // Enter în căsuța de noapte a zilei de azi trece la cea de zi; Enter acolo rămâne pe loc.
+            fn all<T: IsA<gtk::Widget>>(w: &gtk::Widget, out: &mut Vec<T>) {
+                if let Some(x) = w.downcast_ref::<T>() {
+                    out.push(x.clone());
+                }
+                let mut c = w.first_child();
+                while let Some(ch) = c {
+                    all(&ch, out);
+                    c = ch.next_sibling();
+                }
+            }
+            fn boxes(s: &Rc<App>) -> Vec<gtk::Entry> {
+                let mut es: Vec<gtk::Entry> = Vec::new();
+                all(s.window.upcast_ref(), &mut es);
+                es.into_iter().filter(|e| e.has_css_class("ore-somn")).collect()
+            }
+            fn which(s: &Rc<App>) -> String {
+                let es = boxes(s);
+                match es.iter().position(|e| e.has_focus() || e.focus_child().is_some()) {
+                    Some(i) => format!("ziua {}, {}", i / 2 + 1, if i % 2 == 0 { "noaptea" } else { "ziua" }),
+                    None => "nicio căsuță".into(),
+                }
+            }
+            let s = state.clone();
+            let t = s.today.get();
+            s.tracking_tab.set(monitorizare::Tab::Sleep);
+            s.go_tracking(t.year(), t.month());
+            glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
+                let i = 2 * (s.today.get().day() as usize - 1);
+                let es = boxes(&s);
+                es[i].grab_focus();
+                es[i].set_text("7:30");
+                es[i].emit_activate();
+                let s2 = s.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
+                    eprintln!("selftest-somn: după Enter la noapte: {}", which(&s2));
+                    let es = boxes(&s2);
+                    es[i + 1].set_text("1:15");
+                    es[i + 1].emit_activate();
+                    let s3 = s2.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
+                        eprintln!("selftest-somn: după Enter la zi: {}", which(&s3));
+                        let t = s3.today.get();
+                        eprintln!("selftest-somn: fișierul:\n{}", std::fs::read_to_string(s3.journal.tracking_path(t.year(), t.month())).unwrap_or_default());
+                        if let Some(app) = s3.window.application() {
+                            app.quit();
+                        }
+                    });
                 });
             });
         }

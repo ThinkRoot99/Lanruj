@@ -223,6 +223,7 @@ impl Page {
         grid.attach(&gtk::Label::builder().label(tr(lang, "Total", "Total")).css_classes(["activitate-nume"]).build(), 3, 0, 1, 1);
         let today = app.today.get();
         let focus = app.tracking_focus.get();
+        let focus_day = app.sleep_focus_day.replace(false);
         for (r, d) in days_in(y, m).into_iter().enumerate() {
             let row = r as i32 + 1;
             let l = gtk::Label::builder().label(short_day(lang, d)).xalign(0.0).css_classes(["zi-activitate"]).build();
@@ -260,7 +261,9 @@ impl Page {
                         if (if night { old.night } else { old.day }) == v && !next {
                             return;
                         }
-                        let focus = next.then(|| NaiveDate::from_ymd_opt(y, m, day + 1)).flatten();
+                        // Enter: de la noapte trece la ziua aceleiași zile; de la zi rămâne pe loc.
+                        let focus = next.then(|| NaiveDate::from_ymd_opt(y, m, day)).flatten();
+                        app.sleep_focus_day.set(next);
                         app.change_tracking(y, m, focus, move |t| {
                             let s = t.sleep.entry(day).or_default();
                             if night { s.night = v } else { s.day = v }
@@ -281,7 +284,7 @@ impl Page {
                     glib::idle_add_local_once(move || s2(&ew, false));
                 });
                 e.add_controller(focus_out);
-                if night && focus == Some(d) {
+                if focus == Some(d) && night != focus_day {
                     let ef = e.clone();
                     glib::idle_add_local_once(move || {
                         ef.grab_focus();
