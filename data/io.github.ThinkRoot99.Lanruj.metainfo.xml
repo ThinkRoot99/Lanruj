@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.7.1" date="2026-12-10">
+      <description>
+        <p>Two fixes: a task scheduled on the wrong day can now be moved to an earlier day, and Enter in Tracking → Sleep moves from the night box to the same day's daytime box instead of jumping to the 1st of the month. The contact address is now contact@thinkopen.ro.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-05">
       <description>
         <p>A calmer look: the Journal toolbar is a single row, notes wait in the sidebar instead of covering the text, the main menu is much shorter, and empty pages greet you with a small drawing and a question.</p>
