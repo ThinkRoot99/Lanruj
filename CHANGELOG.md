@@ -9,6 +9,9 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 ### Changed
 - **Contact address**: all ThinkOpen projects now share one address, contact@thinkopen.ro (About → Support questions, the website).
 
+### Fixed
+- **A task scheduled on the wrong day can be moved to an earlier day.** Before, Move → On a specific day refused any day before the task's page ("the chosen day must be after the task's day"). Now the task moves there whole, with its notes and its mark, and leaves no trace on the later page, so the ↻ count stays the same.
+
 ## [0.7.0] - 2026-12-05
 
 ### Changed

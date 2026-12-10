@@ -205,7 +205,7 @@ impl Journal {
 
     /// Mută o intrare oarecare (sarcină, eveniment, notă) pe altă pagină, cu notițele ei.
     /// O sarcină neterminată lasă urma în pagina ei (`[<]`, sau `[>]` pe pagina următoare);
-    /// evenimentele și notițele pleacă de tot. Ziua de la începutul textului, din Planuri,
+    /// evenimentele și notițele pleacă de tot, iar sarcina mutată pe o zi mai devreme la fel. Ziua de la începutul textului, din Planuri,
     /// se folosește: pe o zi se scoate din text, iar în lună evenimentul intră în calendar.
     pub fn move_entry(&self, from: PageRef, index: usize, to: PageRef, lang: Lang) -> io::Result<()> {
         use crate::future::split_day;
@@ -217,7 +217,10 @@ impl Journal {
             Some(Item::Entry(e)) => e.clone(),
             _ => return Err(not_a_task()),
         };
-        if entry.is_open_task() {
+        // O sarcină mutată pe o zi mai devreme (de exemplu una programată pe o zi greșită)
+        // pleacă de tot, cu semnul ei: ziua de pe care pleacă nu fusese încă trăită cu ea.
+        let earlier = matches!((from, to), (PageRef::Day(a), PageRef::Day(b)) if b < a);
+        if entry.is_open_task() && !earlier {
             // Sarcinile: ca la migrare, cu semn și urmă.
             if let (PageRef::Future { .. }, PageRef::Day(_)) = (from, to) {
                 let (_, rest) = split_day(&entry.text);
@@ -233,7 +236,7 @@ impl Journal {
             }
             return self.migrate(from, index, to, lang).map(|_| ());
         }
-        if !matches!(entry.kind, Kind::Event | Kind::Note) {
+        if !entry.is_open_task() && !matches!(entry.kind, Kind::Event | Kind::Note) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "o sarcină încheiată nu se mută"));
         }
         let kids = rebase_items(children(&source, index), &self.page_dir(from), &self.page_dir(to));
@@ -452,6 +455,19 @@ mod tests {
         assert!(after.contains(&format!("- [ ] * Raport ^{id}\n")));
         assert!(after.contains("- [ ] Lampă\n"));
         assert!(j.load(d(27)).unwrap().is_empty());
+        fs::remove_dir_all(r).unwrap();
+    }
+
+    #[test]
+    fn sarcina_programata_gresit_se_muta_pe_o_zi_mai_devreme() {
+        let (j, r) = setup("inapoi");
+        let id = j.migrate(z(20), 3, z(27), Lang::Ro).unwrap();
+        j.move_entry(z(27), 0, z(23), Lang::Ro).unwrap();
+        assert!(j.load(d(27)).unwrap().is_empty());
+        assert!(fs::read_to_string(r.join("2026/11/2026-11-23.md")).unwrap().contains(&format!("- [ ] * Raport ^{id}\n")));
+        assert!(fs::read_to_string(r.join("2026/11/2026-11-20.md")).unwrap().contains(&format!("- [<] * Raport ^{id}\n")));
+        assert_eq!(j.migration_count(&id), 1);
+        assert!(j.migrate(z(23), 0, z(23), Lang::Ro).is_err());
         fs::remove_dir_all(r).unwrap();
     }
 
