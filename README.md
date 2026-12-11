@@ -85,7 +85,7 @@ At every start, Lanruj adds itself to the applications menu, so after the first 
 
 ### Uninstalling
 
-Uninstalling removes the app, not your journal. Before you remove it, turn off in Preferences (if you turned them on) "Start with the computer" and "Remember the password on this computer", so nothing is left in your startup programs or in your keyring.
+Uninstalling removes the app, not your journal. Before you remove it, turn off in Preferences (if you turned them on) "Start with the computer" and "Open without the password on this computer", so nothing is left in your startup programs or in your keyring.
 
 **AppImage:** delete the `.AppImage` file, then its menu entry and icons:
 

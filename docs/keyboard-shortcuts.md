@@ -153,5 +153,5 @@ On the day, week and month pages, the first character of a line tells Lanruj wha
 
 Two things do not depend on Lanruj itself:
 
-- If you lock the screen (for example with **Super+L**), Lanruj can lock itself at the same time. Turn on **Lock when the screen locks** in **Preferences → Security**.
+- If you lock the screen (for example with **Super+L**), a journal protected with a password locks at the same time. Turn on protection in **Preferences → Security**.
 - To open Lanruj with a key combination, add a custom shortcut in your desktop's keyboard settings that runs Lanruj.

@@ -153,5 +153,5 @@ Pe paginile zilei, săptămânii și lunii, primul semn al rândului îi spune l
 
 Două lucruri nu țin de Lanruj însuși:
 
-- Când blochezi ecranul (de exemplu cu **Super+L**), Lanruj se poate bloca odată cu el. Pornește **Se blochează odată cu ecranul** din **Setări → Siguranță**.
+- Când blochezi ecranul (de exemplu cu **Super+L**), un jurnal protejat cu parolă se blochează odată cu el. Protecția se pornește din **Setări → Siguranță**.
 - Ca să deschizi Lanruj cu o combinație de taste, adaugă o scurtătură proprie în setările de tastatură ale sistemului, care pornește Lanruj.
