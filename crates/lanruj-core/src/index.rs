@@ -224,6 +224,14 @@ pub struct TopicOnDay {
     pub entries: Vec<(usize, crate::day::Entry)>,
 }
 
+/// Un loc în care stă o etichetă: pagina unei zile sau jurnalul ei.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TagPlace {
+    pub date: NaiveDate,
+    /// `true` = jurnalul zilei; `false` = pagina zilei.
+    pub diary: bool,
+}
+
 impl Journal {
     /// Temele din index care privesc ziua `d` (pentru pagina zilei, a săptămânii și a lunii).
     pub fn topics_on(&self, d: NaiveDate) -> Vec<TopicOnDay> {
@@ -315,18 +323,25 @@ impl Journal {
         self.write_text(&self.index_path(), &idx.to_markdown(lang))
     }
 
-    /// Etichetele zilelor, fiecare cu zilele ei (cele mai noi primele).
-    pub fn tags_index(&self) -> BTreeMap<String, Vec<NaiveDate>> {
-        let mut out: BTreeMap<String, Vec<NaiveDate>> = BTreeMap::new();
+    /// Etichetele, fiecare cu locurile ei: zilele (pagina zilei) și jurnalul zilelor
+    /// (cele mai noi primele; în aceeași zi, pagina zilei înaintea jurnalului).
+    pub fn tags_index(&self) -> BTreeMap<String, Vec<TagPlace>> {
+        let mut out: BTreeMap<String, Vec<TagPlace>> = BTreeMap::new();
         for r in self.pages() {
             let crate::PageRef::Day(d) = r else { continue };
             let Ok(day) = self.load(d) else { continue };
             for t in day.tags {
-                out.entry(t).or_default().push(d);
+                out.entry(t).or_default().push(TagPlace { date: d, diary: false });
             }
         }
-        for days in out.values_mut() {
-            days.sort_unstable_by(|a, b| b.cmp(a));
+        for d in self.diary_dates() {
+            for t in self.diary_tags(d).unwrap_or_default() {
+                out.entry(t).or_default().push(TagPlace { date: d, diary: true });
+            }
+        }
+        for places in out.values_mut() {
+            places.sort_unstable_by(|a, b| b.date.cmp(&a.date).then(a.diary.cmp(&b.diary)));
+            places.dedup();
         }
         out
     }
@@ -452,9 +467,13 @@ mod tests {
         fs::write(root.join("2026/11/2026-11-02.md"), "# x\n\n- Altceva\n\nEtichete: carte, serviciu\n").unwrap();
         fs::write(root.join("2026/11/2026-11-03.md"), "# x\n\n- Încă\n").unwrap();
         let j = Journal::new(&root);
+        j.set_diary_tags(d(2026, 11, 2), &["carte".into()], crate::Lang::Ro).unwrap();
+        j.set_diary_tags(d(2026, 11, 20), &["film".into(), "carte".into()], crate::Lang::Ro).unwrap();
         let t = j.tags_index();
-        assert_eq!(t["carte"], vec![d(2026, 11, 2), d(2026, 10, 5)]);
-        assert_eq!(t["serviciu"], vec![d(2026, 11, 2)]);
+        let p = |date, diary| TagPlace { date, diary };
+        assert_eq!(t["carte"], vec![p(d(2026, 11, 20), true), p(d(2026, 11, 2), false), p(d(2026, 11, 2), true), p(d(2026, 10, 5), false)]);
+        assert_eq!(t["serviciu"], vec![p(d(2026, 11, 2), false)]);
+        assert_eq!(t["film"], vec![p(d(2026, 11, 20), true)]);
         assert_eq!(j.months_written(), vec![((2026, 11), 2), ((2026, 10), 1)]);
         fs::remove_dir_all(root).unwrap();
     }

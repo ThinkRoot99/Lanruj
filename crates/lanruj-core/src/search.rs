@@ -201,8 +201,12 @@ impl Journal {
     pub fn search_diary(&self, q: &Query, limit: usize) -> Vec<(chrono::NaiveDate, Vec<(usize, String)>)> {
         let mut out = Vec::new();
         for d in self.diary_dates() {
-            let Ok(text) = self.load_diary(d) else { continue };
-            let lines: Vec<String> = crate::diary::parse_doc(&text).iter().map(|l| l.text()).collect();
+            let Ok((text, tags)) = self.read_diary(d) else { continue };
+            let mut lines: Vec<String> = crate::diary::parse_doc(&text).iter().map(|l| l.text()).collect();
+            // Etichetele se caută și ele, ca un rând de la sfârșit.
+            if !tags.is_empty() {
+                lines.push(format!("Etichete: {}", tags.join(", ")));
+            }
             let all = fold(&lines.join("\n"));
             if !q.is_empty() && !q.matches(&all) {
                 continue;

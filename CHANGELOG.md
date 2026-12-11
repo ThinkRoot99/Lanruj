@@ -6,6 +6,10 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+### Added
+- **Tags in the Journal**: under the journal sheet there is a **+ tag** button, like under each day. In the file they are a `Tags:` line at the end. The Index shows them in the same list as the day tags, with the journal icon in front; a click opens the journal of that day. Journal search finds them too.
+- **Tags you already use** appear under the tag field, most used first; one click adds them.
+
 ## [0.7.1] - 2026-12-10
 
 ### Changed

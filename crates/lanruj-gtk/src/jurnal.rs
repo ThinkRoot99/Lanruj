@@ -25,6 +25,8 @@ pub struct Diary {
     pub view: gtk::TextView,
     /// Rândurile din alte zile ale jurnalului care trimit aici.
     mentions: gtk::Box,
+    /// Etichetele zilei din jurnal, sub foaie.
+    tags: gtk::Box,
     date: Cell<Option<NaiveDate>>,
     loading: Cell<bool>,
     save_id: RefCell<Option<glib::SourceId>>,
@@ -643,6 +645,8 @@ impl Diary {
         let over = gtk::Overlay::builder().child(&scroll).build();
         over.add_overlay(&empty);
         paper.append(&over);
+        let tags = gtk::Box::builder().css_classes(["etichete-jurnal"]).margin_start(36).margin_end(36).margin_top(6).margin_bottom(10).build();
+        paper.append(&tags);
         let mentions = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).visible(false).css_classes(["pomeniri"]).build();
         mentions.set_margin_start(36);
         mentions.set_margin_end(36);
@@ -660,6 +664,7 @@ impl Diary {
             words,
             view,
             mentions,
+            tags,
             date: Cell::new(None),
             loading: Cell::new(false),
             save_id: RefCell::new(None),
@@ -898,7 +903,29 @@ impl App {
         self.show_diary_invite();
         self.title.set_title(tr(self.lang, "Jurnal", "Journal"));
         self.title.set_subtitle(&self.lang.day_title_short(d));
+        self.fill_diary_tags(d);
         self.fill_diary_mentions(d);
+    }
+
+    /// Etichetele jurnalului zilei `d`, sub foaie, ca la pagina zilei.
+    fn fill_diary_tags(self: &Rc<Self>, d: NaiveDate) {
+        let b = &self.diary.tags;
+        while let Some(c) = b.first_child() {
+            b.remove(&c);
+        }
+        let tags = self.journal.diary_tags(d).unwrap_or_else(|e| {
+            self.error(&e);
+            Vec::new()
+        });
+        b.append(&crate::page::tag_flow(self, &tags, move |app, new| {
+            // Scrisul care așteaptă se salvează întâi, ca etichetele să stea lângă textul de acum.
+            app.flush_diary();
+            if let Err(e) = app.journal.set_diary_tags(d, &new, app.lang) {
+                app.error(&e);
+            }
+            app.mark_calendar();
+            app.fill_diary_tags(d);
+        }));
     }
 
     /// „Pomenit în jurnal”: legăturile din alte zile spre ziua aceasta (sau spre jurnalul ei).

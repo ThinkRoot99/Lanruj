@@ -261,7 +261,7 @@ pub fn item_line(item: &Item) -> String {
     }
 }
 
-fn parse_tags(s: &str) -> Vec<String> {
+pub(crate) fn parse_tags(s: &str) -> Vec<String> {
     s.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()
 }
 

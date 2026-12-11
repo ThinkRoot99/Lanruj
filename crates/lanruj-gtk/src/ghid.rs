@@ -204,7 +204,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>+ Intrare nouă în Index</b> (titlul pornește cu textul selectat; îl schimbi cum vrei) sau o intrare care există deja. \
          O intrare strânge oricâte locuri din jurnal: apar sub titlul ei, în Index, și pe pagina ei, la „Pomenită în jurnal”; clicul pe unul \
          deschide jurnalul exact acolo, cu textul selectat. Schimbarea titlului din Index nu schimbă jurnalul.\n\
-         În dreapta Indexului, automat: lunile cu zilele scrise și etichetele cu zilele lor.\n\n\
+         În dreapta Indexului, automat: lunile cu zilele scrise și etichetele cu zilele lor (pagina zilei sau jurnalul ei).\n\n\
          <b>Calendarul lunii</b> (în Pagina lunii): dublu clic pe o zi și scrii ce e atunci; mai multe lucruri pe aceeași zi \
          le desparți cu punct și virgulă (<tt>;</tt>); dacă golești textul, rândul zilei dispare. Clic pe număr deschide ziua.",
         "The Index",
@@ -218,7 +218,7 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
          <b>+ New Index entry</b> (the title starts as the selected text; change it as you like) or an entry that already exists. \
          An entry gathers any number of journal places: they show under its title in the Index, and on its page, under \"Mentioned in the journal\"; \
          clicking one opens the journal at that exact place, with the text selected. Changing the title in the Index never changes the journal.\n\
-         On the right of the Index, automatically: months with written days and tags with their days.\n\n\
+         On the right of the Index, automatically: months with written days and tags with their days (the day's page or its journal).\n\n\
          <b>Month calendar</b> (Month page): double-click a day and write what's on; separate several things on the same day \
          with <tt>;</tt>; empty the text to remove the day's line. Click the number to open the day.",
     ),
@@ -274,11 +274,13 @@ const CAPITOLE: [(&str, &str, &str, &str); 22] = [
     ),
     (
         "Etichete și nota zilei",
-        "Sub fiecare zi: <b>+ etichetă</b> (mai multe, despărțite prin virgulă; clic pe una o scoate) și <b>nota zilei</b>, \
-         cinci puncte de la 1 la 5. Etichetele apar în Index, fiecare cu zilele ei.",
+        "Sub fiecare zi: <b>+ etichetă</b> (mai multe, despărțite prin virgulă, sau alese din cele folosite deja; clic pe una o scoate) \
+         și <b>nota zilei</b>, cinci puncte de la 1 la 5. Și jurnalul zilei are etichetele lui, sub foaie. \
+         Etichetele apar în Index, fiecare cu zilele ei; cele din jurnal au în față iconița jurnalului.",
         "Tags and day rating",
-        "Under each day: <b>+ tag</b> (several, comma-separated; click one to remove it) and the <b>day rating</b>, \
-         five dots from 1 to 5. Tags appear in the Index, each with its days.",
+        "Under each day: <b>+ tag</b> (several, comma-separated, or picked from the ones you already use; click one to remove it) \
+         and the <b>day rating</b>, five dots from 1 to 5. The day's journal has its own tags too, under the sheet. \
+         Tags appear in the Index, each with its days; the journal ones have the journal icon in front.",
     ),
     (
         "Căutarea",

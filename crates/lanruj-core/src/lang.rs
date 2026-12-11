@@ -36,7 +36,7 @@ impl Lang {
     pub fn count(self, n: u32, one: &str, many: &str) -> String {
         match self {
             _ if n == 1 => format!("1 {one}"),
-            Lang::Ro if n % 100 == 0 || n % 100 >= 20 => format!("{n} de {many}"),
+            Lang::Ro if n.is_multiple_of(100) || n % 100 >= 20 => format!("{n} de {many}"),
             _ => format!("{n} {many}"),
         }
     }

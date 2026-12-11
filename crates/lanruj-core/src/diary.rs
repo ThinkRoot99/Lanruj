@@ -559,27 +559,64 @@ impl Journal {
         self.root().join("jurnal").join(format!("{:04}", date.year())).join(format!("{}.md", date.format("%Y-%m-%d")))
     }
 
-    /// Textul zilei, fără titlul fișierului.
+    /// Textul zilei, fără titlul fișierului și fără rândul etichetelor.
     pub fn load_diary(&self, date: NaiveDate) -> io::Result<String> {
-        let text = match self.read_text(&self.diary_path(date)) {
-            Ok(t) => t,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(String::new()),
-            Err(e) => return Err(e),
-        };
-        let mut lines = text.lines().peekable();
-        if lines.peek().is_some_and(|l| l.starts_with("# ")) {
-            lines.next();
-            if lines.peek().is_some_and(|l| l.trim().is_empty()) {
-                lines.next();
-            }
-        }
-        Ok(lines.collect::<Vec<_>>().join("\n"))
+        Ok(self.read_diary(date)?.0)
     }
 
-    /// Salvează textul zilei; un text gol șterge fișierul.
+    /// Etichetele zilei din jurnal (rândul `Etichete: …` de la sfârșit).
+    pub fn diary_tags(&self, date: NaiveDate) -> io::Result<Vec<String>> {
+        Ok(self.read_diary(date)?.1)
+    }
+
+    /// Textul și etichetele zilei din jurnal.
+    pub(crate) fn read_diary(&self, date: NaiveDate) -> io::Result<(String, Vec<String>)> {
+        let text = match self.read_text(&self.diary_path(date)) {
+            Ok(t) => t,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((String::new(), Vec::new())),
+            Err(e) => return Err(e),
+        };
+        let mut lines: Vec<&str> = text.lines().collect();
+        if lines.first().is_some_and(|l| l.starts_with("# ")) {
+            lines.remove(0);
+            if lines.first().is_some_and(|l| l.trim().is_empty()) {
+                lines.remove(0);
+            }
+        }
+        while lines.last().is_some_and(|l| l.trim().is_empty()) {
+            lines.pop();
+        }
+        // Etichetele: ultimul rând, despărțit de text printr-un rând gol (sau singur în fișier).
+        let mut tags = Vec::new();
+        if let Some(v) = lines.last().and_then(|l| l.strip_prefix("Etichete:").or_else(|| l.strip_prefix("Tags:"))) {
+            let alone = lines.len() == 1 || lines[lines.len() - 2].trim().is_empty();
+            if alone {
+                tags = crate::day::parse_tags(v);
+                lines.pop();
+                while lines.last().is_some_and(|l| l.trim().is_empty()) {
+                    lines.pop();
+                }
+            }
+        }
+        Ok((lines.join("\n"), tags))
+    }
+
+    /// Salvează textul zilei, cu etichetele pe care le are deja; fără text și fără etichete, fișierul se șterge.
     pub fn save_diary(&self, date: NaiveDate, body: &str, lang: Lang) -> io::Result<()> {
+        let tags = self.diary_tags(date).unwrap_or_default();
+        self.write_diary(date, body, &tags, lang)
+    }
+
+    /// Schimbă etichetele zilei din jurnal; textul rămâne cum e.
+    pub fn set_diary_tags(&self, date: NaiveDate, tags: &[String], lang: Lang) -> io::Result<()> {
+        let body = self.load_diary(date)?;
+        self.write_diary(date, &body, tags, lang)
+    }
+
+    fn write_diary(&self, date: NaiveDate, body: &str, tags: &[String], lang: Lang) -> io::Result<()> {
         let path = self.diary_path(date);
-        if body.trim().is_empty() {
+        let body = body.trim_end();
+        if body.trim().is_empty() && tags.is_empty() {
             if path.exists() {
                 std::fs::remove_file(&path)?;
             }
@@ -589,8 +626,18 @@ impl Journal {
             Lang::Ro => "Jurnal",
             Lang::En => "Journal",
         };
-        let title = format!("# {head} · {} {} {}", date.day(), lang.month(date.month()).to_lowercase(), date.year());
-        self.write_text(&path, &format!("{title}\n\n{}\n", body.trim_end()))
+        let mut out = format!("# {head} · {} {} {}\n\n", date.day(), lang.month(date.month()).to_lowercase(), date.year());
+        if !body.trim().is_empty() {
+            out.push_str(body);
+            out.push('\n');
+        }
+        if !tags.is_empty() {
+            if !body.trim().is_empty() {
+                out.push('\n');
+            }
+            out.push_str(&format!("{}: {}\n", lang.tags_label(), tags.join(", ")));
+        }
+        self.write_text(&path, &out)
     }
 
     /// Zilele lunii care au ceva scris în jurnal.
@@ -778,5 +825,30 @@ mod tests {
         j.save_diary(d, "  ", Lang::Ro).unwrap();
         assert!(!j.diary_path(d).exists());
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn etichetele_jurnalului_stau_la_sfarsit_si_nu_se_pierd() {
+        let root = std::env::temp_dir().join(format!("lanruj-diary-tags-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let j = Journal::new(&root);
+        let d = NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        j.save_diary(d, "O zi bună.\nEtichete: asta e text, nu etichete", Lang::Ro).unwrap();
+        assert!(j.diary_tags(d).unwrap().is_empty());
+        j.set_diary_tags(d, &["carte".into(), "film".into()], Lang::Ro).unwrap();
+        let file = std::fs::read_to_string(j.diary_path(d)).unwrap();
+        assert!(file.ends_with("Etichete: asta e text, nu etichete\n\nEtichete: carte, film\n"), "{file}");
+        assert_eq!(j.diary_tags(d).unwrap(), vec!["carte", "film"]);
+        assert_eq!(j.load_diary(d).unwrap(), "O zi bună.\nEtichete: asta e text, nu etichete");
+        // Scrisul salvat din nou păstrează etichetele.
+        j.save_diary(d, "Altceva.", Lang::Ro).unwrap();
+        assert_eq!(j.diary_tags(d).unwrap(), vec!["carte", "film"]);
+        // Fără text, etichetele țin fișierul; fără nimic, fișierul dispare.
+        j.save_diary(d, "", Lang::Ro).unwrap();
+        assert_eq!(j.diary_tags(d).unwrap(), vec!["carte", "film"]);
+        assert_eq!(j.load_diary(d).unwrap(), "");
+        j.set_diary_tags(d, &[], Lang::Ro).unwrap();
+        assert!(!j.diary_path(d).exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

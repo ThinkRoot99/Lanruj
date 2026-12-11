@@ -513,7 +513,7 @@ impl Page {
     pub fn fill_index_auto(
         &self,
         app: &Rc<App>,
-        tags: &std::collections::BTreeMap<String, Vec<NaiveDate>>,
+        tags: &std::collections::BTreeMap<String, Vec<lanruj_core::index::TagPlace>>,
         months: &[((i32, u32), usize)],
     ) {
         let lang = app.lang;
@@ -579,7 +579,7 @@ impl Page {
         if tags.is_empty() {
             self.list.append(
                 &gtk::Label::builder()
-                    .label(tr(lang, "Etichetele puse sub zile apar aici, fiecare cu zilele ei.", "Tags put under days appear here, each with its days."))
+                    .label(tr(lang, "Etichetele puse sub zile sau în jurnal apar aici, fiecare cu zilele ei.", "Tags put under days or in the journal appear here, each with its days."))
                     .xalign(0.0)
                     .wrap(true)
                     .css_classes(["gol"])
@@ -587,25 +587,34 @@ impl Page {
             );
         }
         // Ordinea alfabetică românească (fără diacritice): „sănătate” stă lângă „sport”.
-        let mut sorted: Vec<(&String, &Vec<NaiveDate>)> = tags.iter().collect();
+        let mut sorted: Vec<(&String, &Vec<lanruj_core::index::TagPlace>)> = tags.iter().collect();
         sorted.sort_by_key(|(t, _)| lanruj_core::search::fold(t));
-        for (tag, days) in sorted {
+        for (tag, places) in sorted {
             let flow = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(4).column_spacing(4).row_spacing(4).build();
-            for d in days {
-                let d = *d;
-                let b = gtk::Button::builder()
-                    .label(format!("{} {} {}", d.day(), lang.month(d.month()), d.year()))
-                    .css_classes(["flat", "index-zi"])
-                    .build();
+            for p in places {
+                let (d, diary) = (p.date, p.diary);
+                let text = format!("{} {} {}", d.day(), lang.month(d.month()), d.year());
+                // Jurnalul zilei are semnul lui: iconița jurnalului din bara laterală.
+                let b = gtk::Button::builder().css_classes(["flat", "index-zi"]).build();
+                if diary {
+                    let row = gtk::Box::new(gtk::Orientation::Horizontal, 5);
+                    row.append(&gtk::Image::from_icon_name("accessories-text-editor-symbolic"));
+                    row.append(&gtk::Label::new(Some(&text)));
+                    b.set_child(Some(&row));
+                    b.set_tooltip_text(Some(tr(lang, "Jurnalul zilei", "That day's journal")));
+                } else {
+                    b.set_label(&text);
+                    b.set_tooltip_text(Some(tr(lang, "Pagina zilei", "The day's page")));
+                }
                 let weak = Rc::downgrade(app);
                 b.connect_clicked(move |_| {
                     if let Some(app) = weak.upgrade() {
-                        glib::idle_add_local_once(move || app.go(d));
+                        glib::idle_add_local_once(move || if diary { app.go_diary(d) } else { app.go(d) });
                     }
                 });
                 flow.append(&b);
             }
-            let exp = gtk::Expander::builder().label(format!("{tag}  ({})", days.len())).child(&flow).css_classes(["index-eticheta"]).build();
+            let exp = gtk::Expander::builder().label(format!("{tag}  ({})", places.len())).child(&flow).css_classes(["index-eticheta"]).build();
             self.list.append(&exp);
         }
     }
@@ -739,62 +748,7 @@ impl Page {
         }
         let date = day.date;
 
-        let tags = gtk::FlowBox::builder()
-            .selection_mode(gtk::SelectionMode::None)
-            .column_spacing(6)
-            .row_spacing(6)
-            .max_children_per_line(20)
-            .hexpand(true)
-            .valign(gtk::Align::Center)
-            .build();
-        for tag in &day.tags {
-            // Cu o etichetă proprie ca fiu, butonul nu mai arată săgeata.
-            let b = gtk::MenuButton::builder().child(&gtk::Label::new(Some(tag))).css_classes(["et"]).build();
-            let pop = gtk::Popover::new();
-            let remove = gtk::Button::with_label(tr(lang, "Scoate eticheta", "Remove tag"));
-            remove.add_css_class("flat");
-            let (weak, tag_s, pop_c) = (Rc::downgrade(app), tag.clone(), pop.clone());
-            remove.connect_clicked(move |_| {
-                pop_c.popdown();
-                if let Some(app) = weak.upgrade() {
-                    let t = tag_s.clone();
-                    app.change(date, move |d| d.tags.retain(|x| *x != t));
-                }
-            });
-            pop.set_child(Some(&remove));
-            b.set_popover(Some(&pop));
-            tags.append(&b);
-        }
-        // „+ etichetă”: un câmp mic; mai multe etichete se despart prin virgulă.
-        let add = gtk::MenuButton::builder()
-            .child(&gtk::Label::new(Some(tr(lang, "+ etichetă", "+ tag"))))
-            .css_classes(["adauga"])
-            .build();
-        let pop = gtk::Popover::new();
-        let entry = gtk::Entry::builder()
-            .placeholder_text(tr(lang, "carte, film", "book, film"))
-            .width_chars(18)
-            .build();
-        pop.set_child(Some(&entry));
-        let (weak, pop_c) = (Rc::downgrade(app), pop.clone());
-        entry.connect_activate(move |e| {
-            let text = e.text().to_string();
-            pop_c.popdown();
-            let Some(app) = weak.upgrade() else { return };
-            let new: Vec<String> = text.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect();
-            if new.is_empty() {
-                return;
-            }
-            app.change(date, move |d| {
-                for t in new {
-                    if !d.tags.contains(&t) {
-                        d.tags.push(t);
-                    }
-                }
-            });
-        });
-        add.set_popover(Some(&pop));
-        tags.append(&add);
+        let tags = tag_flow(app, &day.tags, move |app, new| app.change(date, move |d| d.tags = new));
         self.footer.append(&tags);
 
         // Ziua are și jurnal: un drum direct spre el.
@@ -1954,4 +1908,107 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
     }
     row.append(&text_box);
     row
+}
+
+/// Ce se face cu lista nouă de etichete.
+type TagChange = Rc<dyn Fn(&Rc<App>, Vec<String>)>;
+
+/// Etichetele unei zile, ca bulinuțe (clic = „Scoate eticheta”), cu „+ etichetă” la urmă:
+/// un câmp (mai multe se despart prin virgulă) și, sub el, etichetele folosite deja.
+/// `change` primește lista nouă de etichete.
+pub fn tag_flow(app: &Rc<App>, tags: &[String], change: impl Fn(&Rc<App>, Vec<String>) + 'static) -> gtk::FlowBox {
+    let lang = app.lang;
+    let change: TagChange = Rc::new(change);
+    let tags: Rc<Vec<String>> = Rc::new(tags.to_vec());
+    let flow = gtk::FlowBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .column_spacing(6)
+        .row_spacing(6)
+        .max_children_per_line(20)
+        .hexpand(true)
+        .valign(gtk::Align::Center)
+        .build();
+    for tag in tags.iter() {
+        // Cu o etichetă proprie ca fiu, butonul nu mai arată săgeata.
+        let b = gtk::MenuButton::builder().child(&gtk::Label::new(Some(tag))).css_classes(["et"]).build();
+        let pop = gtk::Popover::new();
+        let remove = gtk::Button::with_label(tr(lang, "Scoate eticheta", "Remove tag"));
+        remove.add_css_class("flat");
+        let (weak, tag_s, pop_c, all, change) = (Rc::downgrade(app), tag.clone(), pop.clone(), tags.clone(), change.clone());
+        remove.connect_clicked(move |_| {
+            pop_c.popdown();
+            if let Some(app) = weak.upgrade() {
+                change(&app, all.iter().filter(|x| **x != tag_s).cloned().collect());
+            }
+        });
+        pop.set_child(Some(&remove));
+        b.set_popover(Some(&pop));
+        flow.append(&b);
+    }
+    let add = gtk::MenuButton::builder()
+        .child(&gtk::Label::new(Some(tr(lang, "+ etichetă", "+ tag"))))
+        .css_classes(["adauga"])
+        .build();
+    let pop = gtk::Popover::new();
+    let col = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let entry = gtk::Entry::builder()
+        .placeholder_text(tr(lang, "carte, film", "book, film"))
+        .width_chars(18)
+        .build();
+    col.append(&entry);
+    let used = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(4).row_spacing(4).max_children_per_line(4).visible(false).build();
+    col.append(&used);
+    pop.set_child(Some(&col));
+    // Adaugă etichetele noi (fără cele pe care ziua le are deja).
+    let add_tags: TagChange = {
+        let (all, change) = (tags.clone(), change.clone());
+        Rc::new(move |app: &Rc<App>, new: Vec<String>| {
+            let mut list = (*all).clone();
+            for t in new {
+                if !list.contains(&t) {
+                    list.push(t);
+                }
+            }
+            if list != *all {
+                change(app, list);
+            }
+        })
+    };
+    let (weak, pop_c, add_c) = (Rc::downgrade(app), pop.clone(), add_tags.clone());
+    entry.connect_activate(move |e| {
+        let text = e.text().to_string();
+        pop_c.popdown();
+        let Some(app) = weak.upgrade() else { return };
+        let new: Vec<String> = text.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect();
+        if !new.is_empty() {
+            add_c(&app, new);
+        }
+    });
+    // Etichetele folosite deja, cele mai des folosite primele; se citesc abia când se deschide câmpul.
+    let (weak, used_c, pop_c, all) = (Rc::downgrade(app), used.clone(), pop.clone(), tags.clone());
+    pop.connect_show(move |_| {
+        let Some(app) = weak.upgrade() else { return };
+        while let Some(c) = used_c.first_child() {
+            used_c.remove(&c);
+        }
+        let mut known: Vec<(String, usize)> = app.journal.tags_index().into_iter().filter(|(t, _)| !all.contains(t)).map(|(t, p)| (t, p.len())).collect();
+        known.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| lanruj_core::search::fold(&a.0).cmp(&lanruj_core::search::fold(&b.0))));
+        known.truncate(12);
+        used_c.set_visible(!known.is_empty());
+        for (t, _) in known {
+            let b = gtk::Button::builder().label(&t).css_classes(["flat", "index-zi"]).build();
+            let (weak, pop_c, add_c) = (weak.clone(), pop_c.clone(), add_tags.clone());
+            b.connect_clicked(move |_| {
+                pop_c.popdown();
+                if let Some(app) = weak.upgrade() {
+                    let (t, add_c) = (t.clone(), add_c.clone());
+                    glib::idle_add_local_once(move || add_c(&app, vec![t]));
+                }
+            });
+            used_c.append(&b);
+        }
+    });
+    add.set_popover(Some(&pop));
+    flow.append(&add);
+    flow
 }
