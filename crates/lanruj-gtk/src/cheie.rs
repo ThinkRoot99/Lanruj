@@ -217,7 +217,7 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
         let w = window.clone();
         let wait = std::env::var("LANRUJ_ASTEAPTA").ok().and_then(|v| v.parse().ok()).unwrap_or(900);
         glib::timeout_add_local_once(std::time::Duration::from_millis(wait), move || {
-            crate::save_png(&w, &p);
+            crate::probe::save_png(&w, &p);
             if let Some(app) = w.application() {
                 app.quit();
             }

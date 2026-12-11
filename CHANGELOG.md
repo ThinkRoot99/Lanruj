@@ -11,6 +11,9 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 - The lock without encryption is gone: it only hid the window, while other programs could still read the files. If you used it, Lanruj asks once whether to encrypt the journal or drop the password. On an encrypted journal, a separate opening password is replaced by the journal password.
 - The guide has one chapter, Protection, instead of Encryption and Lock.
 
+### Removed
+- Moving the data of Inkday, the name Lanruj had before its first public version.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

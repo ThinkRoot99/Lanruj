@@ -293,7 +293,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     {
         if let Ok(p) = std::env::var("LANRUJ_PNG_INCUIAT") {
             let w = window.clone();
-            glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || crate::save_png(&w, &p));
+            glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || crate::probe::save_png(&w, &p));
         }
         if let Ok(p) = std::env::var("LANRUJ_SECRET") {
             let e = entry.clone();

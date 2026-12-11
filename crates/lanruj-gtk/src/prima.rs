@@ -105,7 +105,7 @@ pub fn show(app: &adw::Application, root: PathBuf, then: impl Fn(&adw::Applicati
         if let Ok(p) = std::env::var("LANRUJ_PNG_PRIMA") {
             let win = window.clone();
             glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
-                crate::save_png(&win, &p);
+                crate::probe::save_png(&win, &p);
                 if let Some(app) = win.application() {
                     app.quit();
                 }
