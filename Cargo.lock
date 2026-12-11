@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "lanruj"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "cairo-rs",
  "chrono",
@@ -1500,7 +1500,7 @@ dependencies = [
 
 [[package]]
 name = "lanruj-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "age",
  "chrono",

@@ -98,6 +98,11 @@
   </keywords>
 
   <releases>
+    <release version="0.9.0" date="2026-12-11">
+      <description>
+        <p>Simpler protection: Preferences → Security has one switch, Protect the journal with a password. A protected journal is always encrypted and locks when the screen locks; under the switch you can open it without the password on this computer, set a 4-digit PIN for after the screen locks and change the password. The old lock without encryption is gone: if you used it, Lanruj asks once whether to encrypt the journal or drop the password.</p>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-11">
       <description>
         <p>Tags in the Journal: each journal page can have tags, shown in the Index in the same list as the day tags. The tags you already use are suggested as you type. All the texts of the app are now in language files, ready for corrections and new translations, and plurals are right in more places.</p>
