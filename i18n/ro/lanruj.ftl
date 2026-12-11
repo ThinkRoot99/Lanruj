@@ -432,23 +432,18 @@ ghid-preferences-text =
     • <b>Caietul</b>: pagina arătată la pornire și <b>o singură pagină</b> (doar ziua arătată, fără ziua dinainte alături).
     • <b>Copii de siguranță</b>: o dată pe zi sau pe săptămână (la început: pe săptămână), Lanruj pune tot jurnalul într-o arhivă zip în dosarul <tt>Documente/Lanruj - copii</tt> sau în altul ales de tine, și păstrează ultimele 10. <b>Fă o copie acum</b> o face pe loc.
     • <b>Limba</b>: fereastra se redeschide în limba aleasă.
-ghid-encryption-titlu = Criptarea
-ghid-encryption-text =
-    În <b>☰ → Setări → Siguranță → Criptarea → Criptează…</b> alegi o parolă (cel puțin 8 caractere). Lanruj îți arată apoi <b>cheia de recuperare</b> (6 grupuri de câte 5 caractere): tipărește-o sau scrie-o pe hârtie, apoi scrie ultimele ei 4 caractere ca să mergi mai departe. Întâi se face o copie a jurnalului, apoi fiecare pagină și fiecare poză se criptează separat (numele fișierelor rămân aceleași).
+ghid-protection-titlu = Protecția
+ghid-protection-text =
+    În <b>☰ → Setări → Siguranță → Protecția</b> pornești <b>Protejează jurnalul cu parolă</b>. Alegi o parolă (cel puțin 8 caractere), iar Lanruj îți arată <b>cheia de recuperare</b> (6 grupuri de câte 5 caractere): tipărește-o sau scrie-o pe hârtie, apoi scrie ultimele ei 4 caractere ca să mergi mai departe. Întâi se face o copie a jurnalului, apoi fiecare pagină și fiecare poză se criptează separat (numele fișierelor rămân aceleași).
 
-    De atunci, la fiecare pornire Lanruj cere parola. Dacă ai uitat-o: <b>Am uitat parola</b>, scrii cheia de recuperare și alegi o parolă nouă.
+    De atunci, Lanruj cere parola la fiecare pornire și se blochează odată cu ecranul. Dacă ai uitat-o: <b>Am uitat parola</b>, scrii cheia de recuperare și alegi o parolă nouă.
 
-    De știut: fișierele nu se mai pot citi cu alte programe (Obsidian, Markor); copiile de siguranță și arhiva zip rămân criptate; <b>fără parolă și fără cheia de recuperare jurnalul e pierdut</b>. Tot din Setări schimbi parola sau oprești criptarea (fișierele redevin text).
-ghid-lock-titlu = Blocarea
-ghid-lock-text =
-    În <b>☰ → Setări → Siguranță → Blocarea</b>:
+    Sub comutator:
+    • <b>Deschide fără parolă pe acest calculator</b>: parola stă în portofelul de chei GNOME. Portofelul se deschide odată cu sesiunea (la autentificarea automată, în fereastra mică de după pornire), iar Lanruj nu mai cere parola: fereastra lui de parolă se închide singură.
+    • <b>PIN după blocarea ecranului</b>: 4 cifre în loc de parola lungă, doar după blocarea ecranului (se trimite singur la a patra cifră). La pornire se cere tot parola.
+    • <b>Schimbă parola…</b>: cheia de recuperare rămâne aceeași.
 
-    • <b>La deschidere cere</b>: nimic, o parolă sau un PIN de 4 cifre (se trimite singur la a patra cifră). La un jurnal necriptat, blocarea doar ascunde fereastra: fișierele se pot citi în continuare cu alte programe.
-    • <b>Se blochează odată cu ecranul</b>: când blochezi calculatorul, Lanruj se ascunde și cere parola sau PIN-ul. Un jurnal <b>criptat</b> se blochează mereu; după blocarea ecranului cere PIN-ul (dacă ai pus unul) sau parola jurnalului.
-    • <b>Ține minte parola pe acest calculator</b> (jurnal criptat): parola stă în portofelul de chei GNOME. Portofelul se deschide odată cu sesiunea (la autentificarea automată, în fereastra mică de după pornire), iar Lanruj nu mai cere parola: fereastra lui de parolă se închide singură.
-    • <b>Pornește odată cu calculatorul</b>.
-
-    Dacă închizi fereastra „Lanruj e blocat”, Lanruj se oprește, iar jurnalul rămâne blocat.
+    De știut: fișierele nu se mai pot citi cu alte programe (Obsidian, Markor); copiile de siguranță și arhiva zip rămân criptate; <b>fără parolă și fără cheia de recuperare jurnalul e pierdut</b>. Dacă oprești comutatorul, fișierele redevin text obișnuit (întâi se face o copie). Dacă închizi fereastra „Lanruj e blocat”, Lanruj se oprește, iar jurnalul rămâne blocat.
 ghid-useful-tips-titlu = Sfaturi utile
 ghid-useful-tips-text =
     • <b>Nu trebuie să salvezi nimic</b>: fiecare schimbare se scrie pe loc. Dacă ai șters ceva din greșeală, apasă Anulează în notificarea de jos.
@@ -467,17 +462,18 @@ incuiere-type-the-pin = Scrie PIN-ul.
 incuiere-type-the-opening-password = Scrie parola de deschidere.
 incuiere-type-the-journal-password = Scrie parola jurnalului.
 incuiere-thats-not-it-try-again = Greșit. Mai încearcă.
-incuiere-opening-pin = PIN de deschidere
-incuiere-opening-password = Parola de deschidere
+incuiere-opening-pin = PIN după blocarea ecranului
 incuiere-asked-for-after-the-screen = Se cere după blocarea ecranului, în locul parolei jurnalului (care rămâne pentru pornire).
-incuiere-lanruj-asks-for-it-when = Lanruj o cere la deschidere. Jurnalul nu e criptat: blocarea ascunde fereastra, dar fișierele se pot citi cu alte programe.
 incuiere-pin-4-digits = PIN (4 cifre)
 incuiere-the-pin-again = Încă o dată PIN-ul
-incuiere-set-the-lock = Pornește blocarea
+incuiere-set-the-lock = Pune PIN-ul
 incuiere-the-pin-has-4-digits = PIN-ul are 4 cifre.
-incuiere-the-password-needs-at-least = Parola trebuie să aibă cel puțin 4 caractere.
 incuiere-they-dont-match = Nu sunt la fel.
 incuiere-keyring = Portofelul de chei:
+incuiere-old-lock-heading = Blocarea s-a schimbat
+incuiere-old-lock-body = Până acum, parola sau PIN-ul de deschidere doar ascundeau fereastra: fișierele jurnalului se puteau citi cu orice alt program. Acum, un jurnal protejat e criptat, cu o parolă și o cheie de recuperare. Criptezi jurnalul sau renunți la parolă?
+incuiere-old-lock-remove = Renunță la parolă
+incuiere-old-lock-encrypt = Criptează jurnalul…
 
 ## jurnal
 
@@ -705,28 +701,14 @@ app-the-oldest-are-deleted = Cele mai vechi se șterg
 app-last-backup = Ultima copie
 app-none-yet = niciuna încă
 app-back-up-now = Fă o copie acum
-app-lock = Blocarea
-app-the-journal-is-encrypted-its = Jurnalul e criptat: la pornire se cere parola lui, iar Lanruj se blochează mereu odată cu ecranul.
-app-a-password-or-pin-when = O parolă sau un PIN la deschidere. Fișierele rămân necriptate (pentru asta, vezi Criptarea).
-app-after-the-screen-locks-ask = După blocarea ecranului cere
-app-when-opening-ask-for = La deschidere cere
-app-nothing-the-journal-password = „Nimic” = parola jurnalului
-app-lock-when-the-screen-locks = Se blochează odată cu ecranul
-app-remember-the-password-on-this = Ține minte parola pe acest calculator
 app-in-the-keyring-it-opens = În portofelul de chei: se deschide odată cu sesiunea (parola de la pornirea calculatorului), iar Lanruj nu o mai cere la pornire.
 app-remember-the-password = Ține minte parola
 app-type-the-journal-password-it = Scrie parola jurnalului; ea se pune în portofelul de chei.
 app-remember = Ține minte
 app-start-with-the-computer = Pornește odată cu calculatorul
-app-encryption = Criptarea
-app-the-journal-files-are-encrypted = Fișierele jurnalului sunt criptate cu o parolă, pe care Lanruj o cere la pornire. Copiile de siguranță ale unui jurnal criptat sunt și ele criptate.
-app-the-journal-is-encrypted = Jurnalul e criptat
-app-the-journal-is-not-encrypted = Jurnalul nu e criptat
 app-the-files-can-be-read = Fișierele se pot citi doar cu Lanruj și cu parola
 app-the-files-can-be-read-2 = Fișierele se pot citi și cu alte programe
 app-change-password = Schimbă parola…
-app-turn-off = Oprește…
-app-encrypt = Criptează…
 app-language = Limba
 app-the-app-reopens-in-the = Aplicația se redeschide în limba aleasă.
 app-app-language = Limba aplicației
@@ -814,6 +796,12 @@ app-fisiere-adaugate =
 app-mutata = Mutată: { $unde }
 app-copia-gata = Copia e gata: { $cale }
 app-copia-s-a-oprit = copia de siguranță s-a oprit
+app-protection = Protecția
+app-protection-description = Un jurnal protejat e criptat: fișierele se pot citi doar cu Lanruj și cu parola. Lanruj o cere la pornire și se blochează odată cu ecranul. Copiile de siguranță sunt și ele criptate.
+app-protect-with-password = Protejează jurnalul cu parolă
+app-open-without-password = Deschide fără parolă pe acest calculator
+app-pin-after-screen-lock = PIN după blocarea ecranului
+app-pin-after-screen-lock-description = 4 cifre, în loc de parola lungă. La pornire se cere tot parola.
 
 ## migrare
 

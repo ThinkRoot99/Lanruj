@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Încuierea: parola sau PIN-ul de deschidere, încuierea la blocarea ecranului,
-//! parola jurnalului criptat în portofelul de chei și pornirea odată cu calculatorul.
+//! Încuierea jurnalului protejat (criptat) la blocarea ecranului, cu parola lui sau cu un PIN,
+//! parola în portofelul de chei, blocarea veche fără criptare (doar până la alegere) și pornirea odată cu calculatorul.
 
 use crate::setari::{self, Lock};
 use crate::{App, tr};
@@ -305,36 +305,18 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     }
 }
 
-/// Dialogul pentru o încuietoare nouă: parola (de 2 ori, cel puțin 4 caractere) sau PIN-ul (4 cifre, de 2 ori).
-pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static) {
+/// Dialogul pentru PIN-ul de după blocarea ecranului (4 cifre, de 2 ori).
+pub fn new_pin_dialog(app: &Rc<App>, done: impl Fn(bool) + 'static) {
     let lang = app.lang;
-    let pin = kind == Lock::Pin;
-    let title = if pin { tr(lang, "incuiere-opening-pin") } else { tr(lang, "incuiere-opening-password") };
-    let d = adw::Dialog::builder().title(title).content_width(440).build();
+    let d = adw::Dialog::builder().title(tr(lang, "incuiere-opening-pin")).content_width(440).build();
     let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
     b.set_margin_top(6);
     b.set_margin_bottom(18);
     b.set_margin_start(18);
     b.set_margin_end(18);
-    b.append(
-        &gtk::Label::builder()
-            .wrap(true)
-            .xalign(0.0)
-            .label(if app.journal.key().is_some() {
-                tr(lang, "incuiere-asked-for-after-the-screen")
-            } else {
-                tr(lang, "incuiere-lanruj-asks-for-it-when")
-            })
-            .build(),
-    );
-    let mk = |ph: &str| {
-        gtk::PasswordEntry::builder().placeholder_text(ph).show_peek_icon(true).build()
-    };
-    let (p1, p2) = if pin {
-        (mk(tr(lang, "incuiere-pin-4-digits")), mk(tr(lang, "incuiere-the-pin-again")))
-    } else {
-        (mk(tr(lang, "cheie-password")), mk(tr(lang, "cheie-the-password-again")))
-    };
+    b.append(&gtk::Label::builder().wrap(true).xalign(0.0).label(tr(lang, "incuiere-asked-for-after-the-screen")).build());
+    let mk = |ph: &str| gtk::PasswordEntry::builder().placeholder_text(ph).show_peek_icon(true).build();
+    let (p1, p2) = (mk(tr(lang, "incuiere-pin-4-digits")), mk(tr(lang, "incuiere-the-pin-again")));
     b.append(&p1);
     b.append(&p2);
     let err = gtk::Label::builder().css_classes(["error"]).xalign(0.0).visible(false).build();
@@ -357,12 +339,9 @@ pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static)
     go.connect_clicked(move |btn| {
         let Some(app) = weak.upgrade() else { return };
         let (a, c) = (p1.text().to_string(), p2.text().to_string());
-        let bad = if pin {
-            (a.len() != 4 || !a.chars().all(|x| x.is_ascii_digit())).then(|| tr(lang, "incuiere-the-pin-has-4-digits"))
-        } else {
-            (a.chars().count() < 4).then(|| tr(lang, "incuiere-the-password-needs-at-least"))
-        };
-        let bad = bad.or_else(|| (a != c).then(|| tr(lang, "incuiere-they-dont-match")));
+        let bad = (a.len() != 4 || !a.chars().all(|x| x.is_ascii_digit()))
+            .then(|| tr(lang, "incuiere-the-pin-has-4-digits"))
+            .or_else(|| (a != c).then(|| tr(lang, "incuiere-they-dont-match")));
         if let Some(m) = bad {
             err.set_label(m);
             err.set_visible(true);
@@ -398,12 +377,14 @@ impl App {
         if LOCK_WINDOW.with(|w| w.borrow().is_some()) {
             return;
         }
-        let s = self.settings.borrow().clone();
-        let encrypted = self.journal.key().is_some();
-        let check = match (s.lock, encrypted) {
-            (Lock::None, true) => Check::Journal(self.journal.root().to_path_buf()),
-            (Lock::None, false) => return,
-            (l, _) => Check::Lock(l),
+        // Se încuie doar jurnalul protejat (criptat): cu PIN-ul, dacă e pus, altfel cu parola jurnalului.
+        if self.journal.key().is_none() {
+            return;
+        }
+        let check = if self.settings.borrow().lock == Lock::Pin && setari::lock_file().is_file() {
+            Check::Lock(Lock::Pin)
+        } else {
+            Check::Journal(self.journal.root().to_path_buf())
         };
         let Some(app) = self.window.application().and_downcast::<adw::Application>() else { return };
         // Fără fereastra jurnalului, aplicația trebuie ținută pornită.
@@ -426,8 +407,7 @@ impl App {
             let id = bus.signal_subscribe(Some(name), Some(name), Some("ActiveChanged"), Some(path), None, gio::DBusSignalFlags::NONE, move |_, _, _, _, _, params| {
                 let active = params.get::<(bool,)>().map(|(a,)| a).unwrap_or(false);
                 let Some(app) = weak.upgrade() else { return };
-                let s = app.settings.borrow().clone();
-                if active && (app.journal.key().is_some() || (s.lock_on_screen && s.lock != Lock::None)) {
+                if active && app.journal.key().is_some() {
                     app.lock_now();
                 }
             });
@@ -454,5 +434,59 @@ impl App {
                 app.toast(&format!("{} {e}", tr(app.lang, "incuiere-keyring")));
             }
         });
+    }
+
+    /// Blocarea de dinainte de 0.9.0, fără criptare (parolă sau PIN de deschidere), nu mai există:
+    /// protecția înseamnă acum jurnal criptat. Cine o are e întrebat o dată pe pornire, până alege.
+    /// La un jurnal criptat, o parolă de deschidere separată se scoate fără întrebare (rămâne parola jurnalului).
+    pub fn old_lock_question(self: &Rc<Self>) {
+        let lock = self.settings.borrow().lock;
+        if lock == Lock::None {
+            return;
+        }
+        let encrypted = self.journal.key().is_some();
+        if encrypted {
+            if lock == Lock::Password {
+                let _ = set_lock(None);
+                self.settings.borrow_mut().lock = Lock::None;
+                self.apply_settings();
+            }
+            return;
+        }
+        let lang = self.lang;
+        let d = adw::AlertDialog::builder()
+            .heading(tr(lang, "incuiere-old-lock-heading"))
+            .body(tr(lang, "incuiere-old-lock-body"))
+            .build();
+        d.add_responses(&[("fara", tr(lang, "incuiere-old-lock-remove")), ("cripteaza", tr(lang, "incuiere-old-lock-encrypt"))]);
+        d.set_response_appearance("cripteaza", adw::ResponseAppearance::Suggested);
+        d.set_default_response(Some("cripteaza"));
+        d.set_close_response("inchis");
+        let weak = Rc::downgrade(self);
+        d.connect_response(None, move |_, r| {
+            let Some(app) = weak.upgrade() else { return };
+            let clear = |app: &Rc<App>| {
+                if let Err(e) = set_lock(None) {
+                    app.error(&e);
+                }
+                app.settings.borrow_mut().lock = Lock::None;
+                app.apply_settings();
+            };
+            match r {
+                "fara" => clear(&app),
+                "cripteaza" => {
+                    let w = Rc::downgrade(&app);
+                    app.encrypt_dialog(move || {
+                        if let Some(app) = w.upgrade()
+                            && crypt::enabled(app.journal.root())
+                        {
+                            clear(&app);
+                        }
+                    });
+                }
+                _ => {}
+            }
+        });
+        d.present(Some(&self.window));
     }
 }

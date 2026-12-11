@@ -26,7 +26,7 @@ Website: [lanruj.thinkopen.ro](https://lanruj.thinkopen.ro)
 - **Index** with a page for each topic, **tags** on days and on the journal, and **search** across everything: pages, journal, notes, Tracking and the Index, with exact phrases and words to leave out.
 - **Colours, links, pictures and files** inside your pages.
 - **Export** to PDF (a page as it looks, several days, the journal or the month's Tracking on A4 sheets), **printing**, and the whole journal as a **zip** archive, with or without a password.
-- **Lock** with a password or a 4-digit PIN, locking when the screen locks, and **optional encryption** of every file (age), with a recovery key.
+- **Optional protection** with one password: every file is encrypted (age), with a recovery key. A protected journal locks when the screen locks; the password can stay in the keyring, and a 4-digit PIN can unlock it after the screen locks.
 - **Automatic backups**, a **keyboard-first** design (every action has a key, listed with Ctrl+? and in [Keyboard shortcuts](docs/keyboard-shortcuts.md), also [in Romanian](docs/scurtaturi-de-taste.md)) with an optional **Vim key scheme**, full screen with only the pages, several paper styles, seven built-in fonts and a dark mode.
 - A **first start** in three steps (language; paper, font and text size; optional encryption) and a guide (F1).
 - Available in **English** and **Romanian**.

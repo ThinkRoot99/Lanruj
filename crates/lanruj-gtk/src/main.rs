@@ -1734,78 +1734,45 @@ impl App {
         bk.add(&now);
         journal_page.add(&bk);
 
-        // Încuierea.
-        let enc = self.journal.key().is_some();
-        let lk = adw::PreferencesGroup::builder()
-            .title(tr(lang, "app-lock"))
-            .description(if enc {
-                tr(lang, "app-the-journal-is-encrypted-its")
-            } else {
-                tr(lang, "app-a-password-or-pin-when")
-            })
+        // Protecția: un singur comutator. Protejat = criptat, cu o parolă și cheia de recuperare;
+        // sub el, portofelul de chei, PIN-ul după blocarea ecranului și schimbarea parolei.
+        let enc = lanruj_core::crypt::enabled(self.journal.root());
+        let close_prefs = {
+            let d = dialog.clone();
+            move || {
+                d.close();
+            }
+        };
+        let pr = adw::PreferencesGroup::builder()
+            .title(tr(lang, "app-protection"))
+            .description(tr(lang, "app-protection-description"))
             .build();
-        let names: Vec<&str> = setari::LOCKS.iter().map(|(_, _, id)| tr(lang, id)).collect();
-        let kind = adw::ComboRow::builder()
-            .title(if enc { tr(lang, "app-after-the-screen-locks-ask") } else { tr(lang, "app-when-opening-ask-for") })
-            .subtitle(if enc { tr(lang, "app-nothing-the-journal-password") } else { "" })
-            .model(&gtk::StringList::new(&names))
+        let protect = adw::SwitchRow::builder()
+            .title(tr(lang, "app-protect-with-password"))
+            .subtitle(if enc { tr(lang, "app-the-files-can-be-read") } else { tr(lang, "app-the-files-can-be-read-2") })
+            .active(enc)
             .build();
-        kind.set_selected(setari::LOCKS.iter().position(|(v, ..)| *v == s.lock).unwrap_or(0) as u32);
-        let screen = adw::SwitchRow::builder()
-            .title(tr(lang, "app-lock-when-the-screen-locks"))
-            .active(enc || s.lock_on_screen)
-            .sensitive(!enc && s.lock != setari::Lock::None)
-            .build();
-        let weak = Rc::downgrade(self);
-        let (scr, busy) = (screen.clone(), Rc::new(Cell::new(false)));
-        kind.connect_selected_notify(move |row| {
+        let (weak, cp, busy) = (Rc::downgrade(self), close_prefs.clone(), Rc::new(Cell::new(false)));
+        protect.connect_active_notify(move |r| {
             let Some(app) = weak.upgrade() else { return };
-            if busy.get() {
+            if busy.get() || r.is_active() == lanruj_core::crypt::enabled(app.journal.root()) {
                 return;
             }
-            let Some((v, ..)) = setari::LOCKS.get(row.selected() as usize).copied() else { return };
-            let before = app.settings.borrow().lock;
-            if v == before {
-                return;
-            }
-            let enc = app.journal.key().is_some();
-            if v == setari::Lock::None {
-                if let Err(e) = incuiere::set_lock(None) {
-                    app.error(&e);
-                }
-                app.settings.borrow_mut().lock = v;
-                app.apply_settings();
-                scr.set_sensitive(false);
-                return;
-            }
-            let (weak, row, scr, busy) = (Rc::downgrade(&app), row.clone(), scr.clone(), busy.clone());
-            incuiere::new_lock_dialog(&app, v, move |ok| {
-                let Some(app) = weak.upgrade() else { return };
-                if ok {
-                    app.settings.borrow_mut().lock = v;
-                    app.apply_settings();
-                    scr.set_sensitive(!enc);
-                } else {
-                    busy.set(true);
-                    row.set_selected(setari::LOCKS.iter().position(|(x, ..)| *x == before).unwrap_or(0) as u32);
-                    busy.set(false);
-                }
-            });
-        });
-        lk.add(&kind);
-        let weak = Rc::downgrade(self);
-        screen.connect_active_notify(move |r| {
-            if let Some(app) = weak.upgrade()
-                && app.journal.key().is_none()
-            {
-                app.settings.borrow_mut().lock_on_screen = r.is_active();
-                app.apply_settings();
+            // Comutatorul rămâne cum era până trece prin dialog; Setările se închid, ca să se vadă dialogul.
+            busy.set(true);
+            r.set_active(!r.is_active());
+            busy.set(false);
+            cp();
+            if lanruj_core::crypt::enabled(app.journal.root()) {
+                app.decrypt_dialog(|| {});
+            } else {
+                app.encrypt_dialog(|| {});
             }
         });
-        lk.add(&screen);
+        pr.add(&protect);
         if enc {
             let remember = adw::SwitchRow::builder()
-                .title(tr(lang, "app-remember-the-password-on-this"))
+                .title(tr(lang, "app-open-without-password"))
                 .subtitle(tr(lang, "app-in-the-keyring-it-opens"))
                 .active(s.remember)
                 .build();
@@ -1840,7 +1807,52 @@ impl App {
                     },
                 );
             });
-            lk.add(&remember);
+            pr.add(&remember);
+
+            let pin = adw::SwitchRow::builder()
+                .title(tr(lang, "app-pin-after-screen-lock"))
+                .subtitle(tr(lang, "app-pin-after-screen-lock-description"))
+                .active(s.lock == setari::Lock::Pin)
+                .build();
+            let (weak, busy) = (Rc::downgrade(self), Rc::new(Cell::new(false)));
+            pin.connect_active_notify(move |r| {
+                let Some(app) = weak.upgrade() else { return };
+                if busy.get() {
+                    return;
+                }
+                if !r.is_active() {
+                    if let Err(e) = incuiere::set_lock(None) {
+                        app.error(&e);
+                    }
+                    app.settings.borrow_mut().lock = setari::Lock::None;
+                    app.apply_settings();
+                    return;
+                }
+                let (weak, r2, busy2) = (Rc::downgrade(&app), r.clone(), busy.clone());
+                incuiere::new_pin_dialog(&app, move |ok| {
+                    let Some(app) = weak.upgrade() else { return };
+                    if ok {
+                        app.settings.borrow_mut().lock = setari::Lock::Pin;
+                        app.apply_settings();
+                    } else {
+                        busy2.set(true);
+                        r2.set_active(false);
+                        busy2.set(false);
+                    }
+                });
+            });
+            pr.add(&pin);
+
+            let pass = adw::ActionRow::builder().title(tr(lang, "cheie-password")).subtitle(tr(lang, "cheie-the-recovery-key-stays-the")).build();
+            let change = gtk::Button::builder().label(tr(lang, "app-change-password")).valign(gtk::Align::Center).build();
+            pass.add_suffix(&change);
+            let weak = Rc::downgrade(self);
+            change.connect_clicked(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.change_password_dialog();
+                }
+            });
+            pr.add(&pass);
         }
         let auto = adw::SwitchRow::builder()
             .title(tr(lang, "app-start-with-the-computer"))
@@ -1853,61 +1865,7 @@ impl App {
             }
         });
         win.add(&auto);
-        safety.add(&lk);
-
-        // Criptarea.
-        let cr = adw::PreferencesGroup::builder()
-            .title(tr(lang, "app-encryption"))
-            .description(tr(lang, "app-the-journal-files-are-encrypted"))
-            .build();
-        let on = lanruj_core::crypt::enabled(self.journal.root());
-        let state_row = adw::ActionRow::builder()
-            .title(if on { tr(lang, "app-the-journal-is-encrypted") } else { tr(lang, "app-the-journal-is-not-encrypted") })
-            .subtitle(if on {
-                tr(lang, "app-the-files-can-be-read")
-            } else {
-                tr(lang, "app-the-files-can-be-read-2")
-            })
-            .build();
-        let close_prefs = {
-            let d = dialog.clone();
-            move || {
-                d.close();
-            }
-        };
-        if on {
-            let change = gtk::Button::builder().label(tr(lang, "app-change-password")).valign(gtk::Align::Center).build();
-            let off = gtk::Button::builder().label(tr(lang, "app-turn-off")).valign(gtk::Align::Center).css_classes(["destructive-action"]).build();
-            state_row.add_suffix(&change);
-            state_row.add_suffix(&off);
-            let weak = Rc::downgrade(self);
-            change.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.change_password_dialog();
-                }
-            });
-            let weak = Rc::downgrade(self);
-            let cp = close_prefs.clone();
-            off.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    cp();
-                    app.decrypt_dialog(|| {});
-                }
-            });
-        } else {
-            let start = gtk::Button::builder().label(tr(lang, "app-encrypt")).valign(gtk::Align::Center).build();
-            state_row.add_suffix(&start);
-            let weak = Rc::downgrade(self);
-            let cp = close_prefs.clone();
-            start.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    cp();
-                    app.encrypt_dialog(|| {});
-                }
-            });
-        }
-        cr.add(&state_row);
-        safety.add(&cr);
+        safety.add(&pr);
 
         let lg = adw::PreferencesGroup::builder()
             .title(tr(lang, "app-language"))
@@ -2997,6 +2955,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     });
     window.present();
     state.watch_screen_lock();
+    state.old_lock_question();
     // Cu tastele Vim, fereastra pornește în modul normal (nu în câmpul de scris).
     if state.settings.borrow().vim {
         gtk::prelude::GtkWindowExt::set_focus(&window, None::<&gtk::Widget>);

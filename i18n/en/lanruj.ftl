@@ -421,23 +421,18 @@ ghid-preferences-text =
     • <b>Notebook</b>: the page shown at startup and <b>a single page</b> (only the shown day, without the day before next to it).
     • <b>Backups</b>: once a day or once a week (weekly at first), Lanruj puts the whole journal in a zip archive in the folder <tt>Documents/Lanruj - copii</tt> or another one you choose, and keeps the last 10. <b>Back up now</b> makes one right away.
     • <b>Language</b>: the window reopens in the chosen language.
-ghid-encryption-titlu = Encryption
-ghid-encryption-text =
-    In <b>☰ → Preferences → Security → Encryption → Encrypt…</b> you choose a password (at least 8 characters). Lanruj then shows the <b>recovery key</b> (6 groups of 5 characters): print it or write it on paper, then type its last 4 characters to continue. A backup is made first, then every page and every picture is encrypted separately (file names stay the same).
+ghid-protection-titlu = Protection
+ghid-protection-text =
+    In <b>☰ → Preferences → Security → Protection</b> you turn on <b>Protect the journal with a password</b>. You choose a password (at least 8 characters), and Lanruj shows the <b>recovery key</b> (6 groups of 5 characters): print it or write it on paper, then type its last 4 characters to continue. A backup is made first, then every page and every picture is encrypted separately (file names stay the same).
 
-    From then on Lanruj asks for the password at every start. If you forgot it: <b>I forgot the password</b>, type the recovery key and choose a new password.
+    From then on Lanruj asks for the password at every start and locks with the screen. If you forgot it: <b>I forgot the password</b>, type the recovery key and choose a new password.
 
-    Good to know: other programs (Obsidian, Markor) can't read the files any more; backups and the zip archive stay encrypted; <b>without the password and the recovery key the journal is lost</b>. Also in Preferences you change the password or turn encryption off (the files become text again).
-ghid-lock-titlu = Lock
-ghid-lock-text =
-    In <b>☰ → Preferences → Security → Lock</b>:
+    Under the switch:
+    • <b>Open without the password on this computer</b>: the password lives in the GNOME keyring. The keyring opens with your session (with automatic login, in the small window after startup), and Lanruj no longer asks: its password window closes by itself.
+    • <b>PIN after the screen locks</b>: 4 digits instead of the long password, only after the screen locks (sent by itself at the fourth digit). At startup the password is still asked.
+    • <b>Change password…</b>: the recovery key stays the same.
 
-    • <b>When opening, ask for</b>: nothing, a password or a 4-digit PIN (sent by itself at the fourth digit). For an unencrypted journal the lock only hides the window: other programs can still read the files.
-    • <b>Lock when the screen locks</b>: when you lock the computer, Lanruj hides and asks for the password or PIN. An <b>encrypted</b> journal always locks; after the screen locks it asks for the PIN (if you set one) or the journal password.
-    • <b>Remember the password on this computer</b> (encrypted journal): the password lives in the GNOME keyring. The keyring opens with your session (with automatic login, in the small window after startup), and Lanruj no longer asks: its password window closes by itself.
-    • <b>Start with the computer</b>.
-
-    Closing the "Lanruj is locked" window quits Lanruj; the journal stays locked.
+    Good to know: other programs (Obsidian, Markor) can't read the files any more; backups and the zip archive stay encrypted; <b>without the password and the recovery key the journal is lost</b>. If you turn the switch off, the files become plain text again (a backup is made first). Closing the "Lanruj is locked" window quits Lanruj; the journal stays locked.
 ghid-useful-tips-titlu = Useful tips
 ghid-useful-tips-text =
     • <b>No need to save</b>: every change is written at once. If you deleted something by mistake, press Undo in the notification at the bottom.
@@ -456,17 +451,18 @@ incuiere-type-the-pin = Type the PIN.
 incuiere-type-the-opening-password = Type the opening password.
 incuiere-type-the-journal-password = Type the journal password.
 incuiere-thats-not-it-try-again = That's not it. Try again.
-incuiere-opening-pin = Opening PIN
-incuiere-opening-password = Opening password
+incuiere-opening-pin = PIN after the screen locks
 incuiere-asked-for-after-the-screen = Asked for after the screen locks, instead of the journal password (which is still used at startup).
-incuiere-lanruj-asks-for-it-when = Lanruj asks for it when opening. The journal isn't encrypted: the lock hides the window, but other programs can still read the files.
 incuiere-pin-4-digits = PIN (4 digits)
 incuiere-the-pin-again = The PIN again
-incuiere-set-the-lock = Set the lock
+incuiere-set-the-lock = Set the PIN
 incuiere-the-pin-has-4-digits = The PIN has 4 digits.
-incuiere-the-password-needs-at-least = The password needs at least 4 characters.
 incuiere-they-dont-match = They don't match.
 incuiere-keyring = Keyring:
+incuiere-old-lock-heading = The lock has changed
+incuiere-old-lock-body = Until now, the opening password or PIN only hid the window: the journal files could be read with any other program. Now a protected journal is encrypted, with a password and a recovery key. Encrypt the journal or drop the password?
+incuiere-old-lock-remove = Drop the password
+incuiere-old-lock-encrypt = Encrypt the journal…
 
 ## jurnal
 
@@ -693,28 +689,14 @@ app-the-oldest-are-deleted = The oldest are deleted
 app-last-backup = Last backup
 app-none-yet = none yet
 app-back-up-now = Back up now
-app-lock = Lock
-app-the-journal-is-encrypted-its = The journal is encrypted: its password is asked at startup, and Lanruj always locks with the screen.
-app-a-password-or-pin-when = A password or PIN when opening. The files stay unencrypted (for that, see Encryption).
-app-after-the-screen-locks-ask = After the screen locks, ask for
-app-when-opening-ask-for = When opening, ask for
-app-nothing-the-journal-password = "Nothing" = the journal password
-app-lock-when-the-screen-locks = Lock when the screen locks
-app-remember-the-password-on-this = Remember the password on this computer
 app-in-the-keyring-it-opens = In the keyring: it opens with your session (the login password), and Lanruj no longer asks at startup.
 app-remember-the-password = Remember the password
 app-type-the-journal-password-it = Type the journal password; it goes into the keyring.
 app-remember = Remember
 app-start-with-the-computer = Start with the computer
-app-encryption = Encryption
-app-the-journal-files-are-encrypted = The journal files are encrypted with a password, which Lanruj asks for at startup. Backups of an encrypted journal are encrypted too.
-app-the-journal-is-encrypted = The journal is encrypted
-app-the-journal-is-not-encrypted = The journal is not encrypted
 app-the-files-can-be-read = The files can be read only with Lanruj and the password
 app-the-files-can-be-read-2 = The files can be read with other programs too
 app-change-password = Change password…
-app-turn-off = Turn off…
-app-encrypt = Encrypt…
 app-language = Language
 app-the-app-reopens-in-the = The app reopens in the chosen language.
 app-app-language = App language
@@ -797,6 +779,12 @@ app-fisiere-adaugate =
 app-mutata = Moved: { $unde }
 app-copia-gata = Backup done: { $cale }
 app-copia-s-a-oprit = the backup stopped
+app-protection = Protection
+app-protection-description = A protected journal is encrypted: its files can be read only with Lanruj and the password. Lanruj asks for it at startup and locks with the screen. Backups are encrypted too.
+app-protect-with-password = Protect the journal with a password
+app-open-without-password = Open without the password on this computer
+app-pin-after-screen-lock = PIN after the screen locks
+app-pin-after-screen-lock-description = 4 digits instead of the long password. At startup the password is still asked.
 
 ## migrare
 

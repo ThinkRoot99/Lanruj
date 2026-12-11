@@ -6,7 +6,7 @@ use adw::prelude::*;
 use std::rc::Rc;
 
 /// (titlul, textul) fiecărui capitol, din fișierele de limbă. Textul e markup Pango (<b>, <i>, <tt>).
-const CAPITOLE: [(&str, &str); 22] = [
+const CAPITOLE: [(&str, &str); 21] = [
     ("ghid-getting-started-titlu", "ghid-getting-started-text"),
     ("ghid-short-version-titlu", "ghid-short-version-text"),
     ("ghid-the-journal-titlu", "ghid-the-journal-text"),
@@ -26,8 +26,7 @@ const CAPITOLE: [(&str, &str); 22] = [
     ("ghid-where-the-journal-lives-titlu", "ghid-where-the-journal-lives-text"),
     ("ghid-files-titlu", "ghid-files-text"),
     ("ghid-preferences-titlu", "ghid-preferences-text"),
-    ("ghid-encryption-titlu", "ghid-encryption-text"),
-    ("ghid-lock-titlu", "ghid-lock-text"),
+    ("ghid-protection-titlu", "ghid-protection-text"),
     ("ghid-useful-tips-titlu", "ghid-useful-tips-text"),
 ];
 

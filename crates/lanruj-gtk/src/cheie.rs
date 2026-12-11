@@ -519,7 +519,10 @@ impl App {
                     match res {
                         Ok(Ok(n)) => {
                             app.journal.set_key(None);
+                            // Fără criptare nu mai e nici PIN-ul de după blocarea ecranului.
+                            let _ = crate::incuiere::set_lock(None);
                             app.settings.borrow_mut().remember = false;
+                            app.settings.borrow_mut().lock = crate::setari::Lock::None;
                             app.apply_settings();
                             glib::spawn_future_local(crate::incuiere::keyring_clear(app.journal.root().to_path_buf()));
                             let msg = trf(app.lang, "cheie-criptare-oprita", &[("n", n.into())]);

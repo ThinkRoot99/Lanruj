@@ -6,6 +6,11 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+### Changed
+- **Simpler protection**: Preferences → Security has one switch, **Protect the journal with a password**. A protected journal is always encrypted, with one password and a recovery key, and it locks when the screen locks. Under the switch: open without the password on this computer (keyring), a 4-digit PIN after the screen locks, and changing the password.
+- The lock without encryption is gone: it only hid the window, while other programs could still read the files. If you used it, Lanruj asks once whether to encrypt the journal or drop the password. On an encrypted journal, a separate opening password is replaced by the journal password.
+- The guide has one chapter, Protection, instead of Encryption and Lock.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
