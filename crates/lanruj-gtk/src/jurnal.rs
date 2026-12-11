@@ -7,7 +7,7 @@
 //! ca în pagini (`f#…`, `b#…`, `l…`); felul rândului: `r:ora`, `r:titlu`, `r:subtitlu`, `r:citat`.
 
 use crate::page::{color_tag, link_tag, open_uri};
-use crate::{App, View, fonturi, tr};
+use crate::{App, View, fonturi, tr, trf};
 use adw::prelude::*;
 use chrono::{Datelike, NaiveDate};
 use gtk::glib;
@@ -222,7 +222,7 @@ fn style_tags(buf: &gtk::TextBuffer, st: &Style, night: bool) -> Vec<gtk::TextTa
 }
 
 /// Mărimile pe bucăți: (procent, numele în română, în engleză).
-const SIZES: [(u32, &str, &str); 5] = [(85, "Mic", "Small"), (100, "Normal", "Normal"), (125, "Mare", "Large"), (150, "Foarte mare", "Larger"), (200, "Uriaș", "Huge")];
+const SIZES: [(u32, &str); 5] = [(85, "jurnal-marime-mic"), (100, "jurnal-marime-normal"), (125, "jurnal-marime-mare"), (150, "jurnal-marime-foarte-mare"), (200, "jurnal-marime-urias")];
 
 fn set_style(buf: &gtk::TextBuffer, a: &gtk::TextIter, b: &gtk::TextIter, st: &Style, night: bool) {
     let mut all = Vec::new();
@@ -520,14 +520,14 @@ impl Diary {
         let mut buttons: Vec<(&'static str, gtk::Button)> = Vec::new();
 
         let style_menu = Menu::new(&view);
-        let style_label = gtk::Label::builder().label("Text").xalign(0.0).width_chars(9).build();
-        let style_button = style_menu.button(tr(lang, "Felul rândului", "Line style"));
+        let style_label = gtk::Label::builder().label(tr(lang, "jurnal-rand-text")).xalign(0.0).width_chars(9).build();
+        let style_button = style_menu.button(tr(lang, "jurnal-line-style"));
         style_button.set_child(Some(&style_label));
         for (id, name, keys, class) in [
-            ("text", "Text", "", "rand-text"),
-            ("titlu", tr(lang, "Titlu", "Heading"), "Ctrl+Shift+T", "rand-titlu"),
-            ("subtitlu", tr(lang, "Subtitlu", "Subheading"), "Ctrl+Shift+S", "rand-subtitlu"),
-            ("citat", tr(lang, "Citat", "Quote"), "Ctrl+Shift+Q", "rand-citat"),
+            ("text", tr(lang, "jurnal-rand-text"), "", "rand-text"),
+            ("titlu", tr(lang, "jurnal-heading"), "Ctrl+Shift+T", "rand-titlu"),
+            ("subtitlu", tr(lang, "jurnal-subheading"), "Ctrl+Shift+S", "rand-subtitlu"),
+            ("citat", tr(lang, "jurnal-quote"), "Ctrl+Shift+Q", "rand-citat"),
         ] {
             let b = style_menu.row(None, name, keys);
             b.add_css_class(class);
@@ -536,10 +536,10 @@ impl Diary {
 
         let letters = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         for (id, icon, tip) in [
-            ("bold", "format-text-bold-symbolic", tr(lang, "Îngroșat (Ctrl+B)", "Bold (Ctrl+B)")),
-            ("italic", "format-text-italic-symbolic", tr(lang, "Cursiv (Ctrl+I)", "Italic (Ctrl+I)")),
-            ("underline", "format-text-underline-symbolic", tr(lang, "Subliniat (Ctrl+U)", "Underline (Ctrl+U)")),
-            ("strike", "format-text-strikethrough-symbolic", tr(lang, "Tăiat (Ctrl+D)", "Strikethrough (Ctrl+D)")),
+            ("bold", "format-text-bold-symbolic", tr(lang, "jurnal-bold-ctrl-b")),
+            ("italic", "format-text-italic-symbolic", tr(lang, "jurnal-italic-ctrl-i")),
+            ("underline", "format-text-underline-symbolic", tr(lang, "jurnal-underline-ctrl-u")),
+            ("strike", "format-text-strikethrough-symbolic", tr(lang, "jurnal-strikethrough-ctrl-d")),
         ] {
             let b = gtk::Button::builder().icon_name(icon).focus_on_click(false).css_classes(["flat", "unealta-jurnal"]).tooltip_text(tip).build();
             letters.append(&b);
@@ -547,17 +547,17 @@ impl Diary {
         }
         // Culorile își iau butoanele abia în `wire_diary`.
         let color_menu = Menu::new(&view);
-        let color_button = color_menu.button(tr(lang, "Culori și marker (Ctrl+Shift+G)", "Colors and marker (Ctrl+Shift+G)"));
+        let color_button = color_menu.button(tr(lang, "jurnal-colors-and-marker-ctrl-shift"));
         color_button.set_child(Some(&gtk::Label::builder().label("A").css_classes(["semn-culori"]).valign(gtk::Align::Center).build()));
         letters.append(&color_button);
 
         let list_menu = Menu::new(&view);
-        let list_button = list_menu.button(tr(lang, "Liste", "Lists"));
+        let list_button = list_menu.button(tr(lang, "jurnal-lists"));
         list_button.set_child(Some(&gtk::Image::from_icon_name("view-list-bullet-symbolic")));
         for (id, icon, name, keys, tip) in [
-            ("lista", "view-list-bullet-symbolic", tr(lang, "Listă", "List"), "Ctrl+Shift+8", tr(lang, "Tab și Shift+Tab schimbă nivelul", "Tab and Shift+Tab change the level")),
-            ("numere", "view-list-ordered-symbolic", tr(lang, "Listă numerotată", "Numbered list"), "Ctrl+Shift+7", "1, 1.1, 1.1.1"),
-            ("casute", "checkbox-symbolic", tr(lang, "Listă cu căsuțe", "Checklist"), "Ctrl+Shift+9", tr(lang, "Ctrl+Enter bifează", "Ctrl+Enter ticks")),
+            ("lista", "view-list-bullet-symbolic", tr(lang, "jurnal-list"), "Ctrl+Shift+8", tr(lang, "jurnal-tab-and-shift-tab-change")),
+            ("numere", "view-list-ordered-symbolic", tr(lang, "jurnal-numbered-list"), "Ctrl+Shift+7", "1, 1.1, 1.1.1"),
+            ("casute", "checkbox-symbolic", tr(lang, "jurnal-checklist"), "Ctrl+Shift+9", tr(lang, "jurnal-ctrl-enter-ticks")),
         ] {
             let b = list_menu.row(Some(icon), name, keys);
             b.set_tooltip_text(Some(tip));
@@ -565,12 +565,12 @@ impl Diary {
         }
 
         let add_menu = Menu::new(&view);
-        let add_button = add_menu.button(tr(lang, "Adaugă ora sau o legătură", "Add the time or a link"));
+        let add_button = add_menu.button(tr(lang, "jurnal-add-the-time-or-a"));
         add_button.set_child(Some(&gtk::Image::from_icon_name("list-add-symbolic")));
         for (id, icon, name, keys, tip) in [
-            ("ora", "preferences-system-time-symbolic", tr(lang, "Ora de acum", "The time now"), "Ctrl+Shift+O", tr(lang, "O scriere nouă în aceeași zi", "A new entry on the same day")),
-            ("leaga", "x-office-calendar-symbolic", tr(lang, "Legătură în Lanruj", "Link inside Lanruj"), "Ctrl+L", tr(lang, "Spre o zi, un rând, o pagină sau Monitorizare", "To a day, an entry, a page or Tracking")),
-            ("web", "lanruj-legatura-symbolic", tr(lang, "Legătură web", "Web link"), "Ctrl+K", tr(lang, "Adresele scrise devin legături singure", "Typed addresses become links by themselves")),
+            ("ora", "preferences-system-time-symbolic", tr(lang, "jurnal-the-time-now"), "Ctrl+Shift+O", tr(lang, "jurnal-a-new-entry-on-the")),
+            ("leaga", "x-office-calendar-symbolic", tr(lang, "jurnal-link-inside-lanruj"), "Ctrl+L", tr(lang, "jurnal-to-a-day-an-entry")),
+            ("web", "lanruj-legatura-symbolic", tr(lang, "jurnal-web-link"), "Ctrl+K", tr(lang, "jurnal-typed-addresses-become-links-by")),
         ] {
             let b = add_menu.row(Some(icon), name, keys);
             b.set_tooltip_text(Some(tip));
@@ -579,36 +579,36 @@ impl Diary {
 
         // Fontul și mărimea, ale textului selectat sau ale rândului; dedesubt, mărimea întregului jurnal.
         let font_menu = Menu::new(&view);
-        let font_button = font_menu.button(tr(lang, "Fontul și mărimea (Ctrl+Shift+F); doar în jurnal", "Font and size (Ctrl+Shift+F); only in the journal"));
+        let font_button = font_menu.button(tr(lang, "jurnal-font-and-size-ctrl-shift"));
         let font_label = gtk::Label::new(Some("Aa"));
         font_button.set_child(Some(&font_label));
-        font_menu.heading(tr(lang, "Font", "Font"));
+        font_menu.heading(tr(lang, "jurnal-font"));
         let font_list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["navigation-sidebar", "lista-fonturi"]).build();
         let row = |markup: &str| {
             let l = gtk::Label::builder().label(markup).use_markup(true).xalign(0.0).build();
             gtk::ListBoxRow::builder().child(&l).build()
         };
-        font_list.append(&row(&glib::markup_escape_text(tr(lang, "Fontul din setări", "The font from Preferences"))));
+        font_list.append(&row(&glib::markup_escape_text(tr(lang, "jurnal-the-font-from-preferences"))));
         for f in &fonturi::FONTS {
-            font_list.append(&row(&format!("<span font_family=\"{}\" size=\"large\">{}</span>", f.family, f.ro)));
+            font_list.append(&row(&format!("<span font_family=\"{}\" size=\"large\">{}</span>", f.family, f.name)));
         }
         font_menu.list.append(&font_list);
-        font_menu.heading(tr(lang, "Mărime (Ctrl+] și Ctrl+[)", "Size (Ctrl+] and Ctrl+[)"));
+        font_menu.heading(tr(lang, "jurnal-size-ctrl-and-ctrl"));
         let sizes = gtk::Box::builder().spacing(2).css_classes(["rand-palete"]).build();
         let mut size_buttons = Vec::new();
-        for (z, ro, en) in SIZES {
-            let b = gtk::Button::builder().css_classes(["flat"]).tooltip_text(tr(lang, ro, en)).valign(gtk::Align::Center).build();
+        for (z, id) in SIZES {
+            let b = gtk::Button::builder().css_classes(["flat"]).tooltip_text(tr(lang, id)).valign(gtk::Align::Center).build();
             b.set_child(Some(&gtk::Label::builder().label(format!("<span size=\"{z}%\">A</span>")).use_markup(true).build()));
             sizes.append(&b);
             size_buttons.push((z, b));
         }
         font_menu.list.append(&sizes);
-        font_menu.heading(tr(lang, "Tot jurnalul (Ctrl+plus și Ctrl+minus)", "The whole journal (Ctrl+plus and Ctrl+minus)"));
+        font_menu.heading(tr(lang, "jurnal-the-whole-journal-ctrl-plus"));
         let zrow = gtk::Box::builder().spacing(6).css_classes(["rand-palete"]).build();
         let zoom_buttons = [
-            gtk::Button::builder().icon_name("zoom-out-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "Mai mic", "Smaller")).build(),
-            gtk::Button::builder().label("100%").css_classes(["flat"]).tooltip_text(tr(lang, "Ca restul aplicației", "Like the rest of the app")).build(),
-            gtk::Button::builder().icon_name("zoom-in-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "Mai mare", "Larger")).build(),
+            gtk::Button::builder().icon_name("zoom-out-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "jurnal-smaller")).build(),
+            gtk::Button::builder().label("100%").css_classes(["flat"]).tooltip_text(tr(lang, "jurnal-like-the-rest-of-the")).build(),
+            gtk::Button::builder().icon_name("zoom-in-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "jurnal-larger")).build(),
         ];
         let zoom_label = gtk::Label::builder().hexpand(true).xalign(0.5).build();
         zrow.append(&zoom_buttons[0]);
@@ -617,7 +617,7 @@ impl Diary {
         zrow.append(&zoom_buttons[1]);
         font_menu.list.append(&zrow);
         font_menu.list.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-        buttons.push(("curata", font_menu.row(Some("edit-clear-all-symbolic"), tr(lang, "Fără formatare", "Clear formatting"), "Ctrl+Space")));
+        buttons.push(("curata", font_menu.row(Some("edit-clear-all-symbolic"), tr(lang, "jurnal-clear-formatting"), "Ctrl+Space")));
 
         // Fiecare grupă e o cutie: pe fereastră îngustă, trece întreagă pe rândul următor.
         let lists = gtk::Box::new(gtk::Orientation::Horizontal, 2);
@@ -639,8 +639,8 @@ impl Diary {
         // Jurnalul de azi, încă gol: o invitație peste foaie (clicul trece prin ea, în text).
         let empty = crate::gol::invite(
             crate::gol::Art::Feather,
-            tr(lang, "Cum a fost ziua?", "How was your day?"),
-            tr(lang, "Câteva rânduri sunt de ajuns.", "A few lines are enough."),
+            tr(lang, "jurnal-how-was-your-day"),
+            tr(lang, "jurnal-a-few-lines-are-enough"),
         );
         let over = gtk::Overlay::builder().child(&scroll).build();
         over.add_overlay(&empty);
@@ -762,15 +762,7 @@ impl Diary {
         let buf = self.buf();
         let text = buf.text(&buf.start_iter(), &buf.end_iter(), false);
         let n = text.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count();
-        let ro = self.lang == lanruj_core::Lang::Ro;
-        self.words.set_label(&match n {
-            0 => String::new(),
-            1 if ro => "1 cuvânt".to_string(),
-            1 => "1 word".to_string(),
-            n if !ro => format!("{n} words"),
-            n if n % 100 >= 20 || n % 100 == 0 => format!("{n} de cuvinte"),
-            n => format!("{n} cuvinte"),
-        });
+        self.words.set_label(&if n == 0 { String::new() } else { trf(self.lang, "jurnal-cuvinte", &[("n", n.into())]) });
     }
 
     /// Stilul pentru scrisul de la cursor: cel ales cu butoanele sau cel al textului dinainte.
@@ -805,14 +797,14 @@ impl Diary {
             lit(&self.button(id), on);
         }
         let font = st.font.as_deref().and_then(|f| fonturi::FONTS.iter().find(|x| x.family == f));
-        self.font_label.set_label(font.map_or("Aa", |f| f.ro));
+        self.font_label.set_label(font.map_or("Aa", |f| f.name));
         lit(&self.font_button, font.is_some());
         let line = buf.iter_at_mark(&buf.get_insert()).line();
         let kind = self.kind_of(line);
-        let mut name = "Text";
-        for (id, n, ro, en) in [("titlu", "r:titlu", "Titlu", "Heading"), ("subtitlu", "r:subtitlu", "Subtitlu", "Subheading"), ("citat", "r:citat", "Citat", "Quote")] {
+        let mut name = tr(self.lang, "jurnal-rand-text");
+        for (id, n, name_id) in [("titlu", "r:titlu", "jurnal-heading"), ("subtitlu", "r:subtitlu", "jurnal-subheading"), ("citat", "r:citat", "jurnal-quote")] {
             if kind == Some(n) {
-                name = tr(self.lang, ro, en);
+                name = tr(self.lang, name_id);
             }
             lit(&self.button(id), kind == Some(n));
         }
@@ -901,7 +893,7 @@ impl App {
         }
         self.diary.heading.set_label(&self.lang.day_title(d));
         self.show_diary_invite();
-        self.title.set_title(tr(self.lang, "Jurnal", "Journal"));
+        self.title.set_title(tr(self.lang, "cautare-journal"));
         self.title.set_subtitle(&self.lang.day_title_short(d));
         self.fill_diary_tags(d);
         self.fill_diary_mentions(d);
@@ -943,7 +935,7 @@ impl App {
         if links.is_empty() {
             return;
         }
-        b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnalul altor zile", "Mentioned on other days")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
+        b.append(&gtk::Label::builder().label(tr(self.lang, "jurnal-mentioned-on-other-days")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
         for l in &links {
             b.append(&self.mention_button(l));
         }
@@ -954,13 +946,10 @@ impl App {
         let short: String = l.text.chars().take(60).collect();
         let more = if l.text.chars().count() > 60 { "…" } else { "" };
         let b = gtk::Button::builder()
-            .label(match self.lang {
-                lanruj_core::Lang::Ro => format!("{} · „{short}{more}”", self.lang.day_title_short(l.diary)),
-                lanruj_core::Lang::En => format!("{} · \"{short}{more}\"", self.lang.day_title_short(l.diary)),
-            })
+            .label(format!("{} · {}", self.lang.day_title_short(l.diary), trf(self.lang, "jurnal-citat-scurt", &[("text", format!("{short}{more}").into())])))
             .css_classes(["flat", "pomenire"])
             .halign(gtk::Align::Start)
-            .tooltip_text(tr(self.lang, "Deschide jurnalul exact aici", "Open the journal at this place"))
+            .tooltip_text(tr(self.lang, "jurnal-open-the-journal-at-this"))
             .build();
         if let Some(c) = b.child().and_then(|c| c.downcast::<gtk::Label>().ok()) {
             c.set_wrap(true);
@@ -1016,7 +1005,7 @@ impl App {
         }
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
         b.add_css_class("pomeniri");
-        b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnal", "Mentioned in the journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
+        b.append(&gtk::Label::builder().label(tr(self.lang, "jurnal-mentioned-in-the-journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
         for l in &links {
             b.append(&self.mention_button(l));
         }
@@ -1056,7 +1045,7 @@ impl App {
         }
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
         b.add_css_class("pomeniri");
-        b.append(&gtk::Label::builder().label(tr(self.lang, "Pomenită în jurnal", "Mentioned in the journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
+        b.append(&gtk::Label::builder().label(tr(self.lang, "jurnal-mentioned-in-the-journal")).xalign(0.0).css_classes(["eticheta-pagina"]).build());
         for l in &links {
             b.append(&self.mention_button(l));
         }
@@ -1097,7 +1086,7 @@ impl App {
                     Some(i) => self.open_result(r, i),
                     None => {
                         self.go_page(r);
-                        self.toast(tr(self.lang, "Rândul nu mai e pe pagina aceasta (poate a fost mutat sau șters).", "The entry is no longer on that page (it may have been moved or deleted)."));
+                        self.toast(tr(self.lang, "jurnal-the-entry-is-no-longer"));
                     }
                 }
             }
@@ -1141,7 +1130,7 @@ impl App {
         }
         let s = buf.end_iter().offset();
         let mut end = buf.end_iter();
-        let label = if text.trim().is_empty() { tr(self.lang, "rândul acesta", "this entry").to_string() } else { text };
+        let label = if text.trim().is_empty() { tr(self.lang, "jurnal-this-entry").to_string() } else { text };
         buf.insert(&mut end, &label);
         let st = Style { link: Some(Target::Entry(r, id).to_url()), ..Style::default() };
         set_style(&buf, &buf.iter_at_offset(s), &buf.end_iter(), &st, self.diary.night.get());
@@ -1194,16 +1183,12 @@ impl App {
         };
         let title: String = chosen.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
         let dlg = adw::AlertDialog::builder()
-            .heading(tr(lang, "Intrare nouă în Index", "New Index entry"))
-            .body(tr(
-                lang,
-                "Titlul apare în Index; îl poți schimba oricând de acolo, fără să se schimbe jurnalul.",
-                "The title shows in the Index; you can change it there at any time without changing the journal.",
-            ))
+            .heading(tr(lang, "jurnal-new-index-entry"))
+            .body(tr(lang, "jurnal-the-title-shows-in-the"))
             .build();
-        let entry = gtk::Entry::builder().text(title.as_str()).activates_default(true).placeholder_text(tr(lang, "de exemplu: Concediu în Grecia", "for example: Holiday in Greece")).build();
+        let entry = gtk::Entry::builder().text(title.as_str()).activates_default(true).placeholder_text(tr(lang, "jurnal-for-example-holiday-in-greece")).build();
         dlg.set_extra_child(Some(&entry));
-        dlg.add_responses(&[("renunta", tr(lang, "Renunță", "Cancel")), ("adauga", tr(lang, "Adaugă în Index", "Add to the Index"))]);
+        dlg.add_responses(&[("renunta", tr(lang, "activitati-cancel")), ("adauga", tr(lang, "jurnal-add-to-the-index"))]);
         dlg.set_response_appearance("adauga", adw::ResponseAppearance::Suggested);
         dlg.set_default_response(Some("adauga"));
         dlg.set_close_response("renunta");
@@ -1222,7 +1207,7 @@ impl App {
             match app.journal.add_index_topic(&t, date, app.lang) {
                 Ok((d, n)) => {
                     app.diary_link_to(sel, &Target::Page(PageRef::Topic { date: d, n }), &t);
-                    app.toast(tr(app.lang, "Adăugat în Index", "Added to the Index"));
+                    app.toast(tr(app.lang, "jurnal-added-to-the-index"));
                 }
                 Err(e) => app.error(&e),
             }
@@ -1237,7 +1222,7 @@ impl App {
         let buf = self.diary.buf();
         let sel = buf.selection_bounds().map(|(a, b)| (a.offset(), b.offset()));
         let d0 = self.diary.date.get().unwrap_or(self.today.get());
-        let dlg = adw::Dialog::builder().title(tr(lang, "Leagă de…", "Link to…")).content_width(560).content_height(620).build();
+        let dlg = adw::Dialog::builder().title(tr(lang, "jurnal-link-to")).content_width(560).content_height(620).build();
         let body = gtk::Box::new(gtk::Orientation::Horizontal, 14);
         body.set_margin_top(6);
         body.set_margin_bottom(14);
@@ -1253,9 +1238,9 @@ impl App {
         left.append(
             &gtk::Label::builder()
                 .label(if sel.is_some_and(|(a, b)| a != b) {
-                    tr(lang, "Textul selectat devine legătura.", "The selected text becomes the link.")
+                    tr(lang, "jurnal-the-selected-text-becomes-the")
                 } else {
-                    tr(lang, "Fără selecție, se scrie numele locului, ca legătură.", "With no selection, the place's name is written as a link.")
+                    tr(lang, "jurnal-with-no-selection-the-places")
                 })
                 .wrap(true)
                 .max_width_chars(24)
@@ -1300,9 +1285,9 @@ impl App {
                 // Rândurile: ziua, planul săptămânii, lista lunii.
                 let wk = lanruj_core::week_of(d);
                 let pages = [
-                    (PageRef::Day(d), format!("{} · {}", tr(lang, "Pagina zilei", "Day page"), lang.day_title_short(d))),
-                    (wk, tr(lang, "Planul săptămânii", "Week plan").to_string()),
-                    (PageRef::Month { year: d.year(), month: d.month() }, format!("{} · {}", tr(lang, "Lista lunii", "Month list"), lang.month(d.month()))),
+                    (PageRef::Day(d), format!("{} · {}", tr(lang, "jurnal-day-page"), lang.day_title_short(d))),
+                    (wk, tr(lang, "jurnal-week-plan").to_string()),
+                    (PageRef::Month { year: d.year(), month: d.month() }, format!("{} · {}", tr(lang, "jurnal-month-list"), lang.month(d.month()))),
                 ];
                 for (r, title) in pages {
                     let Ok(day) = app.journal.load_ref(r) else { continue };
@@ -1341,21 +1326,21 @@ impl App {
                         list.append(&b);
                     }
                 }
-                list.append(&section(tr(lang, "Pagini", "Pages")));
+                list.append(&section(tr(lang, "jurnal-pages")));
                 let (y, m) = (d.year(), d.month());
                 for (label, t, name) in [
-                    (tr(lang, "Pagina zilei", "Day page"), Target::Page(PageRef::Day(d)), lang.day_title_short(d)),
-                    (tr(lang, "Jurnalul zilei", "That day's journal"), Target::Diary(d), lang.day_title_short(d)),
-                    (tr(lang, "Planul săptămânii", "Week plan"), Target::Page(wk), tr(lang, "planul săptămânii", "the week plan").to_string()),
-                    (tr(lang, "Pagina lunii", "Month page"), Target::Page(PageRef::Month { year: y, month: m }), lang.month(m).to_lowercase()),
-                    (tr(lang, "Planuri, luna aceasta", "Future log, this month"), Target::Page(PageRef::Future { year: y, month: m }), tr(lang, "planuri", "plans").to_string()),
+                    (tr(lang, "jurnal-day-page"), Target::Page(PageRef::Day(d)), lang.day_title_short(d)),
+                    (tr(lang, "jurnal-that-days-journal"), Target::Diary(d), lang.day_title_short(d)),
+                    (tr(lang, "jurnal-week-plan"), Target::Page(wk), tr(lang, "jurnal-the-week-plan").to_string()),
+                    (tr(lang, "jurnal-month-page"), Target::Page(PageRef::Month { year: y, month: m }), lang.month(m).to_lowercase()),
+                    (tr(lang, "jurnal-future-log-this-month"), Target::Page(PageRef::Future { year: y, month: m }), tr(lang, "jurnal-plans").to_string()),
                 ] {
                     list.append(&row(label, t, name));
                 }
                 // Indexul: o intrare nouă, cu titlul ei, sau una existentă (o intrare poate strânge mai multe locuri).
                 list.append(&section("Index"));
                 let nou = gtk::Button::builder().css_classes(["flat", "rand-legatura"]).build();
-                nou.set_child(Some(&gtk::Label::builder().label(tr(lang, "+ Intrare nouă în Index…", "+ New Index entry…")).xalign(0.0).build()));
+                nou.set_child(Some(&gtk::Label::builder().label(tr(lang, "jurnal-new-index-entry-2")).xalign(0.0).build()));
                 let (weak, dlg2) = (Rc::downgrade(&app), dlg.clone());
                 nou.connect_clicked(move |_| {
                     dlg2.close();
@@ -1383,8 +1368,8 @@ impl App {
                         list.append(&b);
                     }
                 }
-                list.append(&section(&format!("{} · {}", tr(lang, "Monitorizare", "Tracking"), lang.month(m))));
-                for (label, tab) in [(tr(lang, "Activități", "Activities"), "activitati"), (tr(lang, "Somn", "Sleep"), "somn"), (tr(lang, "Serviciu", "Work"), "serviciu")] {
+                list.append(&section(&format!("{} · {}", tr(lang, "cautare-tracking"), lang.month(m))));
+                for (label, tab) in [(tr(lang, "activitati-activities"), "activitati"), (tr(lang, "activitati-sleep"), "somn"), (tr(lang, "activitati-work"), "serviciu")] {
                     list.append(&row(label, Target::Tracking { year: y, month: m, tab: Some(tab.into()) }, label.to_lowercase()));
                 }
             })
@@ -1416,13 +1401,13 @@ impl App {
                 }
             }),
         );
-        for (name, set) in [(tr(lang, "Culoarea textului", "Text color"), text), (tr(lang, "Marker", "Marker"), markers)] {
+        for (name, set) in [(tr(lang, "jurnal-text-color"), text), (tr(lang, "jurnal-marker"), markers)] {
             dy.color_menu.heading(name);
             let row = gtk::Box::builder().spacing(4).css_classes(["bara-culori", "rand-palete"]).build();
             set.iter().for_each(|b| row.append(b));
             dy.color_menu.list.append(&row);
         }
-        let clear = dy.color_menu.row(Some("edit-clear-symbolic"), tr(lang, "Fără culoare", "No color"), "");
+        let clear = dy.color_menu.row(Some("edit-clear-symbolic"), tr(lang, "jurnal-no-color"), "");
         clear.connect_clicked(move |_| none.emit_clicked());
         for (z, b) in &dy.size_buttons {
             let (weak, z) = (Rc::downgrade(self), *z);
@@ -1633,13 +1618,13 @@ impl App {
             let Some(it) = v.iter_at_location(bx, by) else { return false };
             let Some(url) = style_at(&it).link else { return false };
             let what = match Target::parse(&url) {
-                Some(Target::Entry(..)) => tr(lang2, "un rând din jurnal", "a journal entry").to_string(),
-                Some(Target::Diary(d)) => format!("{} {}", tr(lang2, "jurnalul din", "the journal of"), lang2.day_title_short(d)),
-                Some(Target::Tracking { .. }) => tr(lang2, "Monitorizare", "Tracking").to_string(),
-                Some(Target::Page(_)) | Some(Target::Index) => tr(lang2, "o pagină din jurnal", "a journal page").to_string(),
+                Some(Target::Entry(..)) => tr(lang2, "jurnal-a-journal-entry").to_string(),
+                Some(Target::Diary(d)) => format!("{} {}", tr(lang2, "jurnal-the-journal-of"), lang2.day_title_short(d)),
+                Some(Target::Tracking { .. }) => tr(lang2, "cautare-tracking").to_string(),
+                Some(Target::Page(_)) | Some(Target::Index) => tr(lang2, "jurnal-a-journal-page").to_string(),
                 None => url.clone(),
             };
-            tip.set_text(Some(&format!("{what}\n{}", tr(lang2, "Ctrl+clic: deschide", "Ctrl+click: open"))));
+            tip.set_text(Some(&format!("{what}\n{}", tr(lang2, "jurnal-ctrl-click-open"))));
             true
         });
         // Mouse-ul arată mâna peste legături când Ctrl e apăsat (altfel cursorul de text).
@@ -1923,7 +1908,7 @@ impl App {
             None => self.diary.style_here().size,
         }
         .unwrap_or(100);
-        let i = SIZES.iter().position(|(z, _, _)| *z >= now).unwrap_or(1) as i32;
+        let i = SIZES.iter().position(|(z, _)| *z >= now).unwrap_or(1) as i32;
         let z = SIZES[(i + delta).clamp(0, SIZES.len() as i32 - 1) as usize].0;
         self.diary_size(if z == 100 { None } else { Some(z) });
     }
@@ -2047,15 +2032,15 @@ impl App {
         b.set_margin_bottom(6);
         b.set_margin_start(6);
         b.set_margin_end(6);
-        let text = gtk::Entry::builder().placeholder_text(tr(lang, "Textul legăturii", "Link text")).text(old_text.as_str()).width_chars(36).build();
+        let text = gtk::Entry::builder().placeholder_text(tr(lang, "jurnal-link-text")).text(old_text.as_str()).width_chars(36).build();
         let url = gtk::Entry::builder().placeholder_text("https://…").text(old_url.as_str()).width_chars(36).build();
-        b.append(&gtk::Label::builder().label(tr(lang, "Text", "Text")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+        b.append(&gtk::Label::builder().label(tr(lang, "jurnal-text")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
         b.append(&text);
-        b.append(&gtk::Label::builder().label(tr(lang, "Adresa", "Address")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+        b.append(&gtk::Label::builder().label(tr(lang, "jurnal-address")).xalign(0.0).css_classes(["caption", "dim-label"]).build());
         b.append(&url);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let put = gtk::Button::builder().label(tr(lang, "Pune legătura", "Add link")).css_classes(["suggested-action"]).build();
-        let rm = gtk::Button::builder().label(tr(lang, "Scoate legătura", "Remove link")).visible(range.as_ref().is_some_and(|r| r.2.is_some())).build();
+        let put = gtk::Button::builder().label(tr(lang, "jurnal-add-link")).css_classes(["suggested-action"]).build();
+        let rm = gtk::Button::builder().label(tr(lang, "jurnal-remove-link")).visible(range.as_ref().is_some_and(|r| r.2.is_some())).build();
         row.append(&put);
         row.append(&rm);
         b.append(&row);
@@ -2484,7 +2469,7 @@ impl App {
                 (l.kind, l.spans.iter().map(|sp| span_markup(sp, factor)).collect::<String>())
             }).collect();
         Some(DiaryPrint {
-            head: tr(self.lang, "Jurnal", "Journal").to_string(),
+            head: tr(self.lang, "cautare-journal").to_string(),
             title: self.lang.day_title(d),
             paras,
             family: font.map(|f| f.family).unwrap_or("Sans").to_string(),

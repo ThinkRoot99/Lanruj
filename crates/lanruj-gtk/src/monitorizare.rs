@@ -5,7 +5,7 @@
 //! - Serviciu: ture, concediu și ore suplimentare, cu totalurile lunii.
 
 use crate::page::Page;
-use crate::{App, View, tr};
+use crate::{App, View, tr, trf};
 use adw::prelude::*;
 use chrono::{Datelike, Duration, NaiveDate};
 use gtk::glib;
@@ -33,10 +33,7 @@ pub fn days_in(y: i32, m: u32) -> Vec<NaiveDate> {
 }
 
 pub fn short_day(lang: Lang, d: NaiveDate) -> String {
-    let n = match lang {
-        Lang::Ro => ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"],
-        Lang::En => ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
-    }[d.weekday().num_days_from_monday() as usize];
+    let n = crate::day_names(lang, "zile-doua-litere")[d.weekday().num_days_from_monday() as usize];
     format!("{n} {}", d.day())
 }
 
@@ -80,22 +77,22 @@ impl App {
         let (name, sub) = match tab {
             Tab::Work => {
                 self.right.fill_work_totals(self, &t);
-                (tr(lang, "Serviciu", "Work"), work_summary(lang, t.totals()))
+                (tr(lang, "activitati-work"), work_summary(lang, t.totals()))
             }
             Tab::Sleep => {
                 self.right.fill_sleep_chart(self, y, m, &t);
                 let (n, _) = t.sleep_average();
-                (tr(lang, "Somn", "Sleep"), match n {
-                    Some(n) => format!("{} {}", tr(lang, "noaptea, în medie", "on average at night"), hours_text(n)),
-                    None => tr(lang, "nimic notat încă", "nothing entered yet").to_string(),
+                (tr(lang, "activitati-sleep"), match n {
+                    Some(n) => format!("{} {}", tr(lang, "monitorizare-on-average-at-night"), hours_text(n)),
+                    None => tr(lang, "monitorizare-nothing-entered-yet").to_string(),
                 })
             }
             Tab::Activities => {
                 self.right.fill_activity_counts(self, y, m, &t);
-                (tr(lang, "Activități", "Activities"), match t.activities.len() {
-                    0 => tr(lang, "adaugă prima activitate", "add your first activity").to_string(),
-                    1 => tr(lang, "o activitate", "1 activity").to_string(),
-                    n => lang.count(n as u32, "", tr(lang, "activități", "activities")),
+                (tr(lang, "activitati-activities"), match t.activities.len() {
+                    0 => tr(lang, "monitorizare-add-your-first-activity").to_string(),
+                    1 => tr(lang, "monitorizare-1-activity").to_string(),
+                    n => lang.count(n as u32, "", tr(lang, "monitorizare-activities")),
                 })
             }
         };
@@ -122,37 +119,14 @@ impl App {
 /// „8 ture · 4 h suplimentare · 3 zile de concediu”.
 fn work_summary(lang: Lang, t: Totals) -> String {
     let ot = hours_text(t.overtime);
-    match lang {
-        Lang::Ro => {
-            let ture = match t.shifts {
-                1 => "un serviciu".to_string(),
-                n if n % 100 >= 20 => format!("{n} de servicii"),
-                n => format!("{n} servicii"),
-            };
-            let rez = match t.reserve {
-                1 => "o rezervă".to_string(),
-                n if n % 100 >= 20 => format!("{n} de rezerve"),
-                n => format!("{n} rezerve"),
-            };
-            let co = match t.leave {
-                1 => "o zi de concediu".to_string(),
-                n if n % 100 >= 20 => format!("{n} de zile de concediu"),
-                n => format!("{n} zile de concediu"),
-            };
-            format!("{ture} · {rez} · {ot} suplimentare · {co}")
-        }
-        Lang::En => {
-            let s = |n: u32, one: &str, many: &str| if n == 1 { format!("1 {one}") } else { format!("{n} {many}") };
-            format!("{} · {} · {ot} overtime · {}", s(t.shifts, "duty", "duties"), s(t.reserve, "standby", "standbys"), s(t.leave, "day of leave", "days of leave"))
-        }
-    }
+    trf(lang, "monitorizare-rezumat-serviciu", &[("ture", t.shifts.into()), ("rezerve", t.reserve.into()), ("ore", ot.into()), ("concediu", t.leave.into())])
 }
 
 impl Page {
     /// Stânga: filele și, după fila aleasă, activitățile, somnul sau luna de serviciu.
     pub fn fill_tracking(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking, title: &str, tab: Tab) {
         let lang = app.lang;
-        self.header(tr(lang, "Monitorizare", "Tracking"), title);
+        self.header(tr(lang, "cautare-tracking"), title);
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
@@ -176,10 +150,10 @@ impl Page {
         }
         for it in items {
             let (head, note) = match it {
-                WorkOnDay::Day(Shift::Service, n) => (format!("▸ {} · 24 h", tr(lang, "Serviciu", "Duty")), n),
-                WorkOnDay::Day(Shift::Reserve, n) => (format!("▸ {}", tr(lang, "Rezervă", "Standby")), n),
-                WorkOnDay::Day(Shift::Leave, n) => (format!("▸ {}", tr(lang, "Concediu", "Leave")), n),
-                WorkOnDay::Overtime(span, n) => (format!("▸ {} {}", tr(lang, "Ore suplimentare", "Overtime"), span.text()), n),
+                WorkOnDay::Day(Shift::Service, n) => (format!("▸ {} · 24 h", tr(lang, "monitorizare-duty")), n),
+                WorkOnDay::Day(Shift::Reserve, n) => (format!("▸ {}", tr(lang, "monitorizare-standby")), n),
+                WorkOnDay::Day(Shift::Leave, n) => (format!("▸ {}", tr(lang, "monitorizare-leave")), n),
+                WorkOnDay::Overtime(span, n) => (format!("▸ {} {}", tr(lang, "monitorizare-overtime"), span.text()), n),
             };
             b.append(&gtk::Label::builder().label(head).xalign(0.0).wrap(true).css_classes(["tema-titlu"]).build());
             if !note.is_empty() {
@@ -188,7 +162,7 @@ impl Page {
                 b.append(&l);
             }
         }
-        b.set_tooltip_text(Some(tr(lang, "Clic: deschide Monitorizare → Serviciu", "Click: open Tracking → Work")));
+        b.set_tooltip_text(Some(tr(lang, "monitorizare-click-open-tracking-work")));
         b.set_cursor_from_name(Some("pointer"));
         let click = gtk::GestureClick::builder().button(1).build();
         let weak = Rc::downgrade(app);
@@ -211,16 +185,16 @@ impl Page {
         let lang = app.lang;
         self.list.append(
             &gtk::Label::builder()
-                .label(tr(lang, "Câte ore ai dormit: scrie 7:30, 7,5 sau 45m, apoi Enter.", "How long you slept: type 7:30, 7.5 or 45m, then Enter."))
+                .label(tr(lang, "monitorizare-how-long-you-slept-type"))
                 .wrap(true)
                 .xalign(0.0)
                 .css_classes(["indiciu"])
                 .build(),
         );
         let grid = gtk::Grid::builder().row_spacing(3).column_spacing(10).css_classes(["grila-somn"]).build();
-        grid.attach(&gtk::Label::builder().label(tr(lang, "Noaptea", "Night")).css_classes(["activitate-nume"]).build(), 1, 0, 1, 1);
-        grid.attach(&gtk::Label::builder().label(tr(lang, "Ziua", "Day")).css_classes(["activitate-nume"]).build(), 2, 0, 1, 1);
-        grid.attach(&gtk::Label::builder().label(tr(lang, "Total", "Total")).css_classes(["activitate-nume"]).build(), 3, 0, 1, 1);
+        grid.attach(&gtk::Label::builder().label(tr(lang, "monitorizare-night")).css_classes(["activitate-nume"]).build(), 1, 0, 1, 1);
+        grid.attach(&gtk::Label::builder().label(tr(lang, "monitorizare-day")).css_classes(["activitate-nume"]).build(), 2, 0, 1, 1);
+        grid.attach(&gtk::Label::builder().label(tr(lang, "monitorizare-total")).css_classes(["activitate-nume"]).build(), 3, 0, 1, 1);
         let today = app.today.get();
         let focus = app.tracking_focus.get();
         let focus_day = app.sleep_focus_day.replace(false);
@@ -299,15 +273,15 @@ impl Page {
     /// Dreapta, la Somn: graficul lunii (noaptea și ziua, una peste alta) și mediile.
     pub fn fill_sleep_chart(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
         let lang = app.lang;
-        self.header(tr(lang, "Graficul lunii", "The month in a chart"), tr(lang, "Somn", "Sleep"));
+        self.header(tr(lang, "monitorizare-the-month-in-a-chart"), tr(lang, "activitati-sleep"));
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
         if t.sleep.is_empty() {
             self.list.append(&crate::gol::invite(
                 crate::gol::Art::Moon,
-                tr(lang, "Somn ușor!", "Sleep well!"),
-                tr(lang, "Notează câte ore ai dormit, iar graficul apare aici.", "Enter the hours you slept and the chart appears here."),
+                tr(lang, "monitorizare-sleep-well"),
+                tr(lang, "monitorizare-enter-the-hours-you-slept"),
             ));
             return;
         }
@@ -320,7 +294,7 @@ impl Page {
 
         let leg = gtk::Box::new(gtk::Orientation::Horizontal, 14);
         leg.add_css_class("legenda");
-        for (class, text) in [("noaptea", tr(lang, "Noaptea", "Night")), ("ziua", tr(lang, "Ziua", "Day"))] {
+        for (class, text) in [("noaptea", tr(lang, "monitorizare-night")), ("ziua", tr(lang, "monitorizare-day"))] {
             let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             b.append(&gtk::Box::builder().css_classes(["patrat", class]).valign(gtk::Align::Center).build());
             b.append(&gtk::Label::new(Some(text)));
@@ -332,12 +306,12 @@ impl Page {
         let nights = t.sleep.values().filter(|s| s.night.is_some()).count();
         let (night_sum, day_sum) = t.sleep_total();
         let rows = [
-            (tr(lang, "Total ore dormite", "Total hours slept"), hours_text(night_sum + day_sum)),
-            (tr(lang, "Noaptea, în total", "Total at night"), hours_text(night_sum)),
-            (tr(lang, "Ziua, în total", "Total during the day"), hours_text(day_sum)),
-            (tr(lang, "Noaptea, în medie", "Average at night"), night.map(hours_text).unwrap_or_else(|| "-".into())),
-            (tr(lang, "Ziua, în medie", "Average during the day"), day.map(hours_text).unwrap_or_else(|| "-".into())),
-            (tr(lang, "Nopți notate", "Nights entered"), nights.to_string()),
+            (tr(lang, "monitorizare-total-hours-slept"), hours_text(night_sum + day_sum)),
+            (tr(lang, "monitorizare-total-at-night"), hours_text(night_sum)),
+            (tr(lang, "monitorizare-total-during-the-day"), hours_text(day_sum)),
+            (tr(lang, "monitorizare-average-at-night"), night.map(hours_text).unwrap_or_else(|| "-".into())),
+            (tr(lang, "monitorizare-average-during-the-day"), day.map(hours_text).unwrap_or_else(|| "-".into())),
+            (tr(lang, "monitorizare-nights-entered"), nights.to_string()),
         ];
         for (name, value) in rows {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -353,10 +327,7 @@ impl Page {
     fn work_calendar(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
         let lang = app.lang;
         let grid = gtk::Grid::builder().column_homogeneous(true).row_spacing(6).column_spacing(6).css_classes(["luna-serviciu"]).build();
-        let names: [&str; 7] = match lang {
-            Lang::Ro => ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"],
-            Lang::En => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-        };
+        let names = crate::day_names(lang, "zile-trei-litere");
         for (i, n) in names.iter().enumerate() {
             grid.attach(&gtk::Label::builder().label(*n).css_classes(["zi-sapt"]).build(), i as i32, 0, 1, 1);
         }
@@ -380,11 +351,7 @@ impl Page {
         self.list.append(&grid);
         self.list.append(
             &gtk::Label::builder()
-                .label(tr(
-                    lang,
-                    "Clic pe o zi: Serviciu, Rezervă, Concediu sau Liber, o notă și orele suplimentare. Cu tastatura, pe ziua aleasă: S, R, C, O, Delete.",
-                    "Click a day: Duty, Standby, Leave or Free, a note and overtime. With the keyboard, on the chosen day: D, S, L, O, Delete.",
-                ))
+                .label(tr(lang, "monitorizare-click-a-day-duty-standby"))
                 .wrap(true)
                 .xalign(0.0)
                 .css_classes(["indiciu"])
@@ -395,17 +362,17 @@ impl Page {
     /// Dreapta, la Serviciu: totalurile lunii și legenda.
     pub fn fill_work_totals(&self, app: &Rc<App>, t: &Tracking) {
         let lang = app.lang;
-        self.header(tr(lang, "Totalurile lunii", "Month totals"), tr(lang, "Serviciu", "Work"));
+        self.header(tr(lang, "monitorizare-month-totals"), tr(lang, "activitati-work"));
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
         let tot = t.totals();
         let rows = [
-            (tr(lang, "Zile de serviciu", "Duty days"), tot.shifts.to_string(), format!("{} h", tot.shifts * Shift::HOURS)),
-            (tr(lang, "Zile de rezervă", "Standby days"), tot.reserve.to_string(), String::new()),
-            (tr(lang, "Ore suplimentare", "Overtime"), hours_text(tot.overtime), String::new()),
-            (tr(lang, "Zile de concediu", "Leave days"), tot.leave.to_string(), String::new()),
-            (tr(lang, "Total ore lucrate", "Total hours worked"), hours_text(tot.worked()), String::new()),
+            (tr(lang, "monitorizare-duty-days"), tot.shifts.to_string(), format!("{} h", tot.shifts * Shift::HOURS)),
+            (tr(lang, "monitorizare-standby-days"), tot.reserve.to_string(), String::new()),
+            (tr(lang, "monitorizare-overtime"), hours_text(tot.overtime), String::new()),
+            (tr(lang, "monitorizare-leave-days"), tot.leave.to_string(), String::new()),
+            (tr(lang, "monitorizare-total-hours-worked"), hours_text(tot.worked()), String::new()),
         ];
         for (name, value, extra) in rows {
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -420,10 +387,10 @@ impl Page {
         // Legenda, câte două pe rând, ca să nu lățească pagina.
         let leg = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(2).min_children_per_line(1).column_spacing(14).row_spacing(4).css_classes(["legenda"]).build();
         for (class, text) in [
-            ("tura", tr(lang, "Serv. = serviciu, 24 h", "Duty, 24 h")),
-            ("rezerva", tr(lang, "Rez. = rezervă", "Standby")),
-            ("concediu", tr(lang, "CO = concediu", "Leave")),
-            ("extra", tr(lang, "Ore suplimentare", "Overtime")),
+            ("tura", tr(lang, "monitorizare-duty-24-h")),
+            ("rezerva", tr(lang, "monitorizare-standby-2")),
+            ("concediu", tr(lang, "monitorizare-leave-2")),
+            ("extra", tr(lang, "monitorizare-overtime")),
         ] {
             let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             b.append(&gtk::Box::builder().css_classes(["patrat", class]).valign(gtk::Align::Center).build());
@@ -434,7 +401,7 @@ impl Page {
         // Notele lunii, pe zile, ca să se citească ușor.
         let notes = t.work_notes_list();
         if !notes.is_empty() {
-            self.list.append(&gtk::Label::builder().label(tr(lang, "Notele lunii", "This month's notes")).xalign(0.0).css_classes(["index-sectiune", "note-luna-titlu"]).build());
+            self.list.append(&gtk::Label::builder().label(tr(lang, "monitorizare-this-months-notes")).xalign(0.0).css_classes(["index-sectiune", "note-luna-titlu"]).build());
             for (d, it) in notes {
                 let (what, note) = work_label(lang, &it);
                 let row = gtk::Box::new(gtk::Orientation::Vertical, 1);
@@ -450,10 +417,10 @@ impl Page {
 /// („Serviciu · 24 h”, nota) pentru o intrare de serviciu.
 fn work_label(lang: Lang, it: &WorkOnDay) -> (String, String) {
     match it {
-        WorkOnDay::Day(Shift::Service, n) => (format!("{} · 24 h", tr(lang, "Serviciu", "Duty")), n.clone()),
-        WorkOnDay::Day(Shift::Reserve, n) => (tr(lang, "Rezervă", "Standby").to_string(), n.clone()),
-        WorkOnDay::Day(Shift::Leave, n) => (tr(lang, "Concediu", "Leave").to_string(), n.clone()),
-        WorkOnDay::Overtime(span, n) => (format!("{} {}", tr(lang, "Ore suplimentare", "Overtime"), span.text()), n.clone()),
+        WorkOnDay::Day(Shift::Service, n) => (format!("{} · 24 h", tr(lang, "monitorizare-duty")), n.clone()),
+        WorkOnDay::Day(Shift::Reserve, n) => (tr(lang, "monitorizare-standby").to_string(), n.clone()),
+        WorkOnDay::Day(Shift::Leave, n) => (tr(lang, "monitorizare-leave").to_string(), n.clone()),
+        WorkOnDay::Overtime(span, n) => (format!("{} {}", tr(lang, "monitorizare-overtime"), span.text()), n.clone()),
     }
 }
 
@@ -529,15 +496,15 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
     let tag = gtk::Label::builder().css_classes(["eticheta-zi"]).build();
     match kind {
         Some(Shift::Service) => {
-            tag.set_label(tr(lang, "Serv.", "Duty"));
+            tag.set_label(tr(lang, "monitorizare-duty-2"));
             b.add_css_class("tura");
         }
         Some(Shift::Reserve) => {
-            tag.set_label(tr(lang, "Rez.", "Stby"));
+            tag.set_label(tr(lang, "monitorizare-stby"));
             b.add_css_class("rezerva");
         }
         Some(Shift::Leave) => {
-            tag.set_label(tr(lang, "CO", "Leave"));
+            tag.set_label(tr(lang, "monitorizare-leave-3"));
             b.add_css_class("concediu");
         }
         None => {
@@ -560,7 +527,7 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
         tip.push_str(&format!("\n{note}"));
     }
     for o in ot {
-        tip.push_str(&format!("\n{} {}", tr(lang, "Ore suplimentare:", "Overtime:"), o.span.text()));
+        tip.push_str(&format!("\n{} {}", tr(lang, "monitorizare-overtime-2"), o.span.text()));
         if !o.note.is_empty() {
             tip.push_str(&format!(" ({})", o.note));
         }
@@ -585,15 +552,16 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
             }
         }
     };
-    for (k, ro, en, key) in [
-        (Some(Shift::Service), "Serviciu", "Duty", if lang == Lang::En { "D" } else { "S" }),
-        (Some(Shift::Reserve), "Rezervă", "Standby", if lang == Lang::En { "S" } else { "R" }),
-        (Some(Shift::Leave), "Concediu", "Leave", if lang == Lang::En { "L" } else { "C" }),
-        (None, "Liber", "Free", "Del"),
+    // Literele sunt tastele din `monitorizare` (după limbă), nu texte de tradus.
+    for (k, id, key) in [
+        (Some(Shift::Service), "monitorizare-duty", if lang == Lang::En { "D" } else { "S" }),
+        (Some(Shift::Reserve), "monitorizare-standby", if lang == Lang::En { "S" } else { "R" }),
+        (Some(Shift::Leave), "monitorizare-leave", if lang == Lang::En { "L" } else { "C" }),
+        (None, "monitorizare-liber", "Del"),
     ] {
         let item = gtk::Button::builder().css_classes(["flat"]).build();
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 18);
-        row.append(&gtk::Label::builder().label(tr(lang, ro, en)).xalign(0.0).hexpand(true).build());
+        row.append(&gtk::Label::builder().label(tr(lang, id)).xalign(0.0).hexpand(true).build());
         row.append(&gtk::Label::builder().label(key).css_classes(["dim-label", "monospace"]).build());
         item.set_child(Some(&row));
         let (p, set) = (pop.clone(), set.clone());
@@ -605,10 +573,10 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
     }
     // Nota zilei (la serviciu, rezervă sau concediu).
     menu.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-    menu.append(&gtk::Label::builder().label(tr(lang, "Notă", "Note")).xalign(0.0).css_classes(["heading", "titlu-meniu"]).build());
+    menu.append(&gtk::Label::builder().label(tr(lang, "monitorizare-note")).xalign(0.0).css_classes(["heading", "titlu-meniu"]).build());
     let note_entry = gtk::Entry::builder()
         .text(note)
-        .placeholder_text(if kind.is_some() { tr(lang, "o notă pentru ziua aceasta, apoi Enter", "a note for this day, then Enter") } else { tr(lang, "alege întâi Serviciu, Rezervă sau Concediu", "choose Duty, Standby or Leave first") })
+        .placeholder_text(if kind.is_some() { tr(lang, "monitorizare-a-note-for-this-day") } else { tr(lang, "monitorizare-choose-duty-standby-or-leave") })
         .sensitive(kind.is_some())
         .build();
     let (weak, p) = (Rc::downgrade(app), pop.clone());
@@ -623,12 +591,12 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
     });
     menu.append(&note_entry);
     menu.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-    menu.append(&gtk::Label::builder().label(tr(lang, "Ore suplimentare", "Overtime")).xalign(0.0).css_classes(["heading", "titlu-meniu"]).build());
+    menu.append(&gtk::Label::builder().label(tr(lang, "monitorizare-overtime")).xalign(0.0).css_classes(["heading", "titlu-meniu"]).build());
     for (i, o) in ot.iter().enumerate() {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let text = if o.note.is_empty() { o.span.text() } else { format!("{} · {}", o.span.text(), o.note) };
         row.append(&gtk::Label::builder().label(text).xalign(0.0).hexpand(true).wrap(true).max_width_chars(28).build());
-        let del = gtk::Button::builder().icon_name("edit-delete-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "Șterge", "Delete")).build();
+        let del = gtk::Button::builder().icon_name("edit-delete-symbolic").css_classes(["flat", "circular"]).tooltip_text(tr(lang, "bilete-delete")).build();
         let (weak, p) = (Rc::downgrade(app), pop.clone());
         del.connect_clicked(move |_| {
             p.popdown();
@@ -654,10 +622,10 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
     form.append(&from);
     form.append(&gtk::Label::new(Some("-")));
     form.append(&to);
-    let add = gtk::Button::builder().label(tr(lang, "Adaugă", "Add")).css_classes(["suggested-action"]).build();
+    let add = gtk::Button::builder().label(tr(lang, "activitati-add")).css_classes(["suggested-action"]).build();
     form.append(&add);
     menu.append(&form);
-    let ot_note = gtk::Entry::builder().placeholder_text(tr(lang, "notă (opțional)", "note (optional)")).build();
+    let ot_note = gtk::Entry::builder().placeholder_text(tr(lang, "monitorizare-note-optional")).build();
     menu.append(&ot_note);
     let submit = {
         let (weak, p, from, to, on) = (Rc::downgrade(app), pop.clone(), from.clone(), to.clone(), ot_note.clone());
@@ -724,9 +692,9 @@ pub fn work_short(lang: Lang, items: &[WorkOnDay]) -> Vec<String> {
         .iter()
         .map(|it| {
             let (head, note) = match it {
-                WorkOnDay::Day(Shift::Service, n) => (format!("▸ {}", tr(lang, "Serviciu", "Duty")), n),
-                WorkOnDay::Day(Shift::Reserve, n) => (format!("▸ {}", tr(lang, "Rezervă", "Standby")), n),
-                WorkOnDay::Day(Shift::Leave, n) => (format!("▸ {}", tr(lang, "Concediu", "Leave")), n),
+                WorkOnDay::Day(Shift::Service, n) => (format!("▸ {}", tr(lang, "monitorizare-duty")), n),
+                WorkOnDay::Day(Shift::Reserve, n) => (format!("▸ {}", tr(lang, "monitorizare-standby")), n),
+                WorkOnDay::Day(Shift::Leave, n) => (format!("▸ {}", tr(lang, "monitorizare-leave")), n),
                 WorkOnDay::Overtime(span, n) => (format!("▸ +{} ({})", hours_text(span.minutes()), span.text()), n),
             };
             // Nota, direct în calendar, ca să se citească fără alt clic.

@@ -2,7 +2,7 @@
 //! Criptarea, partea care se vede: fereastra cu parola la pornire (și „Am uitat parola”),
 //! pornirea criptării (cu cheia de recuperare), schimbarea parolei și oprirea ei.
 
-use crate::{App, tr};
+use crate::{App, tr, trf};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use lanruj_core::crypt::{self, Key, Unlock};
@@ -49,12 +49,9 @@ fn show_error(l: &gtk::Label, msg: &str) {
 /// Verifică parola nouă (și repetarea ei); `Some(mesaj)` = nu e bună.
 fn check_new(lang: Lang, a: &str, b: &str) -> Option<String> {
     if a.chars().count() < MIN_LEN {
-        return Some(match lang {
-            Lang::Ro => format!("Parola trebuie să aibă cel puțin {MIN_LEN} caractere."),
-            Lang::En => format!("The password needs at least {MIN_LEN} characters."),
-        });
+        return Some(trf(lang, "cheie-parola-prea-scurta", &[("n", MIN_LEN.into())]));
     }
-    (a != b).then(|| tr(lang, "Cele două parole nu sunt la fel.", "The two passwords don't match.").to_string())
+    (a != b).then(|| tr(lang, "cheie-the-two-passwords-dont-match").to_string())
 }
 
 /// Fereastra de la pornire, când jurnalul e criptat: parola sau cheia de recuperare.
@@ -68,48 +65,44 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
     let icon = gtk::Image::from_icon_name(crate::APP_ID);
     icon.set_pixel_size(72);
     b.append(&icon);
-    let title = text(tr(lang, "Jurnalul e blocat", "The journal is locked"), &["title-2"]);
+    let title = text(tr(lang, "cheie-the-journal-is-locked"), &["title-2"]);
     title.set_xalign(0.5);
     b.append(&title);
-    let hint = text(tr(lang, "Scrie parola ca să-l deschizi.", "Type the password to open it."), &["dim-label"]);
+    let hint = text(tr(lang, "cheie-type-the-password-to-open"), &["dim-label"]);
     hint.set_xalign(0.5);
     b.append(&hint);
-    let pass = password(tr(lang, "Parola", "Password"));
+    let pass = password(tr(lang, "cheie-password"));
     b.append(&pass);
     let err = error_label();
     b.append(&err);
-    let open = gtk::Button::builder().label(tr(lang, "Deschide", "Open")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
+    let open = gtk::Button::builder().label(tr(lang, "cheie-open")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
     b.append(&open);
-    let forgot = gtk::Button::builder().label(tr(lang, "Am uitat parola", "I forgot the password")).css_classes(["flat"]).halign(gtk::Align::Center).build();
+    let forgot = gtk::Button::builder().label(tr(lang, "cheie-i-forgot-the-password")).css_classes(["flat"]).halign(gtk::Align::Center).build();
     b.append(&forgot);
     stack.add_named(&b, Some("parola"));
 
     // Cheia de recuperare și o parolă nouă.
     let r = page_box();
-    r.append(&text(tr(lang, "Cu cheia de recuperare", "With the recovery key"), &["title-3"]));
+    r.append(&text(tr(lang, "cheie-with-the-recovery-key"), &["title-3"]));
     r.append(&text(
-        tr(
-            lang,
-            "Scrie cheia de recuperare (6 grupuri de câte 5 caractere; nu contează dacă literele sunt mari sau mici și nici liniuțele) și alege o parolă nouă.",
-            "Type the recovery key (6 groups of 5 characters; capitals and dashes don't matter) and choose a new password.",
-        ),
+        tr(lang, "cheie-type-the-recovery-key-6"),
         &["dim-label"],
     ));
     let code = gtk::Entry::builder().placeholder_text("ABCDE-FGHJK-…").css_classes(["monospace"]).build();
     r.append(&code);
-    let new1 = password(tr(lang, "Parola nouă", "New password"));
-    let new2 = password(tr(lang, "Încă o dată parola nouă", "The new password again"));
+    let new1 = password(tr(lang, "cheie-new-password"));
+    let new2 = password(tr(lang, "cheie-the-new-password-again"));
     r.append(&new1);
     r.append(&new2);
     let err2 = error_label();
     r.append(&err2);
     let rec = gtk::Button::builder()
-        .label(tr(lang, "Deschide și pune parola nouă", "Open and set the new password"))
+        .label(tr(lang, "cheie-open-and-set-the-new"))
         .css_classes(["suggested-action", "pill"])
         .halign(gtk::Align::Center)
         .build();
     r.append(&rec);
-    let back = gtk::Button::builder().label(tr(lang, "Înapoi la parolă", "Back to the password")).css_classes(["flat"]).halign(gtk::Align::Center).build();
+    let back = gtk::Button::builder().label(tr(lang, "cheie-back-to-the-password")).css_classes(["flat"]).halign(gtk::Align::Center).build();
     r.append(&back);
     stack.add_named(&r, Some("recuperare"));
 
@@ -140,13 +133,13 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
                 return;
             }
             open.set_sensitive(false);
-            open.set_label(tr(lang, "Se deschide…", "Opening…"));
+            open.set_label(tr(lang, "cheie-opening"));
             let (window, pass, err, open, root, then) = (window.clone(), pass.clone(), err.clone(), open.clone(), root.clone(), then.clone());
             glib::spawn_future_local(async move {
                 let r0 = root.clone();
                 let res = gio::spawn_blocking(move || crypt::unlock(&r0, &secret)).await;
                 open.set_sensitive(true);
-                open.set_label(tr(lang, "Deschide", "Open"));
+                open.set_label(tr(lang, "cheie-open"));
                 match res {
                     Ok(Ok(key)) => {
                         // Ținută minte: parola (poate schimbată în altă parte) intră din nou în portofel.
@@ -162,7 +155,7 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
                         window.destroy();
                     }
                     Ok(Err(Unlock::Wrong)) => {
-                        show_error(&err, tr(lang, "Parola nu e corectă.", "Wrong password."));
+                        show_error(&err, tr(lang, "cheie-wrong-password"));
                         pass.select_region(0, -1);
                         pass.grab_focus();
                     }
@@ -203,7 +196,7 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
                         }
                         window.destroy();
                     }
-                    Ok(Err(Unlock::Wrong)) => show_error(&err2, tr(lang, "Cheia de recuperare nu e corectă.", "Wrong recovery key.")),
+                    Ok(Err(Unlock::Wrong)) => show_error(&err2, tr(lang, "cheie-wrong-recovery-key")),
                     Ok(Err(Unlock::Io(e))) => show_error(&err2, &e.to_string()),
                     Err(_) => show_error(&err2, "?"),
                 }
@@ -286,26 +279,18 @@ impl App {
         let lang = self.lang;
         let b = page_box();
         b.append(&text(
-            tr(
-                lang,
-                "Cu criptarea pornită, fișierele jurnalului (paginile și pozele) se pot citi <b>doar cu Lanruj și cu parola</b>: \
-                 nu și cu Obsidian, Markor sau alt editor. Căutarea poate fi puțin mai lentă. \
-                 Fără parolă și fără cheia de recuperare, jurnalul nu mai poate fi citit de nimeni, nici de tine.",
-                "With encryption on, the journal files (pages and pictures) can be read <b>only with Lanruj and the password</b>: \
-                 not with Obsidian, Markor or another editor. Search may be a bit slower. \
-                 Without the password and the recovery key, nobody can read the journal again, not even you.",
-            ),
+            tr(lang, "cheie-with-encryption-on-the-journal"),
             &[],
         ));
-        let p1 = password(tr(lang, "Parola", "Password"));
-        let p2 = password(tr(lang, "Încă o dată parola", "The password again"));
+        let p1 = password(tr(lang, "cheie-password"));
+        let p2 = password(tr(lang, "cheie-the-password-again"));
         b.append(&p1);
         b.append(&p2);
         let err = error_label();
         b.append(&err);
-        let next = gtk::Button::builder().label(tr(lang, "Continuă", "Continue")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
+        let next = gtk::Button::builder().label(tr(lang, "cheie-continue")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
         b.append(&next);
-        let d = dialog(tr(lang, "Criptează jurnalul", "Encrypt the journal"), &b);
+        let d = dialog(tr(lang, "cheie-encrypt-the-journal"), &b);
         let after = Rc::new(after);
         let (weak, dl) = (Rc::downgrade(self), d.clone());
         let go = move || {
@@ -331,13 +316,7 @@ impl App {
         let (key, code) = crypt::generate();
         let b = page_box();
         b.append(&text(
-            tr(
-                lang,
-                "Aceasta e <b>cheia de recuperare</b>. Cu ea deschizi jurnalul dacă uiți parola. \
-                 Se arată <b>o singură dată</b>: tipărește-o sau scrie-o pe hârtie și păstreaz-o în alt loc decât calculatorul.",
-                "This is the <b>recovery key</b>. It opens the journal if you forget the password. \
-                 It is shown <b>only once</b>: print it or write it on paper and keep it somewhere other than the computer.",
-            ),
+            tr(lang, "cheie-this-is-the-b-recovery"),
             &[],
         ));
         let shown = gtk::Label::builder().label(&code).selectable(true).wrap(true).css_classes(["title-3", "monospace"]).build();
@@ -346,31 +325,24 @@ impl App {
         b.append(&shown);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_halign(gtk::Align::Center);
-        let copy = gtk::Button::with_label(tr(lang, "Copiază", "Copy"));
-        let print = gtk::Button::with_label(tr(lang, "Tipărește", "Print"));
+        let copy = gtk::Button::with_label(tr(lang, "cheie-copy"));
+        let print = gtk::Button::with_label(tr(lang, "cheie-print"));
         row.append(&copy);
         row.append(&print);
         b.append(&row);
-        b.append(&text(tr(lang, "Ca să știm că ai păstrat-o, scrie <b>ultimele 4 caractere</b> ale cheii:", "To be sure you kept it, type the <b>last 4 characters</b> of the key:"), &[]));
+        b.append(&text(tr(lang, "cheie-to-be-sure-you-kept"), &[]));
         let last = gtk::Entry::builder().max_length(4).width_chars(6).halign(gtk::Align::Start).css_classes(["monospace"]).build();
         b.append(&last);
-        let go = gtk::Button::builder().label(tr(lang, "Criptează jurnalul", "Encrypt the journal")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).sensitive(false).build();
+        let go = gtk::Button::builder().label(tr(lang, "cheie-encrypt-the-journal")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).sensitive(false).build();
         b.append(&go);
-        let d = dialog(tr(lang, "Cheia de recuperare", "Recovery key"), &b);
+        let d = dialog(tr(lang, "cheie-recovery-key"), &b);
         d.set_can_close(true);
 
         let (c, w) = (code.clone(), self.window.clone());
         copy.connect_clicked(move |_| w.clipboard().set_text(&c));
         let (c, w) = (code.clone(), self.window.clone());
         print.connect_clicked(move |_| {
-            let body = match lang {
-                Lang::Ro => format!(
-                    "<span font_family=\"monospace\" size=\"xx-large\">{c}</span>\n\nCheia de recuperare a jurnalului Lanruj. Cu ea deschizi jurnalul dacă uiți parola: la pornire, „Am uitat parola”. Păstreaz-o într-un loc sigur."
-                ),
-                Lang::En => format!(
-                    "<span font_family=\"monospace\" size=\"xx-large\">{c}</span>\n\nThe recovery key of the Lanruj journal. It opens the journal if you forget the password: at startup, \"I forgot the password\". Keep it somewhere safe."
-                ),
-            };
+            let body = format!("<span font_family=\"monospace\" size=\"xx-large\">{c}</span>\n\n{}", tr(lang, "cheie-foaia-cheii"));
             print_text(&w, "Lanruj", &body);
         });
         let tail: String = crypt::clean_code(&code).chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
@@ -383,7 +355,7 @@ impl App {
             let (Some(app), Some(key)) = (weak.upgrade(), key.borrow_mut().take()) else { return };
             btn.set_sensitive(false);
             dl.set_can_close(false);
-            btn.set_label(tr(lang, "Se criptează… Nu închide aplicația.", "Encrypting… Don't close the app."));
+            btn.set_label(tr(lang, "cheie-encrypting-dont-close-the-app"));
             let (pass, code) = (pass.clone(), code.clone());
             let key = Arc::new(key);
             let root = app.journal.root().to_path_buf();
@@ -405,14 +377,11 @@ impl App {
                 match res {
                     Ok(Ok(n)) => {
                         app.journal.set_key(Some(key.clone()));
-                        let msg = match app.lang {
-                            Lang::Ro => format!("Jurnalul e criptat ({n} fișiere). Copiile vechi, necriptate, au rămas în dosarul copiilor."),
-                            Lang::En => format!("The journal is encrypted ({n} files). Older unencrypted backups stay in the backup folder."),
-                        };
+                        let msg = trf(app.lang, "cheie-jurnal-criptat", &[("n", n.into())]);
                         app.toast(&msg);
                     }
                     Ok(Err(e)) => app.error(&e),
-                    Err(_) => app.error(&std::io::Error::other("criptarea s-a oprit")),
+                    Err(_) => app.error(&std::io::Error::other(tr(app.lang, "cheie-criptarea-s-a-oprit"))),
                 }
                 // Ce s-a apucat de criptat se citește oricum (cu cheia de acum).
                 if app.journal.key().is_none() && crypt::enabled(app.journal.root()) {
@@ -445,7 +414,7 @@ impl App {
         let lang = self.lang;
         let b = page_box();
         b.append(&text(intro, &[]));
-        let cur = password(tr(lang, "Parola de acum", "Current password"));
+        let cur = password(tr(lang, "cheie-current-password"));
         b.append(&cur);
         if let Some((a, c)) = &extra {
             b.append(a);
@@ -479,7 +448,7 @@ impl App {
                 let ok = gio::spawn_blocking(move || crypt::unlock(&root, &s2).is_ok()).await.unwrap_or(false);
                 btn.set_sensitive(true);
                 if !ok {
-                    show_error(&err, tr(lang, "Parola nu e corectă.", "Wrong password."));
+                    show_error(&err, tr(lang, "cheie-wrong-password"));
                     return;
                 }
                 then(&app, secret, newp);
@@ -493,12 +462,12 @@ impl App {
     /// Setări → Criptarea → Schimbă parola.
     pub fn change_password_dialog(self: &Rc<Self>) {
         let lang = self.lang;
-        let extra = (password(tr(lang, "Parola nouă", "New password")), password(tr(lang, "Încă o dată parola nouă", "The new password again")));
+        let extra = (password(tr(lang, "cheie-new-password")), password(tr(lang, "cheie-the-new-password-again")));
         self.ask_password(
-            tr(lang, "Schimbă parola", "Change the password"),
-            tr(lang, "Cheia de recuperare rămâne aceeași; fișierele nu se schimbă.", "The recovery key stays the same; the files don't change."),
+            tr(lang, "cheie-change-the-password"),
+            tr(lang, "cheie-the-recovery-key-stays-the"),
             Some(extra),
-            tr(lang, "Schimbă parola", "Change the password"),
+            tr(lang, "cheie-change-the-password"),
             |app, _, newp| {
                 let (Some(key), Some(newp)) = (app.journal.key(), newp) else { return };
                 let root = app.journal.root().to_path_buf();
@@ -510,7 +479,7 @@ impl App {
                     match res {
                         Ok(Ok(())) => {
                             app.remember_password(newp2);
-                            app.toast(tr(app.lang, "Parola e schimbată.", "The password is changed."));
+                            app.toast(tr(app.lang, "cheie-the-password-is-changed"));
                         }
                         Ok(Err(e)) => app.error(&e),
                         Err(_) => {}
@@ -525,21 +494,17 @@ impl App {
         let lang = self.lang;
         let after = Rc::new(after);
         self.ask_password(
-            tr(lang, "Oprește criptarea", "Turn off encryption"),
-            tr(
-                lang,
-                "Fișierele jurnalului vor fi din nou text obișnuit, pe care îl poate citi oricine are acces la calculator. Întâi se face o copie (criptată) a jurnalului.",
-                "The journal files will be plain text again, readable by anyone with access to the computer. An encrypted backup is made first.",
-            ),
+            tr(lang, "cheie-turn-off-encryption"),
+            tr(lang, "cheie-the-journal-files-will-be"),
             None,
-            tr(lang, "Oprește criptarea", "Turn off encryption"),
+            tr(lang, "cheie-turn-off-encryption"),
             move |app, _, _| {
                 let Some(key) = app.journal.key() else { return };
                 let root = app.journal.root().to_path_buf();
                 let backup = app.settings.borrow().backup_folder();
                 let today = app.today.get();
                 let (weak, after) = (Rc::downgrade(app), after.clone());
-                app.toast(tr(lang, "Se decriptează jurnalul…", "Decrypting the journal…"));
+                app.toast(tr(lang, "cheie-decrypting-the-journal"));
                 glib::spawn_future_local(async move {
                     let res = gio::spawn_blocking(move || {
                         crate::copii::make(&root, &backup, today, 1000)?;
@@ -557,10 +522,7 @@ impl App {
                             app.settings.borrow_mut().remember = false;
                             app.apply_settings();
                             glib::spawn_future_local(crate::incuiere::keyring_clear(app.journal.root().to_path_buf()));
-                            let msg = match app.lang {
-                                Lang::Ro => format!("Criptarea e oprită ({n} fișiere decriptate)."),
-                                Lang::En => format!("Encryption is off ({n} files decrypted)."),
-                            };
+                            let msg = trf(app.lang, "cheie-criptare-oprita", &[("n", n.into())]);
                             app.toast(&msg);
                         }
                         Ok(Err(e)) => app.error(&e),

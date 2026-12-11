@@ -86,17 +86,16 @@ impl ksni::Tray for LanrujTray {
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::StandardItem;
-        let ro = self.lang == Lang::Ro;
         vec![
             StandardItem {
-                label: if ro { "Deschide Lanruj" } else { "Open Lanruj" }.into(),
+                label: crate::tr(self.lang, "tava-deschide").into(),
                 activate: Box::new(|_| open_window()),
                 ..Default::default()
             }
             .into(),
             ksni::MenuItem::Separator,
             StandardItem {
-                label: if ro { "Ieșire" } else { "Quit" }.into(),
+                label: crate::tr(self.lang, "tava-iesire").into(),
                 icon_name: "application-exit".into(),
                 activate: Box::new(|_| quit()),
                 ..Default::default()

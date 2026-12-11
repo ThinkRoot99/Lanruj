@@ -82,10 +82,10 @@ pub enum Lock {
     Pin,
 }
 
-pub const LOCKS: [(Lock, &str, &str, &str); 3] = [
-    (Lock::None, "nimic", "Nimic", "Nothing"),
-    (Lock::Password, "parola", "O parolă", "A password"),
-    (Lock::Pin, "pin", "Un PIN de 4 cifre", "A 4-digit PIN"),
+pub const LOCKS: [(Lock, &str, &str); 3] = [
+    (Lock::None, "nimic", "setari-locks-nimic"),
+    (Lock::Password, "parola", "setari-locks-parola"),
+    (Lock::Pin, "pin", "setari-locks-pin"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,25 +104,25 @@ pub enum Backup {
     Weekly,
 }
 
-pub const TEXT_SIZES: [(u32, &str, &str, &str); 4] = [
-    (90, "mic", "Mic", "Small"),
-    (100, "normal", "Normal", "Normal"),
-    (115, "mare", "Mare", "Large"),
-    (130, "foarte-mare", "Foarte mare", "Larger"),
+pub const TEXT_SIZES: [(u32, &str, &str); 4] = [
+    (90, "mic", "setari-text-sizes-mic"),
+    (100, "normal", "setari-text-sizes-normal"),
+    (115, "mare", "setari-text-sizes-mare"),
+    (130, "foarte-mare", "setari-text-sizes-foarte-mare"),
 ];
 
-pub const STARTS: [(Start, &str, &str, &str); 5] = [
-    (Start::Day, "zi", "Pagina zilei", "Day page"),
-    (Start::Week, "saptamana", "Pagina săptămânii", "Week page"),
-    (Start::Month, "luna", "Pagina lunii", "Month page"),
-    (Start::Plans, "planuri", "Planuri", "Plans"),
-    (Start::Index, "index", "Index", "Index"),
+pub const STARTS: [(Start, &str, &str); 5] = [
+    (Start::Day, "zi", "setari-starts-zi"),
+    (Start::Week, "saptamana", "setari-starts-saptamana"),
+    (Start::Month, "luna", "setari-starts-luna"),
+    (Start::Plans, "planuri", "setari-starts-planuri"),
+    (Start::Index, "index", "setari-starts-index"),
 ];
 
-pub const BACKUPS: [(Backup, &str, &str, &str); 3] = [
-    (Backup::Off, "nu", "Nu", "Off"),
-    (Backup::Daily, "zilnic", "O dată pe zi", "Once a day"),
-    (Backup::Weekly, "saptamanal", "O dată pe săptămână", "Once a week"),
+pub const BACKUPS: [(Backup, &str, &str); 3] = [
+    (Backup::Off, "nu", "setari-backups-nu"),
+    (Backup::Daily, "zilnic", "setari-backups-zilnic"),
+    (Backup::Weekly, "saptamanal", "setari-backups-saptamanal"),
 ];
 
 impl Default for Settings {
@@ -131,31 +131,31 @@ impl Default for Settings {
     }
 }
 
-pub const PAPERS: [(Paper, &str, &str, &str); 4] = [
-    (Paper::Dots, "puncte", "Puncte", "Dots"),
-    (Paper::Grid, "patratele", "Pătrățele", "Grid"),
-    (Paper::Lines, "dungi", "Linii", "Lines"),
-    (Paper::Plain, "alba", "Fără model", "Plain"),
+pub const PAPERS: [(Paper, &str, &str); 4] = [
+    (Paper::Dots, "puncte", "setari-papers-puncte"),
+    (Paper::Grid, "patratele", "setari-papers-patratele"),
+    (Paper::Lines, "dungi", "setari-papers-dungi"),
+    (Paper::Plain, "alba", "setari-papers-alba"),
 ];
 
-pub const COLORS: [(PaperColor, &str, &str, &str); 5] = [
-    (PaperColor::White, "alb", "Alb", "White"),
-    (PaperColor::Warm, "cald", "Alb cald", "Warm white"),
-    (PaperColor::Yellow, "galbui", "Gălbui", "Pale yellow"),
-    (PaperColor::Blue, "albastru", "Albastru pal", "Pale blue"),
-    (PaperColor::Brown, "maro", "Maro pal", "Pale brown"),
+pub const COLORS: [(PaperColor, &str, &str); 5] = [
+    (PaperColor::White, "alb", "setari-colors-alb"),
+    (PaperColor::Warm, "cald", "setari-colors-cald"),
+    (PaperColor::Yellow, "galbui", "setari-colors-galbui"),
+    (PaperColor::Blue, "albastru", "setari-colors-albastru"),
+    (PaperColor::Brown, "maro", "setari-colors-maro"),
 ];
 
-pub const SCHEMES: [(Scheme, &str, &str, &str); 3] = [
-    (Scheme::System, "sistem", "Ca sistemul", "Follow system"),
-    (Scheme::Light, "zi", "Mereu zi", "Always light"),
-    (Scheme::Dark, "noapte", "Mereu noapte", "Always dark"),
+pub const SCHEMES: [(Scheme, &str, &str); 3] = [
+    (Scheme::System, "sistem", "setari-schemes-sistem"),
+    (Scheme::Light, "zi", "setari-schemes-zi"),
+    (Scheme::Dark, "noapte", "setari-schemes-noapte"),
 ];
 
-pub const LANGS: [(Option<Lang>, &str, &str, &str); 3] = [
-    (None, "auto", "Ca sistemul", "Follow system"),
-    (Some(Lang::Ro), "ro", "Română", "Română"),
-    (Some(Lang::En), "en", "English", "English"),
+pub const LANGS: [(Option<Lang>, &str, &str); 3] = [
+    (None, "auto", "setari-langs-auto"),
+    (Some(Lang::Ro), "ro", "setari-langs-ro"),
+    (Some(Lang::En), "en", "setari-langs-en"),
 ];
 
 /// Există deja setări (deci nu e prima pornire)?
@@ -179,11 +179,11 @@ pub fn lock_file() -> PathBuf {
     glib::user_config_dir().join("lanruj").join("incuietoare.age")
 }
 
-fn find<T: Copy + PartialEq, const N: usize>(table: &[(T, &str, &str, &str); N], key: &str, default: T) -> T {
-    table.iter().find(|(_, k, _, _)| *k == key).map(|(v, ..)| *v).unwrap_or(default)
+fn find<T: Copy + PartialEq, const N: usize>(table: &[(T, &str, &str); N], key: &str, default: T) -> T {
+    table.iter().find(|(_, k, _)| *k == key).map(|(v, ..)| *v).unwrap_or(default)
 }
 
-fn key_of<T: Copy + PartialEq, const N: usize>(table: &[(T, &'static str, &'static str, &'static str); N], v: T) -> &'static str {
+fn key_of<T: Copy + PartialEq, const N: usize>(table: &[(T, &'static str, &'static str); N], v: T) -> &'static str {
     table.iter().find(|(x, ..)| *x == v).map(|(_, k, ..)| *k).unwrap_or("")
 }
 

@@ -9,6 +9,7 @@ pub mod crypt;
 pub mod day;
 pub mod diary;
 pub mod future;
+pub mod i18n;
 pub mod index;
 pub mod journal;
 pub mod lang;

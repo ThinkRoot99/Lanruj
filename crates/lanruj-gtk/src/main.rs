@@ -39,12 +39,23 @@ use std::rc::Rc;
 pub const APP_ID: &str = "io.github.ThinkRoot99.Lanruj";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Un text în limba aleasă.
-pub fn tr(lang: Lang, ro: &'static str, en: &'static str) -> &'static str {
-    match lang {
-        Lang::Ro => ro,
-        Lang::En => en,
+/// Un text al interfeței, în limba aleasă, din `i18n/<limbă>/lanruj.ftl`.
+pub fn tr(lang: Lang, id: &str) -> &'static str {
+    lanruj_core::i18n::t(lang, id)
+}
+
+/// Numele celor 7 zile ale săptămânii (de luni), dintr-un text cu ele despărțite prin spații.
+pub fn day_names(lang: Lang, id: &str) -> [&'static str; 7] {
+    let mut out = [""; 7];
+    for (o, n) in out.iter_mut().zip(tr(lang, id).split_whitespace()) {
+        *o = n;
     }
+    out
+}
+
+/// Un text cu valori (numere, nume): `trf(lang, "cautare-rezultate", &[("n", n.into())])`.
+pub fn trf(lang: Lang, id: &str, args: &[(&str, lanruj_core::i18n::Arg)]) -> String {
+    lanruj_core::i18n::tf(lang, id, args)
 }
 
 pub struct App {
@@ -197,17 +208,11 @@ impl App {
         let n = (d - self.today.get()).num_days();
         let l = self.lang;
         match n {
-            0 => tr(l, "Azi", "Today").into(),
-            -1 => tr(l, "Ieri", "Yesterday").into(),
-            1 => tr(l, "Mâine", "Tomorrow").into(),
-            n if n < 0 => match l {
-                Lang::Ro => format!("Acum {} {}", -n, if -n < 20 { "zile" } else { "de zile" }),
-                Lang::En => format!("{} days ago", -n),
-            },
-            n => match l {
-                Lang::Ro => format!("Peste {} {}", n, if n < 20 { "zile" } else { "de zile" }),
-                Lang::En => format!("In {n} days"),
-            },
+            0 => tr(l, "app-today").into(),
+            -1 => tr(l, "app-yesterday").into(),
+            1 => tr(l, "app-tomorrow").into(),
+            n if n < 0 => trf(l, "app-acum-zile", &[("n", (-n).into())]),
+            n => trf(l, "app-peste-zile", &[("n", n.into())]),
         }
     }
 
@@ -222,7 +227,10 @@ impl App {
     }
 
     fn error(&self, e: &std::io::Error) {
-        let msg = format!("{} {e}", tr(self.lang, "Nu am putut citi sau scrie jurnalul:", "Could not read or write the journal:"));
+        // Erorile nucleului vin cu numele textului din fișierele de limbă („eroare-…”).
+        let text = e.to_string();
+        let text = if text.starts_with("eroare-") { tr(self.lang, &text).to_string() } else { text };
+        let msg = format!("{} {text}", tr(self.lang, "app-could-not-read-or-write"));
         self.toast(&msg);
     }
 
@@ -278,15 +286,7 @@ impl App {
         self.right.fill_index_auto(self, &self.journal.tags_index(), &self.journal.months_written());
         self.title.set_title("Index");
         let n = idx.items.iter().filter(|i| matches!(i, lanruj_core::IndexItem::Entry { .. })).count();
-        self.title.set_subtitle(&match self.lang {
-            Lang::Ro => match n {
-                0 => "gol încă".to_string(),
-                1 => "un rând".to_string(),
-                n if n % 100 >= 20 => format!("{n} de rânduri"),
-                n => format!("{n} rânduri"),
-            },
-            Lang::En => format!("{n} lines"),
-        });
+        self.title.set_subtitle(&trf(self.lang, "app-randuri-index", &[("n", n.into())]));
         if self.index_add_open.take() {
             glib::idle_add_local_once(move || add.popup());
         }
@@ -310,7 +310,7 @@ impl App {
             self.journal.save_index(&idx, self.lang)
         });
         match res {
-            Ok(()) => self.toast(tr(self.lang, "Adăugat în index", "Added to the index")),
+            Ok(()) => self.toast(tr(self.lang, "app-added-to-the-index")),
             Err(e) => self.error(&e),
         }
         self.index_add_date.set(None);
@@ -368,7 +368,7 @@ impl App {
         let range = lanruj_core::index::range_text(lang, start, end);
         self.left.fill(self, &page, r, &format!("Index · {range}"), &title, None);
         let count = end.map(|e| (e - start).num_days() + 1).unwrap_or(1).clamp(1, 62);
-        self.right.fill_days(self, start, count, tr(lang, "Zi cu zi", "Day by day"), &range);
+        self.right.fill_days(self, start, count, tr(lang, "app-day-by-day"), &range);
         self.title.set_title(&title);
         self.title.set_subtitle(&range);
     }
@@ -448,8 +448,8 @@ impl App {
             }
             self.today_button.set_visible(false);
             self.migrate_button.set_visible(false);
-            self.title.set_title(tr(self.lang, "Căutare", "Search"));
-            self.title.set_subtitle(tr(self.lang, "Esc închide căutarea", "Esc closes the search"));
+            self.title.set_title(tr(self.lang, "app-search"));
+            self.title.set_subtitle(tr(self.lang, "app-esc-closes-the-search"));
             return;
         }
         if let View::Diary(d) = self.view.get()
@@ -503,9 +503,9 @@ impl App {
             q.set_visible(!week_view && !index_view && !topic_view && !tracking_view);
         }
         let ph = if future_view {
-            tr(self.lang, "Scrie aici; ziua la început: . 15 Revizia, o 24 Crăciun", "Write here; day first: . 15 Service, o 24 Christmas")
+            tr(self.lang, "app-write-here-day-first-15")
         } else {
-            tr(self.lang, "Scrie aici: . sarcină, o eveniment, - notă, apoi Enter", "Write here: . task, o event, - note, then Enter")
+            tr(self.lang, "app-write-here-task-o-event")
         };
         for q in [&self.left.quick, &self.right.quick].into_iter().flatten() {
             q.set_placeholder_text(Some(ph));
@@ -580,7 +580,7 @@ impl App {
         match r {
             PageRef::Future { year, month } => (self.future_label(year, month), self.lang.month_title(year, month)),
             PageRef::Week { year, week } => {
-                let plan = tr(self.lang, "Planul săptămânii", "Week plan");
+                let plan = tr(self.lang, "jurnal-week-plan");
                 let rel = self.relative_week(year, week);
                 (if rel.is_empty() { plan.to_string() } else { format!("{rel} · {plan}") }, self.lang.week_title(week))
             }
@@ -588,7 +588,7 @@ impl App {
             PageRef::Topic { .. } => ("Index".into(), self.journal.load_ref(r).ok().and_then(|d| d.heading).unwrap_or_default()),
             PageRef::Month { year, month } => {
                 let rel = self.relative_month(year, month);
-                let tasks = tr(self.lang, "Sarcinile lunii", "Monthly tasks");
+                let tasks = tr(self.lang, "app-monthly-tasks");
                 (if rel.is_empty() { tasks.to_string() } else { format!("{rel} · {tasks}") }, self.lang.month_title(year, month))
             }
         }
@@ -615,9 +615,9 @@ impl App {
         let n = (y - t.year()) * 12 + m as i32 - t.month() as i32;
         let l = self.lang;
         match n {
-            0 => tr(l, "Luna aceasta", "This month").into(),
-            -1 => tr(l, "Luna trecută", "Last month").into(),
-            1 => tr(l, "Luna viitoare", "Next month").into(),
+            0 => tr(l, "activitati-this-month").into(),
+            -1 => tr(l, "app-last-month").into(),
+            1 => tr(l, "app-next-month").into(),
             _ => String::new(),
         }
     }
@@ -635,7 +635,7 @@ impl App {
         let mut tasks = Day::new(NaiveDate::from_ymd_opt(y, m, 1).expect("lună validă"));
         tasks.items = month.tasks.clone();
         let r = PageRef::Month { year: y, month: m };
-        self.right.fill(self, &tasks, r, tr(self.lang, "Sarcinile lunii", "Monthly tasks"), &title, None);
+        self.right.fill(self, &tasks, r, tr(self.lang, "app-monthly-tasks"), &title, None);
         self.title.set_title(&title);
         self.title.set_subtitle(&self.relative_month(y, m));
     }
@@ -645,9 +645,9 @@ impl App {
         let monday = lanruj_core::week_monday(y, w);
         let this = lanruj_core::week_monday(self.today.get().iso_week().year(), self.today.get().iso_week().week());
         match (monday - this).num_days() / 7 {
-            0 => tr(self.lang, "Săptămâna aceasta", "This week").into(),
-            -1 => tr(self.lang, "Săptămâna trecută", "Last week").into(),
-            1 => tr(self.lang, "Săptămâna viitoare", "Next week").into(),
+            0 => tr(self.lang, "app-this-week").into(),
+            -1 => tr(self.lang, "app-last-week").into(),
+            1 => tr(self.lang, "app-next-week").into(),
             _ => String::new(),
         }
     }
@@ -689,11 +689,9 @@ impl App {
     fn future_label(&self, y: i32, m: u32) -> String {
         let t = self.today.get();
         let n = (y - t.year()) * 12 + m as i32 - t.month() as i32;
-        match (self.lang, n) {
-            (_, 1) => tr(self.lang, "Luna viitoare", "Next month").into(),
-            (Lang::Ro, n) if n >= 20 => format!("Peste {n} de luni"),
-            (Lang::Ro, n) => format!("Peste {n} luni"),
-            (Lang::En, n) => format!("In {n} months"),
+        match n {
+            1 => tr(self.lang, "app-next-month").into(),
+            n => trf(self.lang, "app-peste-luni", &[("n", n.into())]),
         }
     }
 
@@ -707,7 +705,7 @@ impl App {
             });
             page.fill(self, &day, r, &self.future_label(yy, mm), &self.lang.month_title(yy, mm), None);
         }
-        self.title.set_title(tr(self.lang, "Planuri", "Future log"));
+        self.title.set_title(tr(self.lang, "cautare-future-log"));
         self.title.set_subtitle(&format!("{} - {}", self.lang.month_title(y, m), self.lang.month_title(y2, m2)));
     }
 
@@ -901,11 +899,7 @@ impl App {
             if let Err(e) = self.journal.update_ref(r, self.lang, |d| ok = d.edit(index, &text)) {
                 self.error(&e);
             } else if !ok {
-                self.toast(tr(
-                    self.lang,
-                    "Intrarea nu poate rămâne goală. Ca s-o scoți, folosește Șterge.",
-                    "An entry can't be empty. To remove it, use Delete.",
-                ));
+                self.toast(tr(self.lang, "app-an-entry-cant-be-empty"));
             }
         }
         self.refresh();
@@ -937,7 +931,7 @@ impl App {
     /// Alege poze și fișiere (agrafa din câmpul de jos) și le pune în pagina câmpului.
     pub fn pick_files(self: &Rc<Self>, left: bool) {
         let Some(r) = self.quick_ref(left) else { return };
-        let dialog = gtk::FileDialog::builder().title(tr(self.lang, "Poze și fișiere", "Pictures and files")).modal(true).build();
+        let dialog = gtk::FileDialog::builder().title(tr(self.lang, "app-pictures-and-files")).modal(true).build();
         let weak = Rc::downgrade(self);
         dialog.open_multiple(Some(&self.window), gtk::gio::Cancellable::NONE, move |res| {
             let Some(s) = weak.upgrade() else { return };
@@ -952,7 +946,7 @@ impl App {
 
     /// Alege poze și fișiere pentru o intrare anume (se pun sub ea).
     pub fn pick_files_under(self: &Rc<Self>, r: PageRef, index: usize) {
-        let dialog = gtk::FileDialog::builder().title(tr(self.lang, "Poze și fișiere", "Pictures and files")).modal(true).build();
+        let dialog = gtk::FileDialog::builder().title(tr(self.lang, "app-pictures-and-files")).modal(true).build();
         let weak = Rc::downgrade(self);
         dialog.open_multiple(Some(&self.window), gtk::gio::Cancellable::NONE, move |res| {
             let Some(s) = weak.upgrade() else { return };
@@ -1012,11 +1006,7 @@ impl App {
             }
         }
         if added > 0 {
-            let msg = match self.lang {
-                Lang::Ro if added == 1 => "Am adăugat un fișier.".to_string(),
-                Lang::Ro => format!("Am adăugat {added} fișiere."),
-                Lang::En => format!("Added {added} file(s)."),
-            };
+            let msg = trf(self.lang, "app-fisiere-adaugate", &[("n", added.into())]);
             self.toast(&msg);
         }
         self.refresh();
@@ -1042,7 +1032,7 @@ impl App {
             self.error(&e);
         }
         if !ok && right {
-            self.toast(tr(self.lang, "Intrarea trece sub cea de deasupra ei; prima intrare n-are sub ce sta.", "The entry goes under the one above it; the first entry has nothing to go under."));
+            self.toast(tr(self.lang, "app-the-entry-goes-under-the"));
         }
         self.refresh();
     }
@@ -1051,10 +1041,7 @@ impl App {
     pub fn move_entry(self: &Rc<Self>, r: PageRef, index: usize, to: PageRef) {
         match self.journal.move_entry(r, index, to, self.lang) {
             Ok(()) => {
-                let msg = match self.lang {
-                    Lang::Ro => format!("Mutată: {}", migrare::page_short(self.lang, to)),
-                    Lang::En => format!("Moved: {}", migrare::page_short(self.lang, to)),
-                };
+                let msg = trf(self.lang, "app-mutata", &[("unde", migrare::page_short(self.lang, to).into())]);
                 self.toast(&msg);
             }
             Err(e) => self.error(&e),
@@ -1079,8 +1066,8 @@ impl App {
         }
         self.refresh();
         let toast = adw::Toast::builder()
-            .title(tr(self.lang, "Intrare ștearsă", "Entry deleted"))
-            .button_label(tr(self.lang, "Anulează", "Undo"))
+            .title(tr(self.lang, "app-entry-deleted"))
+            .button_label(tr(self.lang, "bilete-undo"))
             .build();
         let weak = Rc::downgrade(self);
         toast.connect_button_clicked(move |_| {
@@ -1139,11 +1126,7 @@ impl App {
                     true
                 }
                 None => {
-                    self.toast(tr(
-                        self.lang,
-                        "Sistemul nu are systray. Pe GNOME e nevoie de extensia AppIndicator.",
-                        "There is no system tray. On GNOME, the AppIndicator extension is needed.",
-                    ));
+                    self.toast(tr(self.lang, "app-there-is-no-system-tray"));
                     false
                 }
             }
@@ -1334,86 +1317,86 @@ impl App {
         let dialog = adw::ShortcutsDialog::new();
         let sections: [(&str, Vec<(&str, &str)>); 5] = [
             (
-                tr(l, "General", "General"),
+                tr(l, "app-general"),
                 vec![
-                    (tr(l, "Caută peste tot: pagini, jurnal, bilete, Monitorizare, Index", "Search everywhere: pages, journal, notes, Tracking, Index"), "<Control>f"),
-                    (tr(l, "Bilet nou: o idee notată în grabă, păstrată în bara laterală", "New note: an idea jotted down, kept in the sidebar"), "<Control>n"),
-                    (tr(l, "Adaugă în Index ziua arătată (în jurnal, Ctrl+I face cursiv)", "Add the shown day to the Index (in the journal, Ctrl+I is italic)"), "<Control>i"),
-                    (tr(l, "Strânge bara laterală la iconițe sau o întinde la loc", "Shrink the sidebar to icons or expand it again"), "F9"),
-                    (tr(l, "Mărește fereastra cât ecranul sau o readuce la mărimea ei", "Maximize the window or bring it back to its size"), "F11"),
-                    (tr(l, "Ecran complet: doar paginile, fără bara laterală și antet; Esc iese", "Full screen: only the pages, without the sidebar and header; Esc leaves"), "<Shift>F11"),
-                    (tr(l, "Deschide setările", "Open the preferences"), "<Control>comma"),
-                    (tr(l, "Arată fereastra aceasta, cu toate tastele", "Show this window, with all the keys"), "<Control>question"),
-                    (tr(l, "Deschide ghidul", "Open the guide"), "F1"),
-                    (tr(l, "Închide fereastra (cu iconița din systray pornită, Lanruj rămâne deschis)", "Close the window (with the tray icon on, Lanruj keeps running)"), "<Control>w"),
-                    (tr(l, "Închide Lanruj de tot", "Quit Lanruj completely"), "<Control>q"),
+                    (tr(l, "app-search-everywhere-pages-journal-notes"), "<Control>f"),
+                    (tr(l, "app-new-note-an-idea-jotted"), "<Control>n"),
+                    (tr(l, "app-add-the-shown-day-to"), "<Control>i"),
+                    (tr(l, "app-shrink-the-sidebar-to-icons"), "F9"),
+                    (tr(l, "app-maximize-the-window-or-bring"), "F11"),
+                    (tr(l, "app-full-screen-only-the-pages"), "<Shift>F11"),
+                    (tr(l, "app-open-the-preferences"), "<Control>comma"),
+                    (tr(l, "app-show-this-window-with-all"), "<Control>question"),
+                    (tr(l, "app-open-the-guide"), "F1"),
+                    (tr(l, "app-close-the-window-with-the"), "<Control>w"),
+                    (tr(l, "app-quit-lanruj-completely"), "<Control>q"),
                 ],
             ),
             (
-                tr(l, "Navigare", "Navigation"),
+                tr(l, "app-navigation"),
                 vec![
-                    (tr(l, "Pagina de dinainte: ziua, săptămâna, luna sau ziua de jurnal, în funcție de ce e deschis", "Previous page: the day, week, month or journal day, whichever is open"), "<Alt>Left <Control>Page_Up"),
-                    (tr(l, "Pagina de după: ziua, săptămâna, luna sau ziua de jurnal, în funcție de ce e deschis", "Next page: the day, week, month or journal day, whichever is open"), "<Alt>Right <Control>Page_Down"),
-                    (tr(l, "Înapoi la azi (în jurnal, la jurnalul de azi)", "Back to today (in the journal, to today's journal)"), "<Alt>Home"),
-                    (tr(l, "Mergi la o dată aleasă din calendar", "Go to a date picked from a calendar"), "<Control>g"),
-                    (tr(l, "Tipărește pagina deschisă (în jurnal: textul zilei, pe foi A4)", "Print the open page (in the journal: the day's text, on A4 sheets)"), "<Control>p"),
-                    (tr(l, "Salvează pagina deschisă ca PDF (în jurnal: textul zilei, pe foi A4)", "Save the open page as PDF (in the journal: the day's text, on A4 sheets)"), "<Control><Shift>e"),
+                    (tr(l, "app-previous-page-the-day-week"), "<Alt>Left <Control>Page_Up"),
+                    (tr(l, "app-next-page-the-day-week"), "<Alt>Right <Control>Page_Down"),
+                    (tr(l, "app-back-to-today-in-the"), "<Alt>Home"),
+                    (tr(l, "app-go-to-a-date-picked"), "<Control>g"),
+                    (tr(l, "app-print-the-open-page-in"), "<Control>p"),
+                    (tr(l, "app-save-the-open-page-as"), "<Control><Shift>e"),
                 ],
             ),
             (
-                tr(l, "Pagini: zi, săptămână, lună, Planuri", "Pages: day, week, month, future log"),
+                tr(l, "app-pages-day-week-month-future"),
                 vec![
-                    (tr(l, "Pe rândul de scris: adaugă rândul (. sarcină, o eveniment, - notă)", "On the writing line: add the line you typed (. task, o event, - note)"), "Return"),
-                    (tr(l, "Alege rândul de deasupra sau de dedesubt", "Select the line above or below"), "Up Down"),
-                    (tr(l, "Editează rândul ales", "Edit the selected line"), "Return"),
-                    (tr(l, "Bifează sau debifează sarcina aleasă", "Tick or untick the selected task"), "<Control>Return"),
-                    (tr(l, "Șterge rândul ales", "Delete the selected line"), "Delete"),
-                    (tr(l, "Pune rândul ales sub cel de deasupra / îl scoate de sub el", "Put the selected line under the one above / take it out"), "Tab <Shift>Tab"),
-                    (tr(l, "Înapoi pe rândul de scris", "Back to the writing line"), "Escape"),
-                    (tr(l, "La editarea unui rând: legătură web pe textul selectat", "While editing a line: web link on the selected text"), "<Control>k"),
-                    (tr(l, "La editarea unui rând: salvează schimbarea", "While editing a line: save the change"), "Return"),
-                    (tr(l, "La editarea unui rând: renunță la schimbare", "While editing a line: discard the change"), "Escape"),
+                    (tr(l, "app-on-the-writing-line-add"), "Return"),
+                    (tr(l, "app-select-the-line-above-or"), "Up Down"),
+                    (tr(l, "app-edit-the-selected-line"), "Return"),
+                    (tr(l, "app-tick-or-untick-the-selected"), "<Control>Return"),
+                    (tr(l, "app-delete-the-selected-line"), "Delete"),
+                    (tr(l, "app-put-the-selected-line-under"), "Tab <Shift>Tab"),
+                    (tr(l, "app-back-to-the-writing-line"), "Escape"),
+                    (tr(l, "app-while-editing-a-line-web"), "<Control>k"),
+                    (tr(l, "app-while-editing-a-line-save"), "Return"),
+                    (tr(l, "app-while-editing-a-line-discard"), "Escape"),
                 ],
             ),
             (
-                tr(l, "Jurnal", "Journal"),
+                tr(l, "cautare-journal"),
                 vec![
-                    (tr(l, "Îngroșat pe textul selectat sau pe ce scrii de acum; încă o dată îl scoate", "Bold on the selected text or on what you type next; again removes it"), "<Control>b"),
-                    (tr(l, "Cursiv, la fel", "Italic, the same way"), "<Control>i"),
-                    (tr(l, "Subliniat, la fel", "Underline, the same way"), "<Control>u"),
-                    (tr(l, "Tăiat, la fel", "Strikethrough, the same way"), "<Control>d <Control><Shift>x"),
-                    (tr(l, "Fontul textului selectat sau, fără selecție, al rândului (doar în jurnal)", "Font of the selected text or, with no selection, of the line (only in the journal)"), "<Control><Shift>f"),
-                    (tr(l, "Textul selectat sau rândul: mai mare / mai mic (doar în jurnal)", "Selected text or the line: larger / smaller (only in the journal)"), "<Control>bracketright <Control>bracketleft"),
-                    (tr(l, "Tot jurnalul: mai mare / mai mic / ca restul aplicației", "The whole journal: larger / smaller / like the rest of the app"), "<Control>plus <Control>minus <Control>0"),
-                    (tr(l, "Scoate formatarea și culorile de pe textul selectat (legăturile rămân)", "Clear the formatting and colors from the selected text (links stay)"), "<Control>space"),
-                    (tr(l, "Marker galben pe textul selectat; dacă îl are deja, îl scoate", "Yellow marker on the selected text; if it has one, removes it"), "<Control><Shift>h"),
-                    (tr(l, "Alege culoarea textului sau a markerului (săgeți și Enter)", "Pick a text or marker color (arrows and Enter)"), "<Control><Shift>g"),
-                    (tr(l, "Face din rând un titlu; încă o dată, text obișnuit", "Turn the line into a heading; again, back to plain text"), "<Control><Shift>t"),
-                    (tr(l, "Face din rând un subtitlu; încă o dată, text obișnuit", "Turn the line into a subheading; again, back to plain text"), "<Control><Shift>s"),
-                    (tr(l, "Face din rând un citat; încă o dată, text obișnuit", "Turn the line into a quote; again, back to plain text"), "<Control><Shift>q"),
-                    (tr(l, "Listă cu buline pe rândul curent sau pe cele selectate", "Bulleted list on the current or selected lines"), "<Control><Shift>8"),
-                    (tr(l, "Listă numerotată pe rândul curent sau pe cele selectate", "Numbered list on the current or selected lines"), "<Control><Shift>7"),
-                    (tr(l, "Listă cu căsuțe pe rândul curent sau pe cele selectate", "Checklist on the current or selected lines"), "<Control><Shift>9"),
-                    (tr(l, "Într-o listă: rândul coboară un nivel (sublistă) / urcă un nivel", "In a list: the line goes one level down (sub-list) / one level up"), "Tab <Shift>Tab"),
-                    (tr(l, "Într-o listă: rând nou cu același semn; pe un rând gol, urcă un nivel sau termină lista", "In a list: a new line with the same sign; on an empty line, goes up a level or ends the list"), "Return"),
-                    (tr(l, "Chiar după semnul listei: urcă un nivel sau scoate semnul", "Right after the list sign: go up a level or remove the sign"), "BackSpace"),
-                    (tr(l, "Bifează sau debifează căsuța rândului", "Tick or untick the line's box"), "<Control>Return"),
-                    (tr(l, "Legătură web: pe textul selectat sau un text nou, cu adresa lui", "Web link: on the selected text or a new text, with its address"), "<Control>k"),
-                    (tr(l, "Leagă textul selectat de o zi, un rând anume, o pagină sau Monitorizare", "Link the selected text to a day, a specific line, a page or Tracking"), "<Control>l"),
-                    (tr(l, "Ora de acum, pe un rând nou: începutul unei scrieri noi", "The time now, on a new line: the start of a new entry"), "<Control><Shift>o"),
-                    (tr(l, "Anulează ultima schimbare / o face din nou", "Undo the last change / redo it"), "<Control>z <Control><Shift>z"),
+                    (tr(l, "app-bold-on-the-selected-text"), "<Control>b"),
+                    (tr(l, "app-italic-the-same-way"), "<Control>i"),
+                    (tr(l, "app-underline-the-same-way"), "<Control>u"),
+                    (tr(l, "app-strikethrough-the-same-way"), "<Control>d <Control><Shift>x"),
+                    (tr(l, "app-font-of-the-selected-text"), "<Control><Shift>f"),
+                    (tr(l, "app-selected-text-or-the-line"), "<Control>bracketright <Control>bracketleft"),
+                    (tr(l, "app-the-whole-journal-larger-smaller"), "<Control>plus <Control>minus <Control>0"),
+                    (tr(l, "app-clear-the-formatting-and-colors"), "<Control>space"),
+                    (tr(l, "app-yellow-marker-on-the-selected"), "<Control><Shift>h"),
+                    (tr(l, "app-pick-a-text-or-marker"), "<Control><Shift>g"),
+                    (tr(l, "app-turn-the-line-into-a"), "<Control><Shift>t"),
+                    (tr(l, "app-turn-the-line-into-a-2"), "<Control><Shift>s"),
+                    (tr(l, "app-turn-the-line-into-a-3"), "<Control><Shift>q"),
+                    (tr(l, "app-bulleted-list-on-the-current"), "<Control><Shift>8"),
+                    (tr(l, "app-numbered-list-on-the-current"), "<Control><Shift>7"),
+                    (tr(l, "app-checklist-on-the-current-or"), "<Control><Shift>9"),
+                    (tr(l, "app-in-a-list-the-line"), "Tab <Shift>Tab"),
+                    (tr(l, "app-in-a-list-a-new"), "Return"),
+                    (tr(l, "app-right-after-the-list-sign"), "BackSpace"),
+                    (tr(l, "app-tick-or-untick-the-lines"), "<Control>Return"),
+                    (tr(l, "app-web-link-on-the-selected"), "<Control>k"),
+                    (tr(l, "app-link-the-selected-text-to"), "<Control>l"),
+                    (tr(l, "app-the-time-now-on-a"), "<Control><Shift>o"),
+                    (tr(l, "app-undo-the-last-change-redo"), "<Control>z <Control><Shift>z"),
                 ],
             ),
             (
-                tr(l, "Migrare", "Migration"),
+                tr(l, "app-migration"),
                 vec![
-                    (tr(l, "Pornește migrarea sarcinilor neterminate", "Start migrating the unfinished tasks"), "<Control>m"),
-                    (tr(l, "Mută sarcina pe pagina următoare: mâine, săptămâna sau luna de după", "Move the task to the next page: tomorrow, next week or next month"), "m Return"),
-                    (tr(l, "Programează sarcina pe o zi sau o lună aleasă", "Schedule the task for a chosen day or month"), "p"),
-                    (tr(l, "Renunță la sarcină", "Drop the task"), "r"),
-                    (tr(l, "Las-o unde este", "Leave it where it is"), "l"),
-                    (tr(l, "Treci la sarcina de deasupra sau de dedesubt", "Go to the task above or below"), "Up Down"),
-                    (tr(l, "Mai târziu: oprește migrarea; o reiei când vrei", "Later: stop the migration; resume it whenever you want"), "Escape"),
+                    (tr(l, "app-start-migrating-the-unfinished-tasks"), "<Control>m"),
+                    (tr(l, "app-move-the-task-to-the"), "m Return"),
+                    (tr(l, "app-schedule-the-task-for-a"), "p"),
+                    (tr(l, "app-drop-the-task"), "r"),
+                    (tr(l, "app-leave-it-where-it-is"), "l"),
+                    (tr(l, "app-go-to-the-task-above"), "Up Down"),
+                    (tr(l, "app-later-stop-the-migration-resume"), "Escape"),
                 ],
             ),
         ];
@@ -1425,32 +1408,32 @@ impl App {
             dialog.add(sec);
         }
         // Schema Vim, când e pornită în setări.
-        let title = if self.settings.borrow().vim { tr(l, "Vim (pornit)", "Vim (on)") } else { tr(l, "Vim (se pornește din Setări)", "Vim (turn it on in Preferences)") };
+        let title = if self.settings.borrow().vim { tr(l, "app-vim-on") } else { tr(l, "app-vim-turn-it-on-in") };
         let sec = adw::ShortcutsSection::new(Some(title));
         for (what, accel) in [
-            (tr(l, "Rândul de dedesubt / de deasupra", "The line below / above"), "j k"),
-            (tr(l, "Primul / ultimul rând al paginii", "The first / last line of the page"), "g&g <Shift>g"),
-            (tr(l, "Pagina de dinainte / de după", "The previous / next page"), "h l"),
-            (tr(l, "Înapoi la azi", "Back to today"), "t"),
-            (tr(l, "Bifează sau debifează sarcina aleasă", "Tick or untick the selected task"), "x"),
-            (tr(l, "Editează rândul ales", "Edit the selected line"), "i"),
-            (tr(l, "Scrie un rând nou, pe rândul de scris", "Write a new line on the writing line"), "o"),
-            (tr(l, "Șterge rândul ales", "Delete the selected line"), "d&d"),
-            (tr(l, "Pune rândul sub cel de deasupra / îl scoate de sub el", "Put the line under the one above / take it out"), "greater&greater less&less"),
-            (tr(l, "Caută peste tot", "Search everywhere"), "slash"),
-            (tr(l, "Ieși de pe rândul de scris (tastele Vim merg din nou)", "Leave the writing line (the Vim keys work again)"), "Escape"),
+            (tr(l, "app-the-line-below-above"), "j k"),
+            (tr(l, "app-the-first-last-line-of"), "g&g <Shift>g"),
+            (tr(l, "app-the-previous-next-page"), "h l"),
+            (tr(l, "app-back-to-today"), "t"),
+            (tr(l, "app-tick-or-untick-the-selected"), "x"),
+            (tr(l, "app-edit-the-selected-line"), "i"),
+            (tr(l, "app-write-a-new-line-on"), "o"),
+            (tr(l, "app-delete-the-selected-line"), "d&d"),
+            (tr(l, "app-put-the-line-under-the"), "greater&greater less&less"),
+            (tr(l, "app-search-everywhere"), "slash"),
+            (tr(l, "app-leave-the-writing-line-the"), "Escape"),
         ] {
             sec.add(adw::ShortcutsItem::new(what, accel));
         }
         dialog.add(sec);
         // Prefixele scrierii rapide nu sunt scurtături, dar e bine să fie la îndemână.
-        let sec = adw::ShortcutsSection::new(Some(tr(l, "Semnele de la începutul rândului", "Signs at the start of a line")));
+        let sec = adw::ShortcutsSection::new(Some(tr(l, "app-signs-at-the-start-of")));
         for (what, accel) in [
-            (tr(l, "Sarcină: . text", "Task: . text"), "period"),
-            (tr(l, "Eveniment: o 10:00 text", "Event: o 10:00 text"), "o"),
-            (tr(l, "Notă: - text", "Note: - text"), "minus"),
-            (tr(l, "Important: . * text", "Important: . * text"), "asterisk"),
-            (tr(l, "Idee: - ! text", "Idea: - ! text"), "exclam"),
+            (tr(l, "app-task-text"), "period"),
+            (tr(l, "app-event-o-10-00-text"), "o"),
+            (tr(l, "app-note-text"), "minus"),
+            (tr(l, "app-important-text"), "asterisk"),
+            (tr(l, "app-idea-text"), "exclam"),
         ] {
             sec.add(adw::ShortcutsItem::new(what, accel));
         }
@@ -1498,15 +1481,12 @@ impl App {
             let Some(app) = weak.upgrade() else { return };
             match res {
                 Ok(Ok(p)) if now => {
-                    let msg = match app.lang {
-                        Lang::Ro => format!("Copia e gata: {}", p.display()),
-                        Lang::En => format!("Backup done: {}", p.display()),
-                    };
+                    let msg = trf(app.lang, "app-copia-gata", &[("cale", p.display().to_string().into())]);
                     app.toast(&msg);
                 }
                 Ok(Ok(_)) => {}
                 Ok(Err(e)) => app.error(&e),
-                Err(_) => app.error(&std::io::Error::other("copia de siguranță s-a oprit")),
+                Err(_) => app.error(&std::io::Error::other(tr(app.lang, "app-copia-s-a-oprit"))),
             }
         });
     }
@@ -1515,24 +1495,24 @@ impl App {
         let lang = self.lang;
         let s = self.settings.borrow().clone();
         let dialog = adw::PreferencesDialog::new();
-        dialog.set_title(tr(lang, "Setări", "Preferences"));
+        dialog.set_title(tr(lang, "app-preferences"));
         // Patru file, cu iconițe: Aspect, Jurnal, Siguranță, General.
         let mk = |title: &str, icon: &str| adw::PreferencesPage::builder().title(title).icon_name(icon).build();
-        let look = mk(tr(lang, "Aspect", "Appearance"), "applications-graphics-symbolic");
-        let journal_page = mk(tr(lang, "Jurnal", "Journal"), "x-office-calendar-symbolic");
-        let safety = mk(tr(lang, "Siguranță", "Security"), "channel-secure-symbolic");
-        let general = mk(tr(lang, "General", "General"), "preferences-system-symbolic");
+        let look = mk(tr(lang, "app-appearance"), "applications-graphics-symbolic");
+        let journal_page = mk(tr(lang, "cautare-journal"), "x-office-calendar-symbolic");
+        let safety = mk(tr(lang, "app-security"), "channel-secure-symbolic");
+        let general = mk(tr(lang, "app-general"), "preferences-system-symbolic");
 
         // Un rând cu variante, legat de o setare.
         fn combo<T: Copy + PartialEq + 'static, const N: usize>(
             app: &Rc<App>,
             title: &str,
-            table: &'static [(T, &'static str, &'static str, &'static str); N],
+            table: &'static [(T, &'static str, &'static str); N],
             current: T,
             set: fn(&mut setari::Settings, T),
             after: fn(&Rc<App>),
         ) -> adw::ComboRow {
-            let names: Vec<&str> = table.iter().map(|(_, _, ro, en)| if app.lang == Lang::Ro { *ro } else { *en }).collect();
+            let names: Vec<&str> = table.iter().map(|(_, _, id)| tr(app.lang, id)).collect();
             let row = adw::ComboRow::builder().title(title).model(&gtk::StringList::new(&names)).build();
             row.set_selected(table.iter().position(|(v, ..)| *v == current).unwrap_or(0) as u32);
             let weak = Rc::downgrade(app);
@@ -1547,12 +1527,12 @@ impl App {
             row
         }
 
-        let paper = adw::PreferencesGroup::builder().title(tr(lang, "Hârtia și scrisul", "Paper and writing")).build();
-        paper.add(&combo(self, tr(lang, "Model", "Pattern"), &setari::PAPERS, s.paper, |st, v| st.paper = v, |_| {}));
-        paper.add(&combo(self, tr(lang, "Culoare", "Color"), &setari::COLORS, s.color, |st, v| st.color = v, |_| {}));
+        let paper = adw::PreferencesGroup::builder().title(tr(lang, "app-paper-and-writing")).build();
+        paper.add(&combo(self, tr(lang, "app-pattern"), &setari::PAPERS, s.paper, |st, v| st.paper = v, |_| {}));
+        paper.add(&combo(self, tr(lang, "app-color"), &setari::COLORS, s.color, |st, v| st.color = v, |_| {}));
         paper.add(&combo(
             self,
-            tr(lang, "Noaptea", "Dark mode"),
+            tr(lang, "app-dark-mode"),
             &setari::SCHEMES,
             s.scheme,
             |st, v| st.scheme = v,
@@ -1561,16 +1541,12 @@ impl App {
         look.add(&paper);
 
         let mig = adw::PreferencesGroup::builder()
-            .title(tr(lang, "Migrarea", "Migration"))
-            .description(tr(
-                lang,
-                "Trierea sarcinilor neterminate: seara pentru zi, la început de lună și de săptămână pentru listele lor.",
-                "Sorting unfinished tasks: in the evening for the day, at the start of the month and week for their lists.",
-            ))
+            .title(tr(lang, "app-migration-2"))
+            .description(tr(lang, "app-sorting-unfinished-tasks-in-the"))
             .build();
         let auto = adw::SwitchRow::builder()
-            .title(tr(lang, "Pornește singură", "Starts by itself"))
-            .subtitle(tr(lang, "Altfel, doar cu butonul Migrează (Ctrl+M)", "Otherwise, only with the Migrate button (Ctrl+M)"))
+            .title(tr(lang, "app-starts-by-itself"))
+            .subtitle(tr(lang, "app-otherwise-only-with-the-migrate"))
             .active(s.auto_migrate)
             .build();
         let weak = Rc::downgrade(self);
@@ -1582,8 +1558,8 @@ impl App {
         });
         mig.add(&auto);
         let hour = adw::SpinRow::with_range(16.0, 23.0, 1.0);
-        hour.set_title(tr(lang, "Ora migrării de seară", "Evening migration time"));
-        hour.set_subtitle(tr(lang, "De la ora aceasta (de exemplu 21 = 21:00)", "From this hour (for example 21 = 9 pm)"));
+        hour.set_title(tr(lang, "app-evening-migration-time"));
+        hour.set_subtitle(tr(lang, "app-from-this-hour-for-example"));
         hour.set_value(s.evening_hour as f64);
         auto.bind_property("active", &hour, "sensitive").sync_create().build();
         let weak = Rc::downgrade(self);
@@ -1596,14 +1572,10 @@ impl App {
         mig.add(&hour);
         journal_page.add(&mig);
 
-        let win = adw::PreferencesGroup::builder().title(tr(lang, "Fereastra", "Window")).build();
+        let win = adw::PreferencesGroup::builder().title(tr(lang, "app-window")).build();
         let tray = adw::SwitchRow::builder()
-            .title(tr(lang, "La închidere rămâne în systray", "Keep in the system tray when closed"))
-            .subtitle(tr(
-                lang,
-                "Iconița din bara de sus o redeschide; Ieșire din meniu o oprește. Pe Wayland, minimizarea nu poate trimite fereastra în systray.",
-                "The tray icon reopens it; Quit in the menu stops it. On Wayland, minimizing can't send the window to the tray.",
-            ))
+            .title(tr(lang, "app-keep-in-the-system-tray"))
+            .subtitle(tr(lang, "app-the-tray-icon-reopens-it"))
             .active(s.tray)
             .build();
         let weak = Rc::downgrade(self);
@@ -1620,9 +1592,9 @@ impl App {
         win.add(&tray);
         general.add(&win);
         if actualizari::available() {
-            let g = adw::PreferencesGroup::builder().title(tr(lang, "Versiuni noi", "New versions")).build();
+            let g = adw::PreferencesGroup::builder().title(tr(lang, "app-new-versions")).build();
             let row = adw::SwitchRow::builder()
-                .title(tr(lang, "Verifică o dată pe zi", "Check once a day"))
+                .title(tr(lang, "app-check-once-a-day"))
                 .subtitle(actualizari::explain(lang))
                 .active(s.updates == Some(true))
                 .build();
@@ -1637,14 +1609,14 @@ impl App {
         }
 
         // Pagina și textul.
-        let pages = adw::PreferencesGroup::builder().title(tr(lang, "Caietul", "Notebook")).build();
-        paper.add(&combo(self, tr(lang, "Mărimea textului", "Text size"), &setari::TEXT_SIZES, s.text, |st, v| st.text = v, |_| {}));
+        let pages = adw::PreferencesGroup::builder().title(tr(lang, "app-notebook")).build();
+        paper.add(&combo(self, tr(lang, "app-text-size"), &setari::TEXT_SIZES, s.text, |st, v| st.text = v, |_| {}));
         // Fontul paginilor: al sistemului sau unul dintre cele care vin cu aplicația.
-        let mut names: Vec<&str> = vec![tr(lang, "Al sistemului", "System font")];
-        names.extend(fonturi::FONTS.iter().map(|f| if lang == Lang::Ro { f.ro } else { f.en }));
+        let mut names: Vec<&str> = vec![tr(lang, "app-system-font")];
+        names.extend(fonturi::FONTS.iter().map(|f| f.name));
         let font_row = adw::ComboRow::builder()
-            .title(tr(lang, "Fontul scrisului", "Writing font"))
-            .subtitle(tr(lang, "Doar în paginile caietului; meniurile rămân cu fontul sistemului", "Only in the notebook pages; menus keep the system font"))
+            .title(tr(lang, "app-writing-font"))
+            .subtitle(tr(lang, "app-only-in-the-notebook-pages"))
             .model(&gtk::StringList::new(&names))
             .build();
         font_row.set_selected(fonturi::FONTS.iter().position(|f| f.key == s.font).map(|i| i as u32 + 1).unwrap_or(0));
@@ -1659,10 +1631,10 @@ impl App {
             app.apply_settings();
         });
         paper.add(&font_row);
-        pages.add(&combo(self, tr(lang, "La pornire arată", "Show at startup"), &setari::STARTS, s.start, |st, v| st.start = v, |_| {}));
+        pages.add(&combo(self, tr(lang, "app-show-at-startup"), &setari::STARTS, s.start, |st, v| st.start = v, |_| {}));
         let one = adw::SwitchRow::builder()
-            .title(tr(lang, "O singură pagină", "A single page"))
-            .subtitle(tr(lang, "Doar ziua arătată, fără ziua dinainte alături; luna și săptămâna una sub alta", "Only the shown day, without the day before; month and week stacked"))
+            .title(tr(lang, "app-a-single-page"))
+            .subtitle(tr(lang, "app-only-the-shown-day-without"))
             .active(s.one_page)
             .build();
         let weak = Rc::downgrade(self);
@@ -1675,12 +1647,8 @@ impl App {
         });
         pages.add(&one);
         let vim = adw::SwitchRow::builder()
-            .title(tr(lang, "Taste ca în Vim", "Vim keys"))
-            .subtitle(tr(
-                lang,
-                "În afara rândului de scris: j k alege, h l pagina, x bifează, i editează, o scrie, dd șterge, >> << mută, / caută; Esc iese de pe el",
-                "Outside the writing line: j k select, h l page, x check, i edit, o write, dd delete, >> << indent, / search; Esc leaves it",
-            ))
+            .title(tr(lang, "app-vim-keys"))
+            .subtitle(tr(lang, "app-outside-the-writing-line-j"))
             .active(s.vim)
             .build();
         let weak = Rc::downgrade(self);
@@ -1694,8 +1662,8 @@ impl App {
         look.add(&pages);
 
         let worth = adw::SpinRow::with_range(2.0, 10.0, 1.0);
-        worth.set_title(tr(lang, "„Mai merită?” după", "\"Still worth it?\" after"));
-        worth.set_subtitle(tr(lang, "Câte mutări ale aceleiași sarcini", "How many moves of the same task"));
+        worth.set_title(tr(lang, "app-still-worth-it-after"));
+        worth.set_subtitle(tr(lang, "app-how-many-moves-of-the"));
         worth.set_value(s.worth as f64);
         let weak = Rc::downgrade(self);
         worth.connect_value_notify(move |r| {
@@ -1709,26 +1677,22 @@ impl App {
 
         // Copiile de siguranță.
         let bk = adw::PreferencesGroup::builder()
-            .title(tr(lang, "Copii de siguranță", "Backups"))
-            .description(tr(
-                lang,
-                "Tot jurnalul ca arhivă zip, făcută la pornire când e vremea ei. Pune dosarul pe alt disc sau într-unul sincronizat.",
-                "The whole journal as a zip archive, made at startup when it's due. Put the folder on another disk or a synced one.",
-            ))
+            .title(tr(lang, "app-backups"))
+            .description(tr(lang, "app-the-whole-journal-as-a"))
             .build();
-        let how = combo(self, tr(lang, "Cât de des", "How often"), &setari::BACKUPS, s.backup, |st, v| st.backup = v, |_| {});
+        let how = combo(self, tr(lang, "app-how-often"), &setari::BACKUPS, s.backup, |st, v| st.backup = v, |_| {});
         bk.add(&how);
         let folder = adw::ActionRow::builder()
-            .title(tr(lang, "Dosarul", "Folder"))
+            .title(tr(lang, "app-folder"))
             .subtitle(s.backup_folder().display().to_string())
             .subtitle_selectable(true)
             .build();
-        let pick = gtk::Button::builder().label(tr(lang, "Alege…", "Choose…")).valign(gtk::Align::Center).build();
+        let pick = gtk::Button::builder().label(tr(lang, "app-choose")).valign(gtk::Align::Center).build();
         folder.add_suffix(&pick);
         let (weak, row, dl) = (Rc::downgrade(self), folder.clone(), dialog.clone());
         pick.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else { return };
-            let fd = gtk::FileDialog::builder().title(tr(app.lang, "Dosarul copiilor", "Backup folder")).modal(true).build();
+            let fd = gtk::FileDialog::builder().title(tr(app.lang, "app-backup-folder")).modal(true).build();
             let (weak, row) = (Rc::downgrade(&app), row.clone());
             let parent = dl.root().and_downcast::<gtk::Window>();
             fd.select_folder(parent.as_ref(), gio::Cancellable::NONE, move |res| {
@@ -1742,8 +1706,8 @@ impl App {
         });
         bk.add(&folder);
         let keep = adw::SpinRow::with_range(1.0, 100.0, 1.0);
-        keep.set_title(tr(lang, "Câte copii se păstrează", "How many backups to keep"));
-        keep.set_subtitle(tr(lang, "Cele mai vechi se șterg", "The oldest are deleted"));
+        keep.set_title(tr(lang, "app-how-many-backups-to-keep"));
+        keep.set_subtitle(tr(lang, "app-the-oldest-are-deleted"));
         keep.set_value(s.backup_keep as f64);
         let weak = Rc::downgrade(self);
         keep.connect_value_notify(move |r| {
@@ -1755,10 +1719,10 @@ impl App {
         bk.add(&keep);
         let last = copii::list(&s.backup_folder()).last().map(|(d, _)| self.lang.day_title(*d));
         let now = adw::ActionRow::builder()
-            .title(tr(lang, "Ultima copie", "Last backup"))
-            .subtitle(last.unwrap_or_else(|| tr(lang, "niciuna încă", "none yet").to_string()))
+            .title(tr(lang, "app-last-backup"))
+            .subtitle(last.unwrap_or_else(|| tr(lang, "app-none-yet").to_string()))
             .build();
-        let make = gtk::Button::builder().label(tr(lang, "Fă o copie acum", "Back up now")).valign(gtk::Align::Center).build();
+        let make = gtk::Button::builder().label(tr(lang, "app-back-up-now")).valign(gtk::Align::Center).build();
         now.add_suffix(&make);
         let (weak, row) = (Rc::downgrade(self), now.clone());
         make.connect_clicked(move |_| {
@@ -1773,22 +1737,22 @@ impl App {
         // Încuierea.
         let enc = self.journal.key().is_some();
         let lk = adw::PreferencesGroup::builder()
-            .title(tr(lang, "Blocarea", "Lock"))
+            .title(tr(lang, "app-lock"))
             .description(if enc {
-                tr(lang, "Jurnalul e criptat: la pornire se cere parola lui, iar Lanruj se blochează mereu odată cu ecranul.", "The journal is encrypted: its password is asked at startup, and Lanruj always locks with the screen.")
+                tr(lang, "app-the-journal-is-encrypted-its")
             } else {
-                tr(lang, "O parolă sau un PIN la deschidere. Fișierele rămân necriptate (pentru asta, vezi Criptarea).", "A password or PIN when opening. The files stay unencrypted (for that, see Encryption).")
+                tr(lang, "app-a-password-or-pin-when")
             })
             .build();
-        let names: Vec<&str> = setari::LOCKS.iter().map(|(_, _, ro, en)| if lang == Lang::Ro { *ro } else { *en }).collect();
+        let names: Vec<&str> = setari::LOCKS.iter().map(|(_, _, id)| tr(lang, id)).collect();
         let kind = adw::ComboRow::builder()
-            .title(if enc { tr(lang, "După blocarea ecranului cere", "After the screen locks, ask for") } else { tr(lang, "La deschidere cere", "When opening, ask for") })
-            .subtitle(if enc { tr(lang, "„Nimic” = parola jurnalului", "\"Nothing\" = the journal password") } else { "" })
+            .title(if enc { tr(lang, "app-after-the-screen-locks-ask") } else { tr(lang, "app-when-opening-ask-for") })
+            .subtitle(if enc { tr(lang, "app-nothing-the-journal-password") } else { "" })
             .model(&gtk::StringList::new(&names))
             .build();
         kind.set_selected(setari::LOCKS.iter().position(|(v, ..)| *v == s.lock).unwrap_or(0) as u32);
         let screen = adw::SwitchRow::builder()
-            .title(tr(lang, "Se blochează odată cu ecranul", "Lock when the screen locks"))
+            .title(tr(lang, "app-lock-when-the-screen-locks"))
             .active(enc || s.lock_on_screen)
             .sensitive(!enc && s.lock != setari::Lock::None)
             .build();
@@ -1841,12 +1805,8 @@ impl App {
         lk.add(&screen);
         if enc {
             let remember = adw::SwitchRow::builder()
-                .title(tr(lang, "Ține minte parola pe acest calculator", "Remember the password on this computer"))
-                .subtitle(tr(
-                    lang,
-                    "În portofelul de chei: se deschide odată cu sesiunea (parola de la pornirea calculatorului), iar Lanruj nu o mai cere la pornire.",
-                    "In the keyring: it opens with your session (the login password), and Lanruj no longer asks at startup.",
-                ))
+                .title(tr(lang, "app-remember-the-password-on-this"))
+                .subtitle(tr(lang, "app-in-the-keyring-it-opens"))
                 .active(s.remember)
                 .build();
             let (weak, busy) = (Rc::downgrade(self), Rc::new(Cell::new(false)));
@@ -1865,9 +1825,9 @@ impl App {
                 // Pornit: e nevoie de parola jurnalului, ca să fie pusă în portofel.
                 let (r2, busy2) = (r.clone(), busy.clone());
                 app.ask_password_then(
-                    tr(app.lang, "Ține minte parola", "Remember the password"),
-                    tr(app.lang, "Scrie parola jurnalului; ea se pune în portofelul de chei.", "Type the journal password; it goes into the keyring."),
-                    tr(app.lang, "Ține minte", "Remember"),
+                    tr(app.lang, "app-remember-the-password"),
+                    tr(app.lang, "app-type-the-journal-password-it"),
+                    tr(app.lang, "app-remember"),
                     move |app, secret| {
                         app.settings.borrow_mut().remember = true;
                         app.apply_settings();
@@ -1883,7 +1843,7 @@ impl App {
             lk.add(&remember);
         }
         let auto = adw::SwitchRow::builder()
-            .title(tr(lang, "Pornește odată cu calculatorul", "Start with the computer"))
+            .title(tr(lang, "app-start-with-the-computer"))
             .active(incuiere::autostart())
             .build();
         let weak = Rc::downgrade(self);
@@ -1897,20 +1857,16 @@ impl App {
 
         // Criptarea.
         let cr = adw::PreferencesGroup::builder()
-            .title(tr(lang, "Criptarea", "Encryption"))
-            .description(tr(
-                lang,
-                "Fișierele jurnalului sunt criptate cu o parolă, pe care Lanruj o cere la pornire. Copiile de siguranță ale unui jurnal criptat sunt și ele criptate.",
-                "The journal files are encrypted with a password, which Lanruj asks for at startup. Backups of an encrypted journal are encrypted too.",
-            ))
+            .title(tr(lang, "app-encryption"))
+            .description(tr(lang, "app-the-journal-files-are-encrypted"))
             .build();
         let on = lanruj_core::crypt::enabled(self.journal.root());
         let state_row = adw::ActionRow::builder()
-            .title(if on { tr(lang, "Jurnalul e criptat", "The journal is encrypted") } else { tr(lang, "Jurnalul nu e criptat", "The journal is not encrypted") })
+            .title(if on { tr(lang, "app-the-journal-is-encrypted") } else { tr(lang, "app-the-journal-is-not-encrypted") })
             .subtitle(if on {
-                tr(lang, "Fișierele se pot citi doar cu Lanruj și cu parola", "The files can be read only with Lanruj and the password")
+                tr(lang, "app-the-files-can-be-read")
             } else {
-                tr(lang, "Fișierele se pot citi și cu alte programe", "The files can be read with other programs too")
+                tr(lang, "app-the-files-can-be-read-2")
             })
             .build();
         let close_prefs = {
@@ -1920,8 +1876,8 @@ impl App {
             }
         };
         if on {
-            let change = gtk::Button::builder().label(tr(lang, "Schimbă parola…", "Change password…")).valign(gtk::Align::Center).build();
-            let off = gtk::Button::builder().label(tr(lang, "Oprește…", "Turn off…")).valign(gtk::Align::Center).css_classes(["destructive-action"]).build();
+            let change = gtk::Button::builder().label(tr(lang, "app-change-password")).valign(gtk::Align::Center).build();
+            let off = gtk::Button::builder().label(tr(lang, "app-turn-off")).valign(gtk::Align::Center).css_classes(["destructive-action"]).build();
             state_row.add_suffix(&change);
             state_row.add_suffix(&off);
             let weak = Rc::downgrade(self);
@@ -1939,7 +1895,7 @@ impl App {
                 }
             });
         } else {
-            let start = gtk::Button::builder().label(tr(lang, "Criptează…", "Encrypt…")).valign(gtk::Align::Center).build();
+            let start = gtk::Button::builder().label(tr(lang, "app-encrypt")).valign(gtk::Align::Center).build();
             state_row.add_suffix(&start);
             let weak = Rc::downgrade(self);
             let cp = close_prefs.clone();
@@ -1954,10 +1910,10 @@ impl App {
         safety.add(&cr);
 
         let lg = adw::PreferencesGroup::builder()
-            .title(tr(lang, "Limba", "Language"))
-            .description(tr(lang, "Aplicația se redeschide în limba aleasă.", "The app reopens in the chosen language."))
+            .title(tr(lang, "app-language"))
+            .description(tr(lang, "app-the-app-reopens-in-the"))
             .build();
-        lg.add(&combo(self, tr(lang, "Limba aplicației", "App language"), &setari::LANGS, s.lang, |st, v| st.lang = v, |app| {
+        lg.add(&combo(self, tr(lang, "app-app-language"), &setari::LANGS, s.lang, |st, v| st.lang = v, |app| {
             // Fereastra se reface, cu noua limbă, după ce se închide dialogul.
             let weak = Rc::downgrade(app);
             glib::idle_add_local_once(move || {
@@ -2250,14 +2206,14 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     // Bara laterală
     let today_count = gtk::Label::builder().css_classes(["dim-label", "caption"]).build();
     let nav = gtk::ListBox::builder().css_classes(["navigation-sidebar"]).build();
-    let soon = tr(lang, "Vine într-un pas următor", "Coming in a later step");
+    let soon = tr(lang, "app-coming-in-a-later-step");
     let built = [
-        nav_row("document-edit-symbolic", tr(lang, "Pagina zilei", "Day"), Some(&today_count)),
-        nav_row("accessories-text-editor-symbolic", tr(lang, "Jurnal", "Journal"), None),
-        nav_row("view-dual-symbolic", tr(lang, "Pagina săptămânii", "Week"), None),
-        nav_row("view-grid-symbolic", tr(lang, "Pagina lunii", "Month"), None),
-        nav_row("task-due-symbolic", tr(lang, "Planuri", "Future log"), None),
-        nav_row("view-sort-ascending-symbolic", tr(lang, "Monitorizare", "Tracking"), None),
+        nav_row("document-edit-symbolic", tr(lang, "app-day"), Some(&today_count)),
+        nav_row("accessories-text-editor-symbolic", tr(lang, "cautare-journal"), None),
+        nav_row("view-dual-symbolic", tr(lang, "app-week"), None),
+        nav_row("view-grid-symbolic", tr(lang, "app-month"), None),
+        nav_row("task-due-symbolic", tr(lang, "cautare-future-log"), None),
+        nav_row("view-sort-ascending-symbolic", tr(lang, "cautare-tracking"), None),
         nav_row("view-list-bullet-symbolic", "Index", None),
     ];
     let rows: Vec<gtk::ListBoxRow> = built.iter().map(|(r, _, _)| r.clone()).collect();
@@ -2266,7 +2222,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     for (i, r) in rows.iter().enumerate() {
         if !matches!(i, 0..=6) {
             r.set_sensitive(false);
-            r.set_tooltip_text(Some(if i == 4 { tr(lang, "În versiunea a doua", "In version two") } else { soon }));
+            r.set_tooltip_text(Some(if i == 4 { tr(lang, "app-in-version-two") } else { soon }));
         }
         nav.append(r);
     }
@@ -2293,7 +2249,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         .child(&notes_count)
         .popover(&gtk::Popover::builder().child(&pop_scroll).build())
         .direction(gtk::ArrowType::Right)
-        .tooltip_text(tr(lang, "Biletele", "Notes"))
+        .tooltip_text(tr(lang, "app-notes"))
         .halign(gtk::Align::Center)
         .margin_top(6)
         .visible(false)
@@ -2319,50 +2275,50 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         }
         m
     };
-    let first = section(&[(tr(lang, "Caută în jurnal", "Search the journal"), "win.search")]);
-    first.append_submenu(Some(tr(lang, "Pagina", "Page")), &section(&[
-        (tr(lang, "Azi", "Today"), "win.today"),
-        (tr(lang, "Mergi la data…", "Go to date…"), "win.goto"),
-        (tr(lang, "Pagina de dinainte", "Previous page"), "win.prev"),
-        (tr(lang, "Pagina de după", "Next page"), "win.next"),
-        (tr(lang, "Migrează", "Migrate"), "win.migrate"),
-        (tr(lang, "Adaugă ziua în index", "Add the day to the index"), "win.index-add"),
-        (tr(lang, "Bilet nou", "New note"), "win.idea"),
+    let first = section(&[(tr(lang, "cautare-search-the-journal"), "win.search")]);
+    first.append_submenu(Some(tr(lang, "app-page")), &section(&[
+        (tr(lang, "app-today"), "win.today"),
+        (tr(lang, "app-go-to-date"), "win.goto"),
+        (tr(lang, "app-previous-page"), "win.prev"),
+        (tr(lang, "app-next-page"), "win.next"),
+        (tr(lang, "app-migrate"), "win.migrate"),
+        (tr(lang, "app-add-the-day-to-the"), "win.index-add"),
+        (tr(lang, "bilete-new-note"), "win.idea"),
     ]));
-    first.append_submenu(Some(tr(lang, "Fereastra", "Window")), &section(&[
-        (tr(lang, "Ecran complet", "Full screen"), "win.fullscreen"),
-        (tr(lang, "Strânge sau întinde bara laterală", "Collapse or expand the sidebar"), "win.sidebar"),
-        (tr(lang, "Mărește sau micșorează fereastra", "Maximize or restore the window"), "win.maximize"),
-        (tr(lang, "Închide fereastra", "Close Window"), "window.close"),
+    first.append_submenu(Some(tr(lang, "app-window")), &section(&[
+        (tr(lang, "app-full-screen"), "win.fullscreen"),
+        (tr(lang, "app-collapse-or-expand-the-sidebar"), "win.sidebar"),
+        (tr(lang, "app-maximize-or-restore-the-window"), "win.maximize"),
+        (tr(lang, "app-close-window"), "window.close"),
     ]));
-    first.append_submenu(Some(tr(lang, "Exportă și tipărește", "Export and print")), &section(&[
-        (tr(lang, "Pagina ca PDF…", "Page as PDF…"), "win.export-pdf"),
-        (tr(lang, "Mai multe zile ca PDF…", "Several days as PDF…"), "win.export-pdf-days"),
-        (tr(lang, "Tipărește pagina…", "Print the page…"), "win.print"),
-        (tr(lang, "Tipărește mai multe zile…", "Print several days…"), "win.print-days"),
-        (tr(lang, "Tot jurnalul ca arhivă zip…", "The whole journal as zip…"), "win.export-zip"),
+    first.append_submenu(Some(tr(lang, "app-export-and-print")), &section(&[
+        (tr(lang, "app-page-as-pdf"), "win.export-pdf"),
+        (tr(lang, "app-several-days-as-pdf"), "win.export-pdf-days"),
+        (tr(lang, "app-print-the-page"), "win.print"),
+        (tr(lang, "app-print-several-days"), "win.print-days"),
+        (tr(lang, "app-the-whole-journal-as-zip"), "win.export-zip"),
     ]));
     menu.append_section(None, &first);
-    let second = section(&[(tr(lang, "Setări", "Preferences"), "win.preferences")]);
-    second.append_submenu(Some(tr(lang, "Ajutor", "Help")), &section(&[
-        (tr(lang, "Ghid", "Guide"), "win.guide"),
-        (tr(lang, "Scurtături de taste", "Keyboard Shortcuts"), "win.shortcuts"),
-        (tr(lang, "Despre Lanruj", "About Lanruj"), "app.about"),
+    let second = section(&[(tr(lang, "app-preferences"), "win.preferences")]);
+    second.append_submenu(Some(tr(lang, "app-help")), &section(&[
+        (tr(lang, "ghid-guide"), "win.guide"),
+        (tr(lang, "app-keyboard-shortcuts"), "win.shortcuts"),
+        (tr(lang, "app-about-lanruj"), "app.about"),
     ]));
     menu.append_section(None, &second);
-    menu.append_section(None, &section(&[(tr(lang, "Ieșire", "Quit"), "app.quit")]));
+    menu.append_section(None, &section(&[(tr(lang, "app-quit"), "app.quit")]));
     let side_header = adw::HeaderBar::builder().show_end_title_buttons(false).show_start_title_buttons(false).build();
     let side_title = gtk::Label::builder().label("Lanruj").css_classes(["heading"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
     side_header.set_title_widget(Some(&side_title));
     let toggle = gtk::Button::builder()
         .icon_name("sidebar-show-symbolic")
         .action_name("win.sidebar")
-        .tooltip_text(tr(lang, "Strânge sau întinde bara laterală (F9)", "Collapse or expand the sidebar (F9)"))
+        .tooltip_text(tr(lang, "app-collapse-or-expand-the-sidebar-2"))
         .build();
     side_header.pack_start(&toggle);
     let search = gtk::Button::from_icon_name("edit-find-symbolic");
     search.set_action_name(Some("win.search"));
-    search.set_tooltip_text(Some(tr(lang, "Caută în tot jurnalul (Ctrl+F)", "Search the whole journal (Ctrl+F)")));
+    search.set_tooltip_text(Some(tr(lang, "app-search-the-whole-journal-ctrl")));
     side_header.pack_end(&search);
     hide_when_compact.push(search.clone().upcast());
     hide_when_compact.push(cal_box.clone().upcast());
@@ -2373,7 +2329,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     side_view.add_css_class("sidebar-pane");
 
     // Caietul
-    let placeholder = tr(lang, "Scrie aici: . sarcină, o eveniment, - notă, apoi Enter", "Write here: . task, o event, - note, then Enter");
+    let placeholder = tr(lang, "app-write-here-task-o-event");
     let left = Page::new(Side::Left, true, placeholder);
     let right = Page::new(Side::Right, true, placeholder);
     let caiet = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -2397,7 +2353,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     let exit_full = gtk::Button::builder()
         .icon_name("view-restore-symbolic")
         .action_name("win.fullscreen")
-        .tooltip_text(tr(lang, "Ieși din ecranul complet (Esc)", "Leave full screen (Esc)"))
+        .tooltip_text(tr(lang, "app-leave-full-screen-esc"))
         .halign(gtk::Align::End)
         .valign(gtk::Align::Start)
         .margin_top(10)
@@ -2414,12 +2370,12 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     header.set_title_widget(Some(&title));
     let prev = gtk::Button::from_icon_name("go-previous-symbolic");
     prev.set_action_name(Some("win.prev"));
-    prev.set_tooltip_text(Some(tr(lang, "Ziua de dinainte (Alt+←)", "Previous day (Alt+←)")));
+    prev.set_tooltip_text(Some(tr(lang, "app-previous-day-alt")));
     header.pack_start(&prev);
     let today_button = gtk::Button::builder()
-        .label(tr(lang, "Azi", "Today"))
+        .label(tr(lang, "app-today"))
         .action_name("win.today")
-        .tooltip_text(tr(lang, "Înapoi la azi, în aceeași secțiune (Alt+Home)", "Back to today, in the same section (Alt+Home)"))
+        .tooltip_text(tr(lang, "app-back-to-today-in-the-2"))
         .visible(false)
         .build();
     header.pack_start(&today_button);
@@ -2440,9 +2396,9 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     }
     header.pack_end(&menu_button);
     // Ecranul complet (fără marginile ferestrei) și ideea rapidă.
-    let full = gtk::Button::builder().icon_name("view-fullscreen-symbolic").action_name("win.fullscreen").tooltip_text(tr(lang, "Ecran complet (Shift+F11)", "Full screen (Shift+F11)")).build();
+    let full = gtk::Button::builder().icon_name("view-fullscreen-symbolic").action_name("win.fullscreen").tooltip_text(tr(lang, "app-full-screen-shift-f11")).build();
     header.pack_end(&full);
-    let idea = gtk::Button::builder().icon_name("lanruj-idee-symbolic").action_name("win.idea").tooltip_text(tr(lang, "Bilet nou (Ctrl+N)", "New note (Ctrl+N)")).build();
+    let idea = gtk::Button::builder().icon_name("lanruj-idee-symbolic").action_name("win.idea").tooltip_text(tr(lang, "app-new-note-ctrl-n")).build();
     header.pack_end(&idea);
     {
         let full = full.clone();
@@ -2452,22 +2408,22 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     }
     let next = gtk::Button::from_icon_name("go-next-symbolic");
     next.set_action_name(Some("win.next"));
-    next.set_tooltip_text(Some(tr(lang, "Ziua de după (Alt+→)", "Next day (Alt+→)")));
+    next.set_tooltip_text(Some(tr(lang, "app-next-day-alt")));
     header.pack_end(&next);
     let migrate = gtk::Button::builder()
-        .child(&adw::ButtonContent::builder().icon_name("go-jump-symbolic").label(tr(lang, "Migrează", "Migrate")).build())
+        .child(&adw::ButtonContent::builder().icon_name("go-jump-symbolic").label(tr(lang, "app-migrate")).build())
         .action_name("win.migrate")
-        .tooltip_text(tr(lang, "Triază sarcinile neterminate ale zilei (Ctrl+M)", "Sort the day's unfinished tasks (Ctrl+M)"))
+        .tooltip_text(tr(lang, "app-sort-the-days-unfinished-tasks"))
         .build();
     header.pack_end(&migrate);
     // Antetul din timpul migrării
     let later = gtk::Button::builder()
-        .label(tr(lang, "Mai târziu", "Later"))
-        .tooltip_text(tr(lang, "Oprește migrarea; ce ai ales rămâne (Esc)", "Stop the migration; your choices stay (Esc)"))
+        .label(tr(lang, "app-later"))
+        .tooltip_text(tr(lang, "app-stop-the-migration-your-choices"))
         .visible(false)
         .build();
     header.pack_start(&later);
-    let done_button = gtk::Button::builder().label(tr(lang, "Gata", "Done")).visible(false).build();
+    let done_button = gtk::Button::builder().label(tr(lang, "app-done")).visible(false).build();
     header.pack_end(&done_button);
     let progress = gtk::Box::builder().spacing(4).visible(false).valign(gtk::Align::Center).build();
     progress.add_css_class("progres");
@@ -2618,7 +2574,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     a.connect_activate(move |_, _| {
         let Some(s) = weak.upgrade() else { return };
         let lang = s.lang;
-        let dialog = adw::Dialog::builder().title(tr(lang, "Mergi la data…", "Go to date…")).content_width(340).build();
+        let dialog = adw::Dialog::builder().title(tr(lang, "app-go-to-date")).content_width(340).build();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
         b.set_margin_top(6);
         b.set_margin_bottom(12);
@@ -2633,8 +2589,8 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         // Butonul deschide ziua aleasă (schimbarea lunii din săgeți nu deschide nimic).
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         row.set_halign(gtk::Align::End);
-        let today_b = gtk::Button::with_label(tr(lang, "Azi", "Today"));
-        let open_b = gtk::Button::builder().label(tr(lang, "Deschide ziua", "Open the day")).css_classes(["suggested-action"]).build();
+        let today_b = gtk::Button::with_label(tr(lang, "app-today"));
+        let open_b = gtk::Button::builder().label(tr(lang, "app-open-the-day")).css_classes(["suggested-action"]).build();
         row.append(&today_b);
         row.append(&open_b);
         b.append(&row);
@@ -2824,7 +2780,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             }
         });
         // Agrafa: poze și fișiere.
-        q.set_icon_tooltip_text(gtk::EntryIconPosition::Secondary, Some(tr(lang, "Poze și fișiere (le poți și trage în pagină)", "Pictures and files (you can also drag them onto the page)")));
+        q.set_icon_tooltip_text(gtk::EntryIconPosition::Secondary, Some(tr(lang, "app-pictures-and-files-you-can")));
         let weak = Rc::downgrade(&state);
         q.connect_icon_release(move |_, pos| {
             if pos == gtk::EntryIconPosition::Secondary
@@ -2844,7 +2800,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             let Ok(list) = value.get::<gtk::gdk::FileList>() else { return false };
             let page = if is_left { &s.left } else { &s.right };
             let Some(r) = page.current.get() else {
-                s.toast(tr(s.lang, "Pozele se pun pe o zi sau pe o pagină cu intrări.", "Pictures go on a day or a page with entries."));
+                s.toast(tr(s.lang, "app-pictures-go-on-a-day"));
                 return false;
             };
             let files: Vec<std::path::PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
@@ -2956,38 +2912,26 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
             .copyright("© 2026 ThinkRoot")
             // Licența scrisă de noi: cu un tip cunoscut (Gpl30), GNOME adaugă singur textul despre garanție.
             .license_type(gtk::License::Custom)
-            .license(tr(
-                l,
-                "Lanruj este software liber, publicat sub <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">Licența Publică Generală GNU, versiunea 3 sau mai nouă</a>.",
-                "Lanruj is free software, released under the <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License, version 3 or later</a>.",
-            ))
+            .license(tr(l, "app-lanruj-is-free-software-released"))
             .support_url("mailto:contact@thinkopen.ro")
             .build();
-        let fonts: Vec<&str> = fonturi::FONTS.iter().map(|f| f.ro).collect();
+        let fonts: Vec<&str> = fonturi::FONTS.iter().map(|f| f.name).collect();
         d.add_legal_section(
-            tr(l, "Fonturile", "Fonts"),
+            tr(l, "app-fonts"),
             None,
             gtk::License::Custom,
             Some(&format!(
                 "{} {}.\n\n{}",
-                tr(l, "Lanruj vine cu fonturile", "Lanruj comes with the fonts"),
+                tr(l, "app-lanruj-comes-with-the-fonts"),
                 fonts.join(", "),
-                tr(
-                    l,
-                    "Sunt publicate de autorii lor sub <a href=\"https://openfontlicense.org\">SIL Open Font License 1.1</a>; licențele lor sunt în codul sursă, în dosarul data/fonts.",
-                    "They are published by their authors under the <a href=\"https://openfontlicense.org\">SIL Open Font License 1.1</a>; their licences are in the source code, in the data/fonts folder.",
-                ),
+                tr(l, "app-they-are-published-by-their"),
             )),
         );
         d.add_legal_section(
-            tr(l, "Metoda Bullet Journal", "The Bullet Journal method"),
+            tr(l, "app-the-bullet-journal-method"),
             None,
             gtk::License::Custom,
-            Some(tr(
-                l,
-                "Metoda Bullet Journal a fost creată de Ryder Carroll. Lanruj este o aplicație independentă și nu are legătură cu metoda sau cu autorul ei.",
-                "The Bullet Journal method was created by Ryder Carroll. Lanruj is an independent app and is not affiliated with it or its creator.",
-            )),
+            Some(tr(l, "app-the-bullet-journal-method-was")),
         );
         d.present(Some(&s.window));
     });

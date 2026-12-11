@@ -107,7 +107,7 @@ impl Sheet {
 
     fn head(&self, cr: &cairo::Context, what: &str) -> f64 {
         let title = self.lang.month_title(self.y, self.m);
-        text(cr, M, M, &format!("{} · {what}", tr(self.lang, "Monitorizare", "Tracking")).to_uppercase(), 8.0, true, MUTED, None, false);
+        text(cr, M, M, &format!("{} · {what}", tr(self.lang, "cautare-tracking")).to_uppercase(), 8.0, true, MUTED, None, false);
         text(cr, M, M + 12.0, &title, 18.0, true, INK, None, false);
         line(cr, M, M + 40.0, W - M, M + 40.0, INK, 1.2);
         M + 50.0
@@ -127,7 +127,7 @@ impl Sheet {
     /// O foaie cu activități; pe prima stau și somnul, cu graficul lui.
     fn activities(&self, cr: &cairo::Context, acts: &[&Activity], with_sleep: bool) {
         let lang = self.lang;
-        let mut top = self.head(cr, if with_sleep { tr(lang, "Activități și somn", "Activities and sleep") } else { tr(lang, "Activități", "Activities") });
+        let mut top = self.head(cr, if with_sleep { tr(lang, "tiparire-activities-and-sleep") } else { tr(lang, "activitati-activities") });
         let days = self.days();
         // Coloanele: ziua, activitățile, somnul (noaptea, ziua).
         let day_w = 44.0;
@@ -161,16 +161,13 @@ impl Sheet {
             x += act_w;
         }
         if with_sleep {
-            text(cr, x + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "noaptea", "night")), 7.5, true, INK, Some(sleep_w - 4.0), true);
-            text(cr, x + sleep_w + 2.0, top, &format!("{}\n{}", tr(lang, "Somn", "Sleep"), tr(lang, "ziua", "day")), 7.5, true, INK, Some(sleep_w - 4.0), true);
+            text(cr, x + 2.0, top, &format!("{}\n{}", tr(lang, "activitati-sleep"), tr(lang, "tiparire-night")), 7.5, true, INK, Some(sleep_w - 4.0), true);
+            text(cr, x + sleep_w + 2.0, top, &format!("{}\n{}", tr(lang, "activitati-sleep"), tr(lang, "tiparire-day")), 7.5, true, INK, Some(sleep_w - 4.0), true);
         }
         let table_right = x + 2.0 * sleep_w;
         let mut y = top + head_h;
         line(cr, M, y, table_right, y, INK, 0.8);
-        let names = match lang {
-            Lang::Ro => ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"],
-            Lang::En => ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
-        };
+        let names = crate::day_names(lang, "zile-doua-litere");
         for d in &days {
             let weekend = d.weekday().num_days_from_monday() >= 5;
             if weekend {
@@ -206,12 +203,12 @@ impl Sheet {
         }
         // Totalurile activităților, sub coloane.
         let mut x = M + day_w;
-        text(cr, M + 2.0, y + 3.0, tr(lang, "Total", "Total"), 7.5, true, INK, None, false);
+        text(cr, M + 2.0, y + 3.0, tr(lang, "monitorizare-total"), 7.5, true, INK, None, false);
         let mut total_h: f64 = 12.0;
         let mut legend = Vec::new();
         for c in self.t.activity_counts().iter().filter(|c| acts.contains(&&c.activity)) {
             let a = &c.activity;
-            let mut s = if a.counted() { self.amount(a, c.sum) } else { lang.count(c.days, tr(lang, "zi", "day"), tr(lang, "zile", "days")) };
+            let mut s = if a.counted() { self.amount(a, c.sum) } else { lang.count(c.days, tr(lang, "tiparire-day-2"), tr(lang, "tiparire-days")) };
             if c.marks > 0 {
                 s = if c.days == 0 { format!("{} x", c.marks) } else { format!("{s}\n+ {} x", c.marks) };
             }
@@ -241,8 +238,8 @@ impl Sheet {
         // Graficul somnului.
         let chart_top = y + 20.0;
         let chart_h = (H - M - 20.0 - chart_top).clamp(60.0, 150.0);
-        let title = tr(lang, "Somnul lunii (noaptea jos, ziua deasupra)", "Sleep this month (night below, day above)");
-        let total = if night + day > 0 { format!(" · {}: {} h", tr(lang, "total", "total"), duration(night + day)) } else { String::new() };
+        let title = tr(lang, "tiparire-sleep-this-month-night-below");
+        let total = if night + day > 0 { format!(" · {}: {} h", tr(lang, "tiparire-total"), duration(night + day)) } else { String::new() };
         text(cr, M, chart_top - 18.0, &format!("{title}{total}"), 8.0, true, MUTED, None, false);
         let left = M + 22.0;
         let width = W - M - left;
@@ -276,14 +273,11 @@ impl Sheet {
 
     fn work(&self, cr: &cairo::Context) {
         let lang = self.lang;
-        let mut y = self.head(cr, tr(lang, "Serviciu", "Work"));
+        let mut y = self.head(cr, tr(lang, "activitati-work"));
         // Calendarul: 7 coloane, câte o căsuță pe zi.
         let cw = (W - 2.0 * M) / 7.0;
         let ch = 52.0;
-        let names = match lang {
-            Lang::Ro => ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"],
-            Lang::En => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-        };
+        let names = crate::day_names(lang, "zile-intregi");
         for (i, n) in names.iter().enumerate() {
             text(cr, M + cw * i as f64, y, n, 7.5, true, if i >= 5 { RED } else { MUTED }, Some(cw), true);
         }
@@ -314,9 +308,9 @@ impl Sheet {
             let mut ty = cy + 17.0;
             for it in &items {
                 let (s, c) = match it {
-                    WorkOnDay::Day(Shift::Service, _) => (tr(lang, "Serviciu", "Duty").to_string(), INK),
-                    WorkOnDay::Day(Shift::Reserve, _) => (tr(lang, "Rezervă", "Standby").to_string(), (0.48, 0.31, 0.63)),
-                    WorkOnDay::Day(Shift::Leave, _) => (tr(lang, "Concediu", "Leave").to_string(), (0.18, 0.55, 0.34)),
+                    WorkOnDay::Day(Shift::Service, _) => (tr(lang, "monitorizare-duty").to_string(), INK),
+                    WorkOnDay::Day(Shift::Reserve, _) => (tr(lang, "monitorizare-standby").to_string(), (0.48, 0.31, 0.63)),
+                    WorkOnDay::Day(Shift::Leave, _) => (tr(lang, "monitorizare-leave").to_string(), (0.18, 0.55, 0.34)),
                     WorkOnDay::Overtime(span, _) => (format!("+{}", span.text()), OCHRE),
                 };
                 ty += text(cr, cx + 4.0, ty, &s, 7.5, true, c, Some(cw - 8.0), false);
@@ -328,11 +322,11 @@ impl Sheet {
         let tot = self.t.totals();
         let h = |m: u32| if m.is_multiple_of(60) { format!("{} h", m / 60) } else { format!("{} h {} min", m / 60, m % 60) };
         let rows = [
-            (tr(lang, "Servicii", "Duties"), format!("{} ({} h)", tot.shifts, tot.shifts * Shift::HOURS)),
-            (tr(lang, "Rezerve", "Standbys"), tot.reserve.to_string()),
-            (tr(lang, "Ore suplimentare", "Overtime"), h(tot.overtime)),
-            (tr(lang, "Zile de concediu", "Days of leave"), tot.leave.to_string()),
-            (tr(lang, "Total ore lucrate", "Total hours worked"), h(tot.worked())),
+            (tr(lang, "tiparire-duties"), format!("{} ({} h)", tot.shifts, tot.shifts * Shift::HOURS)),
+            (tr(lang, "tiparire-standbys"), tot.reserve.to_string()),
+            (tr(lang, "monitorizare-overtime"), h(tot.overtime)),
+            (tr(lang, "tiparire-days-of-leave"), tot.leave.to_string()),
+            (tr(lang, "monitorizare-total-hours-worked"), h(tot.worked())),
         ];
         let half = (W - 2.0 * M) / 2.0;
         for (i, (k, v)) in rows.iter().enumerate() {
@@ -347,17 +341,17 @@ impl Sheet {
         if !notes.is_empty() {
             line(cr, M, y, W - M, y, INK, 0.8);
             y += 6.0;
-            text(cr, M, y, tr(lang, "Notele lunii", "This month's notes"), 9.0, true, MUTED, None, false);
+            text(cr, M, y, tr(lang, "monitorizare-this-months-notes"), 9.0, true, MUTED, None, false);
             y += 16.0;
             for (d, it) in notes {
                 if y > H - M - 20.0 {
                     break;
                 }
                 let (what, note) = match it {
-                    WorkOnDay::Day(Shift::Service, n) => (tr(lang, "Serviciu", "Duty").to_string(), n),
-                    WorkOnDay::Day(Shift::Reserve, n) => (tr(lang, "Rezervă", "Standby").to_string(), n),
-                    WorkOnDay::Day(Shift::Leave, n) => (tr(lang, "Concediu", "Leave").to_string(), n),
-                    WorkOnDay::Overtime(span, n) => (format!("{} {}", tr(lang, "Ore suplimentare", "Overtime"), span.text()), n),
+                    WorkOnDay::Day(Shift::Service, n) => (tr(lang, "monitorizare-duty").to_string(), n),
+                    WorkOnDay::Day(Shift::Reserve, n) => (tr(lang, "monitorizare-standby").to_string(), n),
+                    WorkOnDay::Day(Shift::Leave, n) => (tr(lang, "monitorizare-leave").to_string(), n),
+                    WorkOnDay::Overtime(span, n) => (format!("{} {}", tr(lang, "monitorizare-overtime"), span.text()), n),
                 };
                 text(cr, M, y, &format!("{d} · {what}"), 8.5, true, INK, Some(150.0), false);
                 y += text(cr, M + 160.0, y, &note, 8.5, false, INK, Some(W - 2.0 * M - 160.0), false).max(12.0) + 4.0;

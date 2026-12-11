@@ -115,9 +115,9 @@ impl App {
         }
         note.set_cursor_from_name(Some(if place == Place::Popover { "pointer" } else { "grab" }));
         note.set_tooltip_text(Some(match place {
-            Place::Page(..) => tr(lang, "Trage ca să-l muți; clic ca să-l editezi; clic dreapta pentru mai multe", "Drag to move; click to edit; right-click for more"),
-            Place::Side => tr(lang, "Trage-l pe pagină; clic ca să-l editezi; clic dreapta pentru mai multe", "Drag it onto the page; click to edit; right-click for more"),
-            Place::Popover => tr(lang, "Clic ca să-l editezi; clic dreapta pentru mai multe", "Click to edit; right-click for more"),
+            Place::Page(..) => tr(lang, "bilete-drag-to-move-click-to"),
+            Place::Side => tr(lang, "bilete-drag-it-onto-the-page"),
+            Place::Popover => tr(lang, "bilete-click-to-edit-right-click"),
         }));
         let text = gtk::Label::builder()
             .label(&n.text)
@@ -133,7 +133,7 @@ impl App {
             .icon_name("window-close-symbolic")
             .css_classes(["flat", "circular", "sterge-bilet"])
             .valign(gtk::Align::Start)
-            .tooltip_text(tr(lang, "Șterge biletul", "Delete the note"))
+            .tooltip_text(tr(lang, "bilete-delete-the-note"))
             .build();
         let weak = Rc::downgrade(self);
         del.connect_clicked(move |_| {
@@ -242,11 +242,11 @@ impl App {
         let pop = gtk::Popover::new();
         let menu = gtk::Box::new(gtk::Orientation::Vertical, 2);
         let item = |label: &str| gtk::Button::builder().label(label).css_classes(["flat"]).build();
-        let edit = item(tr(lang, "Editează", "Edit"));
-        let to_day = item(tr(lang, "Pune în ziua de azi", "Put into today's page"));
-        let remove = item(tr(lang, "Șterge", "Delete"));
+        let edit = item(tr(lang, "bilete-edit"));
+        let to_day = item(tr(lang, "bilete-put-into-todays-page"));
+        let remove = item(tr(lang, "bilete-delete"));
         let on_page = matches!(place, Place::Page(..));
-        let move_it = item(if on_page { tr(lang, "Mută în bara laterală", "Move to the sidebar") } else { tr(lang, "Lipește pe pagină", "Stick on the page") });
+        let move_it = item(if on_page { tr(lang, "bilete-move-to-the-sidebar") } else { tr(lang, "bilete-stick-on-the-page") });
         for b in [&edit, &move_it, &to_day, &remove] {
             b.child().and_then(|c| c.downcast::<gtk::Label>().ok()).inspect(|l| l.set_xalign(0.0));
             menu.append(b);
@@ -289,7 +289,7 @@ impl App {
                 Ok(_) => {
                     app.refresh();
                     app.refresh_notes();
-                    app.toast(tr(app.lang, "Biletul e acum o idee în ziua de azi.", "The note is now an idea in today's page."));
+                    app.toast(tr(app.lang, "bilete-the-note-is-now-an"));
                 }
                 Err(e) => app.error(&e),
             }
@@ -321,7 +321,7 @@ impl App {
         }
         self.refresh_notes();
         let Some(note) = removed else { return };
-        let t = adw::Toast::builder().title(tr(self.lang, "Biletul a fost șters", "The note was deleted")).button_label(tr(self.lang, "Anulează", "Undo")).build();
+        let t = adw::Toast::builder().title(tr(self.lang, "bilete-the-note-was-deleted")).button_label(tr(self.lang, "bilete-undo")).build();
         let weak = Rc::downgrade(self);
         t.connect_button_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -344,7 +344,7 @@ impl App {
     pub(crate) fn edit_note(self: &Rc<Self>, which: Option<usize>) {
         let lang = self.lang;
         let old = which.and_then(|i| self.journal.load_notes().ok().and_then(|n| n.get(i).cloned()));
-        let d = adw::Dialog::builder().title(if which.is_some() { tr(lang, "Biletul", "The note") } else { tr(lang, "Bilet nou", "New note") }).content_width(400).build();
+        let d = adw::Dialog::builder().title(if which.is_some() { tr(lang, "bilete-the-note") } else { tr(lang, "bilete-new-note") }).content_width(400).build();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
         b.set_margin_top(4);
         b.set_margin_bottom(14);
@@ -357,11 +357,7 @@ impl App {
         b.append(&view);
         b.append(
             &gtk::Label::builder()
-                .label(tr(
-                    lang,
-                    "Enter salvează; Shift+Enter trece pe rândul următor. Biletul stă în bara laterală până îl ștergi; îl poți trage pe pagină.",
-                    "Enter saves; Shift+Enter starts a new line. The note stays in the sidebar until you delete it; you can drag it onto the page.",
-                ))
+                .label(tr(lang, "bilete-enter-saves-shift-enter-starts"))
                 .wrap(true)
                 .xalign(0.0)
                 .css_classes(["dim-label", "caption"])
@@ -369,8 +365,8 @@ impl App {
         );
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_halign(gtk::Align::End);
-        let discard = gtk::Button::with_label(tr(lang, "Renunță", "Discard"));
-        let save = gtk::Button::builder().label(tr(lang, "Salvează", "Save")).css_classes(["suggested-action"]).build();
+        let discard = gtk::Button::with_label(tr(lang, "bilete-discard"));
+        let save = gtk::Button::builder().label(tr(lang, "activitati-save")).css_classes(["suggested-action"]).build();
         row.append(&discard);
         row.append(&save);
         b.append(&row);

@@ -176,7 +176,7 @@ impl Wizard {
         bottom.set_margin_start(24);
         bottom.set_margin_end(24);
         bottom.set_margin_bottom(18);
-        let back = gtk::Button::with_label(tr(lang, "Înapoi", "Back"));
+        let back = gtk::Button::with_label(tr(lang, "prima-back"));
         back.set_visible(step > 0);
         bottom.append(&back);
         let dots = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -192,7 +192,7 @@ impl Wizard {
         bottom.append(&dots);
         let last = step >= self.last_step();
         let next = gtk::Button::builder()
-            .label(if last { tr(lang, "Începe", "Start") } else { tr(lang, "Mai departe", "Next") })
+            .label(if last { tr(lang, "prima-start") } else { tr(lang, "prima-next") })
             .css_classes(["suggested-action", "pill"])
             .build();
         bottom.append(&next);
@@ -236,16 +236,12 @@ impl Wizard {
         let lang = self.lang();
         let c = self.choice.borrow();
         match step {
-            0 if crate::actualizari::available() && c.updates.is_none() => Some(tr(lang, "Alege dacă Lanruj verifică versiunile noi.", "Choose whether Lanruj checks for new versions.").into()),
+            0 if crate::actualizari::available() && c.updates.is_none() => Some(tr(lang, "prima-choose-whether-lanruj-checks-for").into()),
             2 if c.encrypt && c.password.chars().count() < 8 => Some(
-                tr(
-                    lang,
-                    "Parola trebuie să aibă cel puțin 8 caractere și să fie scrisă la fel în ambele câmpuri.",
-                    "The password needs at least 8 characters and must be the same in both fields.",
-                )
+                tr(lang, "prima-the-password-needs-at-least")
                 .into(),
             ),
-            3 if !self.key_ok.get() => Some(tr(lang, "Scrie ultimele 4 caractere ale cheii de recuperare.", "Type the last 4 characters of the recovery key.").into()),
+            3 if !self.key_ok.get() => Some(tr(lang, "prima-type-the-last-4-characters").into()),
             _ => None,
         }
     }
@@ -256,21 +252,17 @@ impl Wizard {
         icon.set_pixel_size(96);
         icon.set_halign(gtk::Align::Center);
         b.append(&icon);
-        let t = label(tr(lang, "Bun venit în Lanruj", "Welcome to Lanruj"), &["title-1"]);
+        let t = label(tr(lang, "prima-welcome-to-lanruj"), &["title-1"]);
         t.set_xalign(0.5);
         b.append(&t);
         let s = label(
-            tr(
-                lang,
-                "Un jurnal de tip „bullet journal” pentru Linux. Trei alegeri scurte și poți începe; toate se pot schimba oricând din Setări.",
-                "A bullet journal app for Linux. Three short choices and you can start; all of them can be changed any time in Preferences.",
-            ),
+            tr(lang, "prima-a-bullet-journal-app-for"),
             &["dim-label"],
         );
         s.set_xalign(0.5);
         s.set_justify(gtk::Justification::Center);
         b.append(&s);
-        b.append(&label(tr(lang, "Limba aplicației", "App language"), &["heading"]));
+        b.append(&label(tr(lang, "app-app-language"), &["heading"]));
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.set_homogeneous(true);
         let ro = gtk::ToggleButton::builder().label("Română").css_classes(["alegere-mare"]).active(lang == Lang::Ro).build();
@@ -292,13 +284,13 @@ impl Wizard {
         if !crate::actualizari::available() {
             return;
         }
-        b.append(&label(tr(lang, "Versiuni noi: verifică o dată pe zi?", "New versions: check once a day?"), &["heading"]));
+        b.append(&label(tr(lang, "prima-new-versions-check-once-a"), &["heading"]));
         b.append(&label(crate::actualizari::explain(lang), &["dim-label"]));
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.set_homogeneous(true);
         let now = self.choice.borrow().updates;
-        let yes = gtk::ToggleButton::builder().label(tr(lang, "Da", "Yes")).active(now == Some(true)).build();
-        let no = gtk::ToggleButton::builder().label(tr(lang, "Nu", "No")).group(&yes).active(now == Some(false)).build();
+        let yes = gtk::ToggleButton::builder().label(tr(lang, "prima-yes")).active(now == Some(true)).build();
+        let no = gtk::ToggleButton::builder().label(tr(lang, "actualizari-no")).group(&yes).active(now == Some(false)).build();
         for (btn, v) in [(yes, true), (no, false)] {
             row.append(&btn);
             let w = self.clone();
@@ -313,13 +305,9 @@ impl Wizard {
 
     fn page_paper(self: &Rc<Self>, b: &gtk::Box) {
         let lang = self.lang();
-        b.append(&label(tr(lang, "Hârtia și scrisul", "Paper and writing"), &["title-2"]));
+        b.append(&label(tr(lang, "app-paper-and-writing"), &["title-2"]));
         b.append(&label(
-            tr(
-                lang,
-                "Alege cum arată paginile: modelul și culoarea hârtiei, fontul și mărimea scrisului. Noaptea, hârtia se întunecă singură, după sistem.",
-                "Choose how your pages look: the paper's pattern and colour, the font and the text size. At night the paper darkens by itself, following the system.",
-            ),
+            tr(lang, "prima-choose-how-your-pages-look"),
             &["dim-label"],
         ));
         // Mostra: o bucată de pagină cu câteva rânduri.
@@ -327,22 +315,19 @@ impl Wizard {
         sample.add_css_class("pagina");
         sample.add_css_class("singura");
         sample.add_css_class("mostra-hartie");
-        let lines = match lang {
-            Lang::Ro => ["•  Sună la bancă", "○  10:00 Dentist", "–  Prima zăpadă a anului", "★  Trimite raportul"],
-            Lang::En => ["•  Call the bank", "○  10:00 Dentist", "–  First snow of the year", "★  Send the report"],
-        };
+        let lines = ["prima-mostra-1", "prima-mostra-2", "prima-mostra-3", "prima-mostra-4"].map(|id| tr(lang, id));
         for l in lines {
             sample.append(&gtk::Label::builder().label(l).xalign(0.0).css_classes(["text-mostra"]).build());
         }
         b.append(&sample);
 
-        b.append(&label(tr(lang, "Modelul", "Pattern"), &["heading"]));
+        b.append(&label(tr(lang, "prima-pattern"), &["heading"]));
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_homogeneous(true);
         let mut first: Option<gtk::ToggleButton> = None;
         let cur = self.choice.borrow().paper;
-        for (p, _, ro, en) in setari::PAPERS {
-            let t = gtk::ToggleButton::builder().label(tr(lang, ro, en)).active(p == cur).build();
+        for (p, _, id) in setari::PAPERS {
+            let t = gtk::ToggleButton::builder().label(tr(lang, id)).active(p == cur).build();
             if let Some(f) = &first {
                 t.set_group(Some(f));
             } else {
@@ -359,16 +344,16 @@ impl Wizard {
         }
         b.append(&row);
 
-        b.append(&label(tr(lang, "Culoarea", "Colour"), &["heading"]));
+        b.append(&label(tr(lang, "prima-colour"), &["heading"]));
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_homogeneous(true);
         let mut first: Option<gtk::ToggleButton> = None;
         let cur = self.choice.borrow().color;
-        for (c, key, ro, en) in setari::COLORS {
+        for (c, key, id) in setari::COLORS {
             let inner = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             inner.set_halign(gtk::Align::Center);
             inner.append(&gtk::Box::builder().css_classes(["patrat-culoare", &format!("c-{key}")]).valign(gtk::Align::Center).build());
-            inner.append(&gtk::Label::new(Some(tr(lang, ro, en))));
+            inner.append(&gtk::Label::new(Some(tr(lang, id))));
             let t = gtk::ToggleButton::builder().child(&inner).active(c == cur).build();
             if let Some(f) = &first {
                 t.set_group(Some(f));
@@ -387,12 +372,12 @@ impl Wizard {
         b.append(&row);
 
         // Fontul și mărimea scrisului; mostra de sus se schimbă pe loc.
-        b.append(&label(tr(lang, "Fontul", "Font"), &["heading"]));
+        b.append(&label(tr(lang, "prima-font"), &["heading"]));
         // Butoane, câte patru pe rând; fiecare nume e scris cu fontul lui.
         let grid = gtk::Grid::builder().column_homogeneous(true).row_spacing(8).column_spacing(8).build();
         let cur_font = self.choice.borrow().font.clone();
-        let mut options: Vec<(String, String, Option<&str>)> = vec![(String::new(), tr(lang, "Al sistemului", "System font").to_string(), None)];
-        options.extend(crate::fonturi::FONTS.iter().map(|f| (f.key.to_string(), (if lang == Lang::Ro { f.ro } else { f.en }).to_string(), Some(f.family))));
+        let mut options: Vec<(String, String, Option<&str>)> = vec![(String::new(), tr(lang, "app-system-font").to_string(), None)];
+        options.extend(crate::fonturi::FONTS.iter().map(|f| (f.key.to_string(), f.name.to_string(), Some(f.family))));
         let mut first: Option<gtk::ToggleButton> = None;
         for (i, (key, name, family)) in options.into_iter().enumerate() {
             let l = gtk::Label::new(None);
@@ -416,13 +401,13 @@ impl Wizard {
             grid.attach(&t, (i % 4) as i32, (i / 4) as i32, 1, 1);
         }
         b.append(&grid);
-        b.append(&label(tr(lang, "Mărimea textului", "Text size"), &["heading"]));
+        b.append(&label(tr(lang, "app-text-size"), &["heading"]));
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_homogeneous(true);
         let mut first: Option<gtk::ToggleButton> = None;
         let cur = self.choice.borrow().text;
-        for (v, _, ro, en) in setari::TEXT_SIZES {
-            let t = gtk::ToggleButton::builder().label(tr(lang, ro, en)).active(v == cur).build();
+        for (v, _, id) in setari::TEXT_SIZES {
+            let t = gtk::ToggleButton::builder().label(tr(lang, id)).active(v == cur).build();
             if let Some(f) = &first {
                 t.set_group(Some(f));
             } else {
@@ -448,32 +433,24 @@ impl Wizard {
 
     fn page_encryption(self: &Rc<Self>, b: &gtk::Box) {
         let lang = self.lang();
-        b.append(&label(tr(lang, "Criptarea jurnalului", "Encrypting the journal"), &["title-2"]));
+        b.append(&label(tr(lang, "prima-encrypting-the-journal"), &["title-2"]));
         b.append(&label(
-            tr(
-                lang,
-                "Jurnalul stă în fișiere Markdown obișnuite, pe calculatorul tău. Le poți cripta cu o parolă, ca nimeni altcineva să nu le poată citi.",
-                "Your journal is kept as plain Markdown files on your computer. You can encrypt them with a password, so nobody else can read them.",
-            ),
+            tr(lang, "prima-your-journal-is-kept-as"),
             &["dim-label"],
         ));
-        let no = gtk::CheckButton::builder().label(tr(lang, "Nu, mulțumesc", "No, thanks")).active(!self.choice.borrow().encrypt).build();
+        let no = gtk::CheckButton::builder().label(tr(lang, "prima-no-thanks")).active(!self.choice.borrow().encrypt).build();
         no.add_css_class("alegere-cripta");
         b.append(&no);
-        b.append(&label(tr(lang, "Fișierele se pot citi și cu alte programe. Criptarea se poate porni oricând din Setări.", "The files can be read by other programs too. Encryption can be turned on any time in Preferences."), &["dim-label", "sub-alegere"]));
-        let yes = gtk::CheckButton::builder().label(tr(lang, "Da, criptează jurnalul cu o parolă", "Yes, encrypt the journal with a password")).group(&no).active(self.choice.borrow().encrypt).build();
+        b.append(&label(tr(lang, "prima-the-files-can-be-read"), &["dim-label", "sub-alegere"]));
+        let yes = gtk::CheckButton::builder().label(tr(lang, "prima-yes-encrypt-the-journal-with")).group(&no).active(self.choice.borrow().encrypt).build();
         yes.add_css_class("alegere-cripta");
         b.append(&yes);
         b.append(&label(
-            tr(
-                lang,
-                "Lanruj îți cere parola la fiecare pornire și îți dă o cheie de recuperare, pentru cazul în care o uiți. Fără parolă și fără cheie, jurnalul nu mai poate fi citit de nimeni.",
-                "Lanruj asks for the password at every start and gives you a recovery key in case you forget it. Without the password and the key, nobody can read the journal again.",
-            ),
+            tr(lang, "prima-lanruj-asks-for-the-password"),
             &["dim-label", "sub-alegere"],
         ));
-        let p1 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "Parola (cel puțin 8 caractere)", "Password (at least 8 characters)")).show_peek_icon(true).build();
-        let p2 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "Încă o dată parola", "The password again")).show_peek_icon(true).build();
+        let p1 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "prima-password-at-least-8-characters")).show_peek_icon(true).build();
+        let p2 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "cheie-the-password-again")).show_peek_icon(true).build();
         let pw = self.choice.borrow().password.clone();
         p1.set_text(&pw);
         p2.set_text(&pw);
@@ -504,24 +481,20 @@ impl Wizard {
     fn page_key(self: &Rc<Self>, b: &gtk::Box) {
         let lang = self.lang();
         let code = self.choice.borrow().key.as_ref().map(|(_, c)| c.clone()).unwrap_or_default();
-        b.append(&label(tr(lang, "Cheia de recuperare", "Recovery key"), &["title-2"]));
+        b.append(&label(tr(lang, "cheie-recovery-key"), &["title-2"]));
         b.append(&label(
-            tr(
-                lang,
-                "Cu ea îți deschizi jurnalul dacă uiți parola. Se arată <b>o singură dată</b>: scrie-o pe hârtie sau copiaz-o și păstreaz-o în alt loc decât calculatorul.",
-                "It opens your journal if you forget the password. It is shown <b>only once</b>: write it on paper or copy it and keep it somewhere other than the computer.",
-            ),
+            tr(lang, "prima-it-opens-your-journal-if"),
             &[],
         ));
         let shown = gtk::Label::builder().label(&code).selectable(true).css_classes(["title-3", "monospace"]).build();
         shown.set_margin_top(6);
         shown.set_margin_bottom(6);
         b.append(&shown);
-        let copy = gtk::Button::builder().label(tr(lang, "Copiază", "Copy")).halign(gtk::Align::Center).build();
+        let copy = gtk::Button::builder().label(tr(lang, "cheie-copy")).halign(gtk::Align::Center).build();
         let (c, win) = (code.clone(), self.window.clone());
         copy.connect_clicked(move |_| win.clipboard().set_text(&c));
         b.append(&copy);
-        b.append(&label(tr(lang, "Ca să știm că ai păstrat-o, scrie <b>ultimele 4 caractere</b> ale cheii, apoi apasă Începe.", "To be sure you kept it, type the <b>last 4 characters</b> of the key, then press Start."), &[]));
+        b.append(&label(tr(lang, "prima-to-be-sure-you-kept"), &[]));
         let last = gtk::Entry::builder().max_length(4).width_chars(6).halign(gtk::Align::Start).css_classes(["monospace"]).build();
         b.append(&last);
         let tail: String = crypt::clean_code(&code).chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
@@ -557,24 +530,8 @@ impl Wizard {
             }
         }
         let today = chrono::Local::now().date_naive();
-        let example = match lang {
-            Lang::Ro => [
-                "- [ ] Bine ai venit! Aceasta e o sarcină: apasă pe punctul din stânga ca s-o bifezi",
-                "- o 10:00 Acesta e un eveniment, cu oră",
-                "- Aceasta e o notă: un gând, o întâmplare, ceva de ținut minte",
-                "- [ ] * O sarcină importantă, cu steluță",
-                "- ! O idee, cu semnul exclamării",
-                "- Scrie pe rândul de sub aceste exemple „. ” pentru sarcină, „o ” pentru eveniment și „- ” pentru notă, apoi Enter. Exemplele acestea le poți șterge oricând.",
-            ],
-            Lang::En => [
-                "- [ ] Welcome! This is a task: click the dot on the left to tick it",
-                "- o 10:00 This is an event, with a time",
-                "- This is a note: a thought, something that happened, something to remember",
-                "- [ ] * An important task, with a star",
-                "- ! An idea, with an exclamation mark",
-                "- On the line under these examples, type \". \" for a task, \"o \" for an event and \"- \" for a note, then Enter. You can delete these examples any time.",
-            ],
-        };
+        // Rândurile exemplului, în formatul fișierului zilei (- [ ] sarcină, - o eveniment, - notă).
+        let example = ["prima-exemplu-1", "prima-exemplu-2", "prima-exemplu-3", "prima-exemplu-4", "prima-exemplu-5", "prima-exemplu-6"].map(|id| tr(lang, id));
         let text = format!("# {}\n\n{}\n", lang.day_title(today), example.join("\n"));
         if let Err(e) = j.write_text(&j.day_path(today), &text) {
             eprintln!("lanruj: exemplul: {e}");

@@ -159,7 +159,7 @@ pub fn month_of(r: PageRef) -> PageRef {
 }
 
 fn not_a_task() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, "intrarea nu e o sarcină neterminată")
+    io::Error::new(io::ErrorKind::InvalidInput, "eroare-nu-e-sarcina-neterminata")
 }
 
 impl Journal {
@@ -171,7 +171,7 @@ impl Journal {
             _ => from == to,
         };
         if wrong {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "ziua aleasă trebuie să fie după ziua sarcinii"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "eroare-zi-dupa-sarcina"));
         }
         let source = self.load_ref(from)?;
         let target = self.load_ref(to)?;
@@ -237,7 +237,7 @@ impl Journal {
             return self.migrate(from, index, to, lang).map(|_| ());
         }
         if !entry.is_open_task() && !matches!(entry.kind, Kind::Event | Kind::Note) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "o sarcină încheiată nu se mută"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "eroare-sarcina-incheiata"));
         }
         let kids = rebase_items(children(&source, index), &self.page_dir(from), &self.page_dir(to));
         let (fday, rest) = match from {
@@ -349,7 +349,7 @@ impl Journal {
             }).map(|_| ());
         }
         if found_done {
-            return Err(io::Error::other("sarcina a fost deja bifată sau mutată mai departe; alegerea nu se mai poate anula"));
+            return Err(io::Error::other("eroare-nu-se-mai-poate-anula"));
         }
         Ok(())
     }

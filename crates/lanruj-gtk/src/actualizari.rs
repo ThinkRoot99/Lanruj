@@ -2,7 +2,7 @@
 //! Versiunile noi, doar pentru AppImage și doar dacă utilizatorul a spus da: o dată pe zi, Lanruj întreabă GitHub care e
 //! ultima versiune. La cerere o descarcă, o verifică și o pune în locul fișierului .AppImage; pornirea următoare o rulează.
 
-use crate::{App, VERSION, tr};
+use crate::{App, VERSION, tr, trf};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use lanruj_core::Lang;
@@ -145,11 +145,7 @@ fn download(_: &Release, _: &Path, _: &AtomicU64, _: &AtomicBool) -> std::io::Re
 
 /// Ce înseamnă verificarea, pentru prima pornire, întrebare și setări.
 pub fn explain(lang: Lang) -> &'static str {
-    tr(
-        lang,
-        "O dată pe zi, Lanruj întreabă GitHub care e ultima versiune. Nu trimite nimic altceva, dar GitHub vede cererea, ca la orice pagină deschisă.",
-        "Once a day, Lanruj asks GitHub for the latest version number. Nothing else is sent, but GitHub sees the request, as with any page you open.",
-    )
+    tr(lang, "actualizari-once-a-day-lanruj-asks")
 }
 
 impl App {
@@ -173,8 +169,8 @@ impl App {
 
     fn ask_updates(self: &Rc<Self>) {
         let lang = self.lang;
-        let d = adw::AlertDialog::new(Some(tr(lang, "Verifici versiunile noi?", "Check for new versions?")), Some(explain(lang)));
-        d.add_responses(&[("nu", tr(lang, "Nu", "No")), ("da", tr(lang, "Da, o dată pe zi", "Yes, once a day"))]);
+        let d = adw::AlertDialog::new(Some(tr(lang, "actualizari-check-for-new-versions")), Some(explain(lang)));
+        d.add_responses(&[("nu", tr(lang, "actualizari-no")), ("da", tr(lang, "actualizari-yes-once-a-day"))]);
         d.set_close_response("mai-tarziu");
         // Niciun răspuns nu e ales dinainte.
         d.set_default_response(None);
@@ -225,13 +221,11 @@ impl App {
         let Some(file) = appimage() else { return };
         let name = file.file_name().unwrap_or_default().to_string_lossy().to_string();
         let mb = r.size.div_ceil(1_000_000);
-        let (title, body) = match lang {
-            Lang::Ro => (format!("A apărut Lanruj {}", r.version), format!("Acum ai versiunea {VERSION}. Actualizarea descarcă {mb} MB și înlocuiește fișierul {name}; numele lui rămâne același. Jurnalul nu se atinge.")),
-            Lang::En => (format!("Lanruj {} is out", r.version), format!("You have version {VERSION}. The update downloads {mb} MB and replaces the file {name}, which keeps its name. Your journal is not touched.")),
-        };
+        let title = trf(lang, "actualizari-a-aparut", &[("versiune", r.version.as_str().into())]);
+        let body = trf(lang, "actualizari-ce-face", &[("versiune", VERSION.into()), ("mb", mb.into()), ("fisier", name.as_str().into())]);
         let d = adw::AlertDialog::new(Some(&title), Some(&body));
-        d.set_extra_child(Some(&gtk::LinkButton::with_label(PAGE, tr(lang, "Ce e nou", "What's new"))));
-        d.add_responses(&[("nu", tr(lang, "Nu acum", "Not now")), ("da", tr(lang, "Actualizează", "Update now"))]);
+        d.set_extra_child(Some(&gtk::LinkButton::with_label(PAGE, tr(lang, "actualizari-whats-new"))));
+        d.add_responses(&[("nu", tr(lang, "actualizari-not-now")), ("da", tr(lang, "actualizari-update-now"))]);
         d.set_response_appearance("da", adw::ResponseAppearance::Suggested);
         d.set_close_response("mai-tarziu");
         let weak = Rc::downgrade(self);
@@ -252,10 +246,10 @@ impl App {
 
     fn run_update(self: &Rc<Self>, r: Release, file: PathBuf) {
         let lang = self.lang;
-        let d = adw::AlertDialog::new(Some(tr(lang, "Se descarcă versiunea nouă…", "Downloading the new version…")), None);
+        let d = adw::AlertDialog::new(Some(tr(lang, "actualizari-downloading-the-new-version")), None);
         let bar = gtk::ProgressBar::new();
         d.set_extra_child(Some(&bar));
-        d.add_response("stop", tr(lang, "Oprește", "Cancel"));
+        d.add_response("stop", tr(lang, "actualizari-cancel"));
         d.set_close_response("stop");
         let (done, stop) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicBool::new(false)));
         let s = stop.clone();
@@ -278,22 +272,19 @@ impl App {
             let (title, body) = match res {
                 Ok(Ok(false)) => return,
                 Ok(Ok(true)) => (
-                    match lang {
-                        Lang::Ro => format!("Lanruj {version} e gata"),
-                        Lang::En => format!("Lanruj {version} is ready"),
-                    },
-                    tr(lang, "Închide Lanruj (Ctrl+Q) și deschide-l din nou ca să treci la ea.", "Quit Lanruj (Ctrl+Q) and open it again to switch to it.").to_string(),
+                    trf(lang, "actualizari-gata", &[("versiune", version.as_str().into())]),
+                    tr(lang, "actualizari-quit-lanruj-ctrl-q-and").to_string(),
                 ),
                 other => {
                     eprintln!("lanruj: actualizarea: {other:?}");
                     (
-                        tr(lang, "Actualizarea nu a reușit", "The update did not work").to_string(),
-                        tr(lang, "Fișierul tău a rămas neschimbat. Poți încerca din nou mâine sau poți descărca versiunea de pe GitHub.", "Your file was not changed. You can try again tomorrow, or download the version from GitHub.").to_string(),
+                        tr(lang, "actualizari-the-update-did-not-work").to_string(),
+                        tr(lang, "actualizari-your-file-was-not-changed").to_string(),
                     )
                 }
             };
             let d = adw::AlertDialog::new(Some(&title), Some(&body));
-            d.add_response("bine", tr(lang, "Bine", "OK"));
+            d.add_response("bine", tr(lang, "actualizari-ok"));
             d.present(Some(&app.window));
         });
     }

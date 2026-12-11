@@ -5,34 +5,32 @@
 
 use gtk::glib;
 use pango::prelude::*;
-
+/// (cheia din setări, familia, fișierele, numele arătat, cât se mărește textul).
 /// (cheia din setări, familia, fișierul, conținutul, numele în română, în engleză, cât se mărește textul).
 pub struct Font {
     pub key: &'static str,
     pub family: &'static str,
     /// Fișierele fontului: (numele, conținutul).
     files: &'static [(&'static str, &'static [u8])],
-    pub ro: &'static str,
-    pub en: &'static str,
+    pub name: &'static str,
     /// Scrisul de mână e mai mic la aceeași mărime; se mărește puțin ca să se citească ușor.
     pub scale: f64,
 }
 
 pub const FONTS: [Font; 7] = [
-    Font { key: "inter", family: "Inter Variable", files: &[("InterVariable.ttf", include_bytes!("../../../data/fonts/InterVariable.ttf"))], ro: "Inter", en: "Inter", scale: 1.0 },
+    Font { key: "inter", family: "Inter Variable", files: &[("InterVariable.ttf", include_bytes!("../../../data/fonts/InterVariable.ttf"))], name: "Inter", scale: 1.0 },
     Font {
         key: "noto",
         family: "Noto Sans",
         files: &[("NotoSans-Regular.ttf", include_bytes!("../../../data/fonts/NotoSans-Regular.ttf")), ("NotoSans-Bold.ttf", include_bytes!("../../../data/fonts/NotoSans-Bold.ttf"))],
-        ro: "Noto Sans",
-        en: "Noto Sans",
+        name: "Noto Sans",
         scale: 1.0,
     },
-    Font { key: "caveat", family: "Caveat", files: &[("Caveat-wght.ttf", include_bytes!("../../../data/fonts/Caveat-wght.ttf"))], ro: "Caveat", en: "Caveat", scale: 1.3 },
-    Font { key: "patrick", family: "Patrick Hand", files: &[("PatrickHand-Regular.ttf", include_bytes!("../../../data/fonts/PatrickHand-Regular.ttf"))], ro: "Patrick Hand", en: "Patrick Hand", scale: 1.12 },
-    Font { key: "lora", family: "Lora", files: &[("Lora-wght.ttf", include_bytes!("../../../data/fonts/Lora-wght.ttf"))], ro: "Lora", en: "Lora", scale: 1.0 },
-    Font { key: "courier", family: "Courier Prime", files: &[("CourierPrime-Regular.ttf", include_bytes!("../../../data/fonts/CourierPrime-Regular.ttf"))], ro: "Courier Prime", en: "Courier Prime", scale: 1.0 },
-    Font { key: "nunito", family: "Nunito", files: &[("Nunito-wght.ttf", include_bytes!("../../../data/fonts/Nunito-wght.ttf"))], ro: "Nunito", en: "Nunito", scale: 1.0 },
+    Font { key: "caveat", family: "Caveat", files: &[("Caveat-wght.ttf", include_bytes!("../../../data/fonts/Caveat-wght.ttf"))], name: "Caveat", scale: 1.3 },
+    Font { key: "patrick", family: "Patrick Hand", files: &[("PatrickHand-Regular.ttf", include_bytes!("../../../data/fonts/PatrickHand-Regular.ttf"))], name: "Patrick Hand", scale: 1.12 },
+    Font { key: "lora", family: "Lora", files: &[("Lora-wght.ttf", include_bytes!("../../../data/fonts/Lora-wght.ttf"))], name: "Lora", scale: 1.0 },
+    Font { key: "courier", family: "Courier Prime", files: &[("CourierPrime-Regular.ttf", include_bytes!("../../../data/fonts/CourierPrime-Regular.ttf"))], name: "Courier Prime", scale: 1.0 },
+    Font { key: "nunito", family: "Nunito", files: &[("Nunito-wght.ttf", include_bytes!("../../../data/fonts/Nunito-wght.ttf"))], name: "Nunito", scale: 1.0 },
 ];
 
 pub fn by_key(key: &str) -> Option<&'static Font> {

@@ -4,7 +4,7 @@
 
 use crate::monitorizare::{Tab, days_in, short_day};
 use crate::page::Page;
-use crate::{App, tr};
+use crate::{App, tr, trf};
 use adw::prelude::*;
 use chrono::Datelike;
 use gtk::{gdk, glib, pango};
@@ -109,10 +109,7 @@ fn sum_text(lang: Lang, c: &Count) -> String {
 /// „85 de pahare · 4,3 pe zi · 20 din 30 de zile, plus 3 zile cu x (cantitate necunoscută)”.
 fn total_text(lang: Lang, c: &Count, passed: u32) -> String {
     let a = &c.activity;
-    let of = match lang {
-        Lang::Ro => format!("{} din {}", c.days, lang.count(passed, "zi", "zile")),
-        Lang::En => format!("{} of {}", c.days, lang.count(passed, "day", "days")),
-    };
+    let of = trf(lang, "activitati-zile-din", &[("zile", c.days.into()), ("n", passed.into())]);
     let mut out = of.clone();
     if a.counted() && c.days > 0 {
         let avg = if a.timed() {
@@ -124,8 +121,8 @@ fn total_text(lang: Lang, c: &Count, passed: u32) -> String {
             let avg = avg.trim_end_matches(".0").to_string();
             if lang == Lang::Ro { avg.replace('.', ",") } else { avg }
         };
-        let total = if a.timed() { tr(lang, " în total", " in total") } else { "" };
-        out = format!("{}{total} · {avg} {} · {of}", sum_text(lang, c), tr(lang, "pe zi", "a day"));
+        let total = if a.timed() { tr(lang, "activitati-in-total") } else { "" };
+        out = format!("{}{total} · {avg} {} · {of}", sum_text(lang, c), tr(lang, "activitati-a-day"));
     }
     if c.marks > 0 {
         // Doar zile cu x: „6 zile cu x”, fără „0 din 30 de zile, plus”.
@@ -134,7 +131,7 @@ fn total_text(lang: Lang, c: &Count, passed: u32) -> String {
         } else {
             out.push_str(", plus ");
         }
-        out.push_str(&lang.count(c.marks, tr(lang, "zi cu x", "day with x"), tr(lang, "zile cu x", "days with x")));
+        out.push_str(&lang.count(c.marks, tr(lang, "activitati-day-with-x"), tr(lang, "activitati-days-with-x")));
         if let Some(m) = &a.mark {
             out.push_str(&format!(" ({m})"));
         }
@@ -167,7 +164,7 @@ impl App {
 
     fn confirm(self: &Rc<Self>, title: &str, body: &str, f: impl Fn(&Rc<App>) + 'static) {
         let d = adw::AlertDialog::new(Some(title), Some(body));
-        d.add_responses(&[("nu", tr(self.lang, "Renunță", "Cancel")), ("da", tr(self.lang, "Scoate", "Remove"))]);
+        d.add_responses(&[("nu", tr(self.lang, "activitati-cancel")), ("da", tr(self.lang, "activitati-remove"))]);
         d.set_response_appearance("da", adw::ResponseAppearance::Destructive);
         d.set_close_response("nu");
         let weak = Rc::downgrade(self);
@@ -182,16 +179,16 @@ impl App {
     /// Numele unei file noi (`old` = None) sau numele nou al filei `old`.
     fn tab_name_dialog(self: &Rc<Self>, groups: &[String], old: Option<String>) {
         let lang = self.lang;
-        let title = if old.is_some() { tr(lang, "Redenumește fila", "Rename tab") } else { tr(lang, "Filă nouă", "New tab") };
+        let title = if old.is_some() { tr(lang, "activitati-rename-tab") } else { tr(lang, "activitati-new-tab") };
         let body = if old.is_some() {
-            tr(lang, "Numele se schimbă în toate lunile.", "The name changes in every month.")
+            tr(lang, "activitati-the-name-changes-in-every")
         } else {
-            tr(lang, "O filă strânge la un loc mai multe activități, de exemplu Sănătate sau Sport.", "A tab keeps some of your activities together, for example Health or Sport.")
+            tr(lang, "activitati-a-tab-keeps-some-of")
         };
         let d = adw::AlertDialog::new(Some(title), Some(body));
-        let e = gtk::Entry::builder().text(old.clone().unwrap_or_default()).placeholder_text(tr(lang, "Numele filei", "Tab name")).activates_default(true).build();
+        let e = gtk::Entry::builder().text(old.clone().unwrap_or_default()).placeholder_text(tr(lang, "activitati-tab-name")).activates_default(true).build();
         d.set_extra_child(Some(&e));
-        d.add_responses(&[("nu", tr(lang, "Renunță", "Cancel")), ("da", tr(lang, "Salvează", "Save"))]);
+        d.add_responses(&[("nu", tr(lang, "activitati-cancel")), ("da", tr(lang, "activitati-save"))]);
         d.set_response_appearance("da", adw::ResponseAppearance::Suggested);
         d.set_default_response(Some("da"));
         d.set_close_response("nu");
@@ -227,48 +224,42 @@ impl App {
         let lang = self.lang;
         let a = old.clone().unwrap_or_else(|| Activity { group: self.shown_group(t), ..Default::default() });
         let dialog = adw::Dialog::builder()
-            .title(if old.is_some() { tr(lang, "Editează activitatea", "Edit activity") } else { tr(lang, "Activitate nouă", "New activity") })
+            .title(if old.is_some() { tr(lang, "activitati-edit-activity") } else { tr(lang, "activitati-new-activity") })
             .follows_content_size(true)
             .build();
         let entry = |title: &str, text: Option<&String>| adw::EntryRow::builder().title(title).text(text.cloned().unwrap_or_default()).activates_default(true).build();
         let combo = |title: &str, names: &[&str], at: usize| adw::ComboRow::builder().title(title).model(&gtk::StringList::new(names)).selected(at as u32).build();
 
-        let name = entry(tr(lang, "Numele", "Name"), Some(&a.name));
+        let name = entry(tr(lang, "activitati-name"), Some(&a.name));
         const KINDS: [Measure; 4] = [Measure::Check, Measure::Number, Measure::Seconds, Measure::Minutes];
         let kind = combo(
-            tr(lang, "Se notează cu", "Entered as"),
-            &match lang {
-                Lang::Ro => ["o bifă", "un număr", "timp, în secunde", "timp, în minute"],
-                Lang::En => ["a tick", "a number", "time, in seconds", "time, in minutes"],
-            },
+            tr(lang, "activitati-entered-as"),
+            &["activitati-fel-bifa", "activitati-fel-numar", "activitati-fel-secunde", "activitati-fel-minute"].map(|id| tr(lang, id)),
             KINDS.iter().position(|k| *k == a.measure).unwrap_or(0),
         );
-        let unit = entry(tr(lang, "Unitatea pentru mai multe: 5 pahare", "Unit for several: 5 glasses"), a.unit.as_ref());
-        let one = entry(tr(lang, "Unitatea pentru una singură: 1 pahar", "Unit for just one: 1 glass"), a.one.as_ref());
-        let mark = entry(tr(lang, "x în loc de cantitate înseamnă: prea mult", "x instead of an amount means: too much"), a.mark.as_ref());
+        let unit = entry(tr(lang, "activitati-unit-for-several-5-glasses"), a.unit.as_ref());
+        let one = entry(tr(lang, "activitati-unit-for-just-one-1"), a.one.as_ref());
+        let mark = entry(tr(lang, "activitati-x-instead-of-an-amount"), a.mark.as_ref());
         let main = adw::PreferencesGroup::new();
         for r in [name.upcast_ref::<gtk::Widget>(), kind.upcast_ref(), unit.upcast_ref(), one.upcast_ref(), mark.upcast_ref()] {
             main.add(r);
         }
 
         // Fila: fără, una din cele existente sau una nouă.
-        let mut tabs = vec![tr(lang, "fără filă", "no tab")];
+        let mut tabs = vec![tr(lang, "activitati-no-tab")];
         tabs.extend(t.groups.iter().map(String::as_str));
-        tabs.push(tr(lang, "filă nouă…", "new tab…"));
+        tabs.push(tr(lang, "activitati-new-tab-2"));
         let at = a.group.as_ref().and_then(|g| t.groups.iter().position(|x| x == g)).map_or(0, |i| i + 1);
-        let tab = combo(tr(lang, "Fila", "Tab"), &tabs, at);
-        let new_tab = entry(tr(lang, "Numele filei noi", "Name of the new tab"), None);
+        let tab = combo(tr(lang, "activitati-tab"), &tabs, at);
+        let new_tab = entry(tr(lang, "activitati-name-of-the-new-tab"), None);
         let last = tabs.len() as u32 - 1;
         tab.bind_property("selected", &new_tab, "visible").transform_to(move |_, n: u32| Some(n == last)).sync_create().build();
         let place = adw::PreferencesGroup::new();
         place.add(&tab);
         place.add(&new_tab);
         let scope = combo(
-            tr(lang, "Se aplică", "Applies"),
-            &match lang {
-                Lang::Ro => ["din luna aceasta", "doar în luna aceasta", "în toate lunile"],
-                Lang::En => ["from this month on", "to this month only", "to all months"],
-            },
+            tr(lang, "activitati-applies"),
+            &["activitati-de-acum", "activitati-doar-luna-aceasta", "activitati-toate-lunile"].map(|id| tr(lang, id)),
             0,
         );
         if old.is_some() {
@@ -287,10 +278,7 @@ impl App {
                 mark.set_visible(k != Measure::Check);
                 let lost = k == Measure::Check && was.is_some_and(|w| w != Measure::Check) && amounts > 0;
                 warn.set_visible(lost);
-                warn.set_label(&match lang {
-                    Lang::Ro => format!("Cantitățile deja notate se pierd (luna aceasta, în {}): în zilele acelea rămâne doar bifa.", lang.count(amounts, "zi", "zile")),
-                    Lang::En => format!("The amounts already entered are lost ({} this month): those days keep only a tick.", lang.count(amounts, "day", "days")),
-                });
+                warn.set_label(&trf(lang, "activitati-cantitati-pierdute", &[("n", amounts.into())]));
             }
         };
         update();
@@ -305,8 +293,8 @@ impl App {
         body.append(&main);
         body.append(&warn);
         body.append(&place);
-        let cancel = gtk::Button::with_label(tr(lang, "Renunță", "Cancel"));
-        let save = gtk::Button::builder().label(if old.is_some() { tr(lang, "Salvează", "Save") } else { tr(lang, "Adaugă", "Add") }).css_classes(["suggested-action"]).build();
+        let cancel = gtk::Button::with_label(tr(lang, "activitati-cancel"));
+        let save = gtk::Button::builder().label(if old.is_some() { tr(lang, "activitati-save") } else { tr(lang, "activitati-add") }).css_classes(["suggested-action"]).build();
         let bar = adw::HeaderBar::builder().show_end_title_buttons(false).show_start_title_buttons(false).build();
         bar.pack_start(&cancel);
         bar.pack_end(&save);
@@ -369,16 +357,14 @@ impl App {
         let (t2, a2, name) = (t.clone(), a.clone(), a.name.clone());
         let days = t.done.values().filter(|d| d.contains_key(&a.name)).count() as u32;
         let rows: Vec<MenuRow> = vec![
-            (tr(lang, "Editează…", "Edit…"), Some(Box::new(move |app: &Rc<App>| app.activity_dialog(&t2, Some(a2.clone()))))),
-            (tr(lang, "Mută la stânga", "Move left"), to(at.checked_sub(1))),
-            (tr(lang, "Mută la dreapta", "Move right"), to(Some(at + 1))),
+            (tr(lang, "activitati-edit"), Some(Box::new(move |app: &Rc<App>| app.activity_dialog(&t2, Some(a2.clone()))))),
+            (tr(lang, "activitati-move-left"), to(at.checked_sub(1))),
+            (tr(lang, "activitati-move-right"), to(Some(at + 1))),
             (
-                tr(lang, "Scoate…", "Remove…"),
+                tr(lang, "activitati-remove-2"),
                 Some(Box::new(move |app: &Rc<App>| {
-                    let (title, body) = match lang {
-                        Lang::Ro => (format!("Scoți „{name}”?"), if days == 0 { "În luna aceasta nu ai notat nimic la ea.".to_string() } else { format!("Se șterge și ce ai notat la ea în luna aceasta ({}).", lang.count(days, "zi", "zile")) }),
-                        Lang::En => (format!("Remove \"{name}\"?"), if days == 0 { "Nothing was entered for it this month.".to_string() } else { format!("What you entered for it this month is deleted too ({}).", lang.count(days, "day", "days")) }),
-                    };
+                    let title = trf(lang, "activitati-scoti", &[("nume", name.as_str().into())]);
+                    let body = if days == 0 { tr(lang, "activitati-nimic-notat").to_string() } else { trf(lang, "activitati-se-sterge-si", &[("n", days.into())]) };
                     let name = name.clone();
                     app.confirm(&title, &body, move |app| app.change_activities(Scope::Unstarted, |t| t.remove_activity(&name)));
                 })),
@@ -396,20 +382,17 @@ impl App {
         };
         let (all, name, name2) = (groups.to_vec(), g.to_string(), g.to_string());
         let rows: Vec<MenuRow> = vec![
-            (tr(lang, "Redenumește…", "Rename…"), Some(Box::new(move |app: &Rc<App>| app.tab_name_dialog(&all, Some(name.clone()))))),
-            (tr(lang, "Mută la stânga", "Move left"), to(at.checked_sub(1))),
-            (tr(lang, "Mută la dreapta", "Move right"), to(Some(at + 1))),
+            (tr(lang, "activitati-rename"), Some(Box::new(move |app: &Rc<App>| app.tab_name_dialog(&all, Some(name.clone()))))),
+            (tr(lang, "activitati-move-left"), to(at.checked_sub(1))),
+            (tr(lang, "activitati-move-right"), to(Some(at + 1))),
             (
-                tr(lang, "Scoate…", "Remove…"),
+                tr(lang, "activitati-remove-2"),
                 Some(Box::new(move |app: &Rc<App>| {
-                    let title = match lang {
-                        Lang::Ro => format!("Scoți fila „{name2}”?"),
-                        Lang::En => format!("Remove the \"{name2}\" tab?"),
-                    };
+                    let title = trf(lang, "activitati-scoti-fila", &[("nume", name2.as_str().into())]);
                     let name = name2.clone();
                     app.confirm(
                         &title,
-                        tr(lang, "Activitățile ei nu se șterg: rămân în „Toate”.", "Its activities are not deleted: they stay in \"All\"."),
+                        tr(lang, "activitati-its-activities-are-not-deleted"),
                         move |app| app.change_activities(Scope::Onward, |t| t.remove_group(&name)),
                     );
                 })),
@@ -425,8 +408,8 @@ impl Page {
         let lang = app.lang;
         let tabs = adw::WrapBox::builder().child_spacing(6).line_spacing(6).css_classes(["file-monitorizare"]).build();
         let shown = app.shown_group(t);
-        let all = if t.groups.is_empty() { tr(lang, "Activități", "Activities") } else { tr(lang, "Toate", "All") };
-        let fixed = [(Tab::Activities, all), (Tab::Sleep, tr(lang, "Somn", "Sleep")), (Tab::Work, tr(lang, "Serviciu", "Work"))];
+        let all = if t.groups.is_empty() { tr(lang, "activitati-activities") } else { tr(lang, "activitati-all") };
+        let fixed = [(Tab::Activities, all), (Tab::Sleep, tr(lang, "activitati-sleep")), (Tab::Work, tr(lang, "activitati-work"))];
         let items = fixed.into_iter().map(|(k, n)| (k, n, None)).chain(t.groups.iter().map(|g| (Tab::Activities, g.as_str(), Some(g.clone()))));
         for (which, name, group) in items {
             let b = gtk::Button::builder().label(name).css_classes(["fila"]).build();
@@ -447,7 +430,7 @@ impl Page {
                     }
                 });
                 draggable(&b, format!("{DRAG_TAB}{g}"));
-                b.set_tooltip_text(Some(tr(lang, "Clic dreapta: redenumește, mută sau scoate fila", "Right-click: rename, move or remove the tab")));
+                b.set_tooltip_text(Some(tr(lang, "activitati-right-click-rename-move-or")));
             }
             if which == Tab::Activities {
                 // O activitate trasă pe o filă trece în ea; o filă trasă pe alta îi ia locul.
@@ -464,7 +447,7 @@ impl Page {
             }
             tabs.append(&b);
         }
-        let add = gtk::Button::builder().label("+").css_classes(["fila", "fila-noua"]).tooltip_text(tr(lang, "Filă nouă de activități", "New activity tab")).build();
+        let add = gtk::Button::builder().label("+").css_classes(["fila", "fila-noua"]).tooltip_text(tr(lang, "activitati-new-activity-tab")).build();
         let (weak, groups) = (Rc::downgrade(app), t.groups.clone());
         add.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -478,7 +461,7 @@ impl Page {
     pub fn activities_grid(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
         let lang = app.lang;
         let new = gtk::Button::builder().css_classes(["flat", "activitate-noua"]).halign(gtk::Align::Start).build();
-        new.set_child(Some(&adw::ButtonContent::builder().icon_name("list-add-symbolic").label(tr(lang, "Activitate nouă", "New activity")).build()));
+        new.set_child(Some(&adw::ButtonContent::builder().icon_name("list-add-symbolic").label(tr(lang, "activitati-new-activity")).build()));
         let (weak, t2) = (Rc::downgrade(app), t.clone());
         new.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -491,13 +474,9 @@ impl Page {
         let acts: Vec<&Activity> = t.activities.iter().filter(|a| shown.is_none() || a.group == shown).collect();
         if acts.is_empty() {
             hint(if shown.is_some() {
-                tr(lang, "Fila e goală. Adaugă o activitate nouă sau trage aici una din „Toate”.", "This tab is empty. Add a new activity, or drag one here from \"All\".")
+                tr(lang, "activitati-this-tab-is-empty-add")
             } else {
-                tr(
-                    lang,
-                    "Aici urmărești ce faci în fiecare zi: cu o bifă (cafea, făcut patul), cu un număr (flotări, pahare de apă) sau cu timp (plank, citit).",
-                    "Follow here what you do every day: with a tick (coffee, making the bed), a number (push-ups, glasses of water) or a time (plank, reading).",
-                )
+                tr(lang, "activitati-follow-here-what-you-do")
             });
             return;
         }
@@ -516,7 +495,7 @@ impl Page {
             if let Some(u) = &a.unit {
                 tip.push_str(&format!(" ({u})"));
             }
-            tip.push_str(tr(lang, "\nClic: editează, mută sau scoate", "\nClick: edit, move or remove"));
+            tip.push_str(tr(lang, "activitati-click-edit-move-or-remove"));
             b.set_tooltip_text(Some(&tip));
             let open = {
                 let (weak, w, t, a) = (Rc::downgrade(app), b.downgrade(), t.clone(), (*a).clone());
@@ -582,7 +561,7 @@ impl Page {
 
         // Legenda semnului x.
         if acts.iter().any(|a| a.counted()) {
-            hint(tr(lang, "În loc de cantitate poți scrie x.", "You can type x instead of an amount."));
+            hint(tr(lang, "activitati-you-can-type-x-instead"));
         }
         for a in &acts {
             if let Some(mark) = a.mark.as_ref().filter(|_| a.counted()) {
@@ -623,15 +602,15 @@ impl Page {
     /// Dreapta, la Activități: totalurile lunii, pentru fila aleasă.
     pub fn fill_activity_counts(&self, app: &Rc<App>, y: i32, m: u32, t: &Tracking) {
         let lang = app.lang;
-        self.header(tr(lang, "Luna aceasta", "This month"), tr(lang, "De câte ori", "How often"));
+        self.header(tr(lang, "activitati-this-month"), tr(lang, "activitati-how-often"));
         if let Some(q) = &self.quick {
             q.set_visible(false);
         }
         if t.activities.is_empty() {
             self.list.append(&crate::gol::invite(
                 crate::gol::Art::Plant,
-                tr(lang, "Obiceiurile cresc aici", "Habits grow here"),
-                tr(lang, "Adaugă o activitate și urmărește-o zi de zi.", "Add an activity and follow it day by day."),
+                tr(lang, "activitati-habits-grow-here"),
+                tr(lang, "activitati-add-an-activity-and-follow"),
             ));
             return;
         }
@@ -685,11 +664,11 @@ fn day_cell(app: &Rc<App>, y: i32, m: u32, day: u32, a: &Activity, v: Value) -> 
     let e = gtk::Entry::builder().width_chars(3).max_width_chars(5).xalign(0.5).css_classes(["numar-activitate"]).build();
     let x = match &a.mark {
         Some(m) => format!("x = {m}"),
-        None => tr(lang, "x = fără cantitate", "x = no amount").to_string(),
+        None => tr(lang, "activitati-x-no-amount").to_string(),
     };
     let how = match a.measure {
-        Measure::Seconds => tr(lang, "44 = 44 de secunde, 1:30 = un minut și jumătate", "44 = 44 seconds, 1:30 = a minute and a half"),
-        Measure::Minutes => tr(lang, "44 = 44 de minute, 1:30 = o oră și jumătate", "44 = 44 minutes, 1:30 = an hour and a half"),
+        Measure::Seconds => tr(lang, "activitati-44-44-seconds-1-30"),
+        Measure::Minutes => tr(lang, "activitati-44-44-minutes-1-30"),
         _ => a.unit.as_deref().unwrap_or(&a.name),
     };
     e.set_tooltip_text(Some(&format!("{how}\n{x}")));

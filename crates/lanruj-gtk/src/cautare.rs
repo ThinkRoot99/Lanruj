@@ -2,7 +2,7 @@
 //! Căutarea (Ctrl+F): un câmp, filtre și rezultatele grupate pe pagini.
 //! Un clic pe un rezultat deschide pagina lui, cu intrarea aleasă; Esc închide căutarea.
 
-use crate::{App, tr};
+use crate::{App, tr, trf};
 use adw::prelude::*;
 use gtk::glib;
 use chrono::{Datelike, NaiveDate};
@@ -107,18 +107,18 @@ impl Cautare {
         top.set_margin_start(18);
         top.set_margin_end(18);
         let entry = gtk::SearchEntry::builder()
-            .placeholder_text(tr(lang, "Caută peste tot: cuvinte, „o expresie”, -cuvânt exclus", "Search everywhere: words, \"a phrase\", -excluded-word"))
+            .placeholder_text(tr(lang, "cautare-search-everywhere-words-a-phrase"))
             .hexpand(true)
             .build();
         top.append(&entry);
         let fbox = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let mut filters: Vec<(gtk::ToggleButton, SetFilter)> = Vec::new();
         let defs: [(&str, &str, SetFilter); 5] = [
-            (tr(lang, "• Sarcini", "• Tasks"), "", |f| f.tasks = true),
-            (tr(lang, "○ Evenimente", "○ Events"), "", |f| f.events = true),
-            (tr(lang, "– Notițe", "– Notes"), "", |f| f.notes = true),
-            (tr(lang, "★ Importante", "★ Important"), "", |f| f.important = true),
-            (tr(lang, "! Idei", "! Ideas"), "", |f| f.ideas = true),
+            (tr(lang, "cautare-tasks"), "", |f| f.tasks = true),
+            (tr(lang, "cautare-events"), "", |f| f.events = true),
+            (tr(lang, "cautare-notes"), "", |f| f.notes = true),
+            (tr(lang, "cautare-important"), "", |f| f.important = true),
+            (tr(lang, "cautare-ideas"), "", |f| f.ideas = true),
         ];
         for (label, _, set) in defs {
             let b = gtk::ToggleButton::builder().label(label).css_classes(["filtru"]).build();
@@ -128,9 +128,9 @@ impl Cautare {
         let mut sources: Vec<(gtk::ToggleButton, Source)> = Vec::new();
         let sbox = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         for (label, src) in [
-            (tr(lang, "Jurnal", "Journal"), Source::Diary),
-            (tr(lang, "Bilete", "Notes"), Source::Notes),
-            (tr(lang, "Monitorizare", "Tracking"), Source::Tracking),
+            (tr(lang, "cautare-journal"), Source::Diary),
+            (tr(lang, "cautare-notes-2"), Source::Notes),
+            (tr(lang, "cautare-tracking"), Source::Tracking),
         ] {
             let b = gtk::ToggleButton::builder().label(label).css_classes(["filtru"]).build();
             sbox.append(&b);
@@ -154,12 +154,8 @@ impl Cautare {
         let scroller = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&lclamp).build();
         let status = adw::StatusPage::builder()
             .icon_name("edit-find-symbolic")
-            .title(tr(lang, "Caută în jurnal", "Search the journal"))
-            .description(tr(
-                lang,
-                "Caută în pagini, în jurnal, în bilete, în Monitorizare și în Index. Literele mari și diacriticele nu contează. „Între ghilimele” caută exact expresia, iar -cuvânt scoate rezultatele care îl conțin. Enter deschide primul rezultat; ↓ trece în listă.",
-                "Searches the pages, the journal, the notes, Tracking and the Index. Case and accents don't matter. \"In quotes\" finds the exact phrase, and -word leaves out results that contain it. Enter opens the first result; ↓ moves into the list.",
-            ))
+            .title(tr(lang, "cautare-search-the-journal"))
+            .description(tr(lang, "cautare-searches-the-pages-the-journal"))
             .vexpand(true)
             .build();
         root.append(&status);
@@ -237,9 +233,9 @@ impl Cautare {
         let l = app.lang;
         match r {
             PageRef::Day(d) => l.day_title(d),
-            PageRef::Month { year, month } => format!("{} · {}", l.month_title(year, month), tr(l, "lista lunii", "monthly list")),
+            PageRef::Month { year, month } => format!("{} · {}", l.month_title(year, month), tr(l, "cautare-monthly-list")),
             PageRef::Week { year, week } => format!("{} · {}", l.week_title(week), l.week_range(lanruj_core::week_monday(year, week))),
-            PageRef::Future { year, month } => format!("{} · {}", tr(l, "Planuri", "Future log"), l.month_title(year, month)),
+            PageRef::Future { year, month } => format!("{} · {}", tr(l, "cautare-future-log"), l.month_title(year, month)),
             PageRef::Topic { .. } => {
                 let title = app.journal.load_ref(r).ok().and_then(|d| d.heading).unwrap_or_default();
                 format!("Index · {title}")
@@ -270,7 +266,7 @@ impl Cautare {
         if words.is_empty() && !kinds && chosen.is_empty() {
             self.status.set_visible(true);
             self.scroller.set_visible(false);
-            self.status.set_title(tr(app.lang, "Caută în jurnal", "Search the journal"));
+            self.status.set_title(tr(app.lang, "cautare-search-the-journal"));
             self.count.set_label("");
             *self.targets.borrow_mut() = targets;
             return;
@@ -285,7 +281,7 @@ impl Cautare {
             let notes = app.journal.search_notes(&q);
             if !notes.is_empty() && (!words.is_empty() || chosen.contains(&Source::Notes)) {
                 let rows = notes.into_iter().map(|(i, t)| (plain_row("🗒", &highlight(&t.replace('\n', " · "), &words)), Goto::Note(i))).collect();
-                groups.push((far, tr(l, "Bilete", "Notes").to_string(), rows));
+                groups.push((far, tr(l, "cautare-notes-2").to_string(), rows));
             }
         }
         if pages_on && !words.is_empty() && !kinds {
@@ -321,7 +317,7 @@ impl Cautare {
         if on(Source::Diary) && (!words.is_empty() || chosen.contains(&Source::Diary)) {
             for (d, lines) in app.journal.search_diary(&q, LIMIT) {
                 let rows = lines.into_iter().map(|(n, t)| (plain_row("¶", &highlight(&snippet(&t, &words), &words)), Goto::Diary(d, n))).collect();
-                groups.push(((d.year(), d.month(), d.day(), 1), format!("{} · {}", tr(l, "Jurnal", "Journal"), l.day_title(d)), rows));
+                groups.push(((d.year(), d.month(), d.day(), 1), format!("{} · {}", tr(l, "cautare-journal"), l.day_title(d)), rows));
             }
         }
         if on(Source::Tracking) && !words.is_empty() {
@@ -329,9 +325,9 @@ impl Cautare {
             for h in app.journal.search_tracking(&q) {
                 let day = h.day.map(|d| format!("{d} {} · ", l.month(h.month).to_lowercase())).unwrap_or_default();
                 let tab = match h.tab {
-                    "somn" => tr(l, "Somn", "Sleep"),
-                    "serviciu" => tr(l, "Serviciu", "Work"),
-                    _ => tr(l, "Activități", "Activities"),
+                    "somn" => tr(l, "activitati-sleep"),
+                    "serviciu" => tr(l, "activitati-work"),
+                    _ => tr(l, "activitati-activities"),
                 };
                 let row = plain_row("▤", &format!("{}{} · {}", glib::markup_escape_text(&day), tab, highlight(&h.text, &words)));
                 let g = Goto::Tracking(h.year, h.month, h.tab, h.day);
@@ -341,24 +337,16 @@ impl Cautare {
                 }
             }
             for ((y, m), rows) in by_month {
-                groups.push(((y, m, 0, 5), format!("{} · {}", tr(l, "Monitorizare", "Tracking"), l.month_title(y, m)), rows));
+                groups.push(((y, m, 0, 5), format!("{} · {}", tr(l, "cautare-tracking"), l.month_title(y, m)), rows));
             }
         }
         groups.sort_by_key(|g| std::cmp::Reverse(g.0));
         let total: usize = groups.iter().map(|g| g.2.len()).sum();
-        self.count.set_label(&match l {
-            Lang::Ro => match total {
-                0 => String::new(),
-                1 => "un rezultat".into(),
-                n if n % 100 >= 20 || n % 100 == 0 => format!("{n} de rezultate"),
-                n => format!("{n} rezultate"),
-            },
-            Lang::En => if total == 1 { "1 result".into() } else { format!("{total} results") },
-        });
+        self.count.set_label(&if total == 0 { String::new() } else { trf(l, "cautare-rezultate", &[("n", total.into())]) });
         if groups.is_empty() {
             self.status.set_visible(true);
             self.scroller.set_visible(false);
-            self.status.set_title(tr(l, "Nu s-a găsit nimic", "Nothing found"));
+            self.status.set_title(tr(l, "cautare-nothing-found"));
             *self.targets.borrow_mut() = targets;
             return;
         }

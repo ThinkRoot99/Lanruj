@@ -39,7 +39,7 @@ impl Journal {
         }
         match self.key() {
             Some(k) => k.decrypt(&data),
-            None => Err(io::Error::new(io::ErrorKind::PermissionDenied, "jurnalul e blocat")),
+            None => Err(io::Error::new(io::ErrorKind::PermissionDenied, "eroare-jurnal-blocat")),
         }
     }
 
@@ -100,7 +100,7 @@ impl Journal {
     /// O întrerupere lasă un jurnal amestecat, care se citește în continuare.
     pub fn convert(&self, encrypt: bool, mut progress: impl FnMut(usize, usize)) -> io::Result<usize> {
         if self.key().is_none() {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "fără cheia jurnalului"));
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "eroare-fara-cheie"));
         }
         let files = self.all_files();
         let want = encrypt;

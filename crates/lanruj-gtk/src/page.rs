@@ -2,7 +2,7 @@
 //! O pagină din caiet: titlul zilei, intrările, etichetele și nota zilei.
 
 use crate::migrare::MigView;
-use crate::{App, tr};
+use crate::{App, tr, trf};
 use adw::prelude::*;
 use gtk::glib;
 use chrono::{Datelike, NaiveDate};
@@ -242,7 +242,7 @@ impl Page {
     /// Clic pe o zi = o deschide.
     pub fn fill_week_days(&self, app: &Rc<App>, monday: NaiveDate) {
         let lang = app.lang;
-        self.fill_days(app, monday, 7, tr(lang, "Zilele săptămânii", "The week's days"), &lang.week_range(monday));
+        self.fill_days(app, monday, 7, tr(lang, "page-the-weeks-days"), &lang.week_range(monday));
     }
 
     /// Zilele dintre `start` și `start + count`, pe scurt, citite din paginile zilelor.
@@ -380,9 +380,9 @@ impl Page {
     /// Clic = deschide ziua; clic dreapta = scoate din index.
     pub fn fill_index_manual(&self, app: &Rc<App>, idx: &lanruj_core::Index) -> gtk::MenuButton {
         let lang = app.lang;
-        self.header(tr(lang, "Indexul tău", "Your index"), "Index");
+        self.header(tr(lang, "page-your-index"), "Index");
         let add = gtk::MenuButton::builder()
-            .child(&gtk::Label::new(Some(tr(lang, "+ Adaugă în index", "+ Add to index"))))
+            .child(&gtk::Label::new(Some(tr(lang, "page-add-to-index"))))
             .css_classes(["adauga-index"])
             .halign(gtk::Align::Start)
             .build();
@@ -411,7 +411,7 @@ impl Page {
                         b
                     });
                     row.set_cursor_from_name(Some("pointer"));
-                    row.set_tooltip_text(Some(tr(lang, "Clic: deschide pagina lui; clic dreapta: editează sau scoate", "Click: open its page; right-click: edit or remove")));
+                    row.set_tooltip_text(Some(tr(lang, "page-click-open-its-page-right")));
                     let click = gtk::GestureClick::builder().button(1).build();
                     let weak = Rc::downgrade(app);
                     click.connect_released(move |_, _, _, _| {
@@ -423,8 +423,8 @@ impl Page {
                     let pop = gtk::Popover::new();
                     let stack = gtk::Stack::builder().vhomogeneous(false).hhomogeneous(false).build();
                     let menu = gtk::Box::new(gtk::Orientation::Vertical, 0);
-                    let ed = gtk::Button::builder().label(tr(lang, "Editează", "Edit")).css_classes(["flat", "index-editeaza"]).build();
-                    let rm = gtk::Button::builder().label(tr(lang, "Scoate din index", "Remove from index")).css_classes(["flat", "error"]).build();
+                    let ed = gtk::Button::builder().label(tr(lang, "bilete-edit")).css_classes(["flat", "index-editeaza"]).build();
+                    let rm = gtk::Button::builder().label(tr(lang, "page-remove-from-index")).css_classes(["flat", "error"]).build();
                     for b in [&ed, &rm] {
                         b.child().and_then(|c| c.downcast::<gtk::Label>().ok()).inspect(|l| l.set_xalign(0.0));
                         menu.append(b);
@@ -469,7 +469,7 @@ impl Page {
         let old: Vec<_> = app.all_diary_links().into_iter().filter(|l| l.target == lanruj_core::diary::Target::Index).collect();
         if !old.is_empty() {
             any = true;
-            self.list.append(&gtk::Label::builder().label(tr(lang, "Din jurnal, încă fără intrare", "From the journal, not yet an entry")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
+            self.list.append(&gtk::Label::builder().label(tr(lang, "page-from-the-journal-not-yet")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
             for l in old {
                 let line = gtk::Box::new(gtk::Orientation::Horizontal, 4);
                 line.append(&app.mention_button(&l));
@@ -477,7 +477,7 @@ impl Page {
                     .icon_name("list-add-symbolic")
                     .css_classes(["flat", "circular"])
                     .valign(gtk::Align::Center)
-                    .tooltip_text(tr(lang, "Fă din el o intrare în Index (titlul se poate schimba apoi)", "Make it an Index entry (the title can be changed later)"))
+                    .tooltip_text(tr(lang, "page-make-it-an-index-entry"))
                     .build();
                 let weak = Rc::downgrade(app);
                 make.connect_clicked(move |_| {
@@ -489,7 +489,7 @@ impl Page {
                     match res {
                         Ok(_) => {
                             app.diary_links.replace(None);
-                            app.toast(tr(app.lang, "Adăugat în Index", "Added to the Index"));
+                            app.toast(tr(app.lang, "jurnal-added-to-the-index"));
                             glib::idle_add_local_once(move || app.go_index());
                         }
                         Err(e) => app.error(&e),
@@ -502,8 +502,8 @@ impl Page {
         if !any {
             self.list.append(&crate::gol::invite(
                 crate::gol::Art::Book,
-                tr(lang, "Zile de ținut minte", "Days to remember"),
-                tr(lang, "Un concediu, o aniversare, un proiect. Din orice zi le adaugi cu Ctrl+I.", "A holiday, an anniversary, a project. Add them from any day with Ctrl+I."),
+                tr(lang, "page-days-to-remember"),
+                tr(lang, "page-a-holiday-an-anniversary-a"),
             ));
         }
         add
@@ -517,20 +517,13 @@ impl Page {
         months: &[((i32, u32), usize)],
     ) {
         let lang = app.lang;
-        self.header(tr(lang, "Făcut singur, din jurnal", "Made automatically"), tr(lang, "Etichete și luni", "Tags and months"));
+        self.header(tr(lang, "page-made-automatically"), tr(lang, "page-tags-and-months"));
         if !months.is_empty() {
-            self.list.append(&gtk::Label::builder().label(tr(lang, "Luni", "Months")).xalign(0.0).css_classes(["index-sectiune"]).build());
+            self.list.append(&gtk::Label::builder().label(tr(lang, "page-months")).xalign(0.0).css_classes(["index-sectiune"]).build());
         }
         for ((y, m), n) in months {
             let (y, m) = (*y, *m);
-            let count = match lang {
-                lanruj_core::Lang::Ro => match n {
-                    1 => "o zi scrisă".to_string(),
-                    n if n % 100 >= 20 => format!("{n} de zile scrise"),
-                    n => format!("{n} zile scrise"),
-                },
-                lanruj_core::Lang::En => if *n == 1 { "1 day written".into() } else { format!("{n} days written") },
-            };
+            let count = trf(lang, "page-zile-scrise", &[("n", (*n).into())]);
             let b = gtk::Button::builder().label(format!("{} · {count}", lang.month_title(y, m))).css_classes(["flat", "index-luna"]).halign(gtk::Align::Start).build();
             let weak = Rc::downgrade(app);
             b.connect_clicked(move |_| {
@@ -549,7 +542,7 @@ impl Page {
             }
         }
         if !by_month.is_empty() {
-            self.list.append(&gtk::Label::builder().label(tr(lang, "Jurnal", "Journal")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
+            self.list.append(&gtk::Label::builder().label(tr(lang, "cautare-journal")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
             for ((y, m), days) in by_month {
                 let flow = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(4).column_spacing(4).row_spacing(4).build();
                 for d in &days {
@@ -563,23 +556,16 @@ impl Page {
                     });
                     flow.append(&b);
                 }
-                let count = match lang {
-                    lanruj_core::Lang::Ro => match days.len() {
-                        1 => "o zi".to_string(),
-                        n if n % 100 >= 20 => format!("{n} de zile"),
-                        n => format!("{n} zile"),
-                    },
-                    lanruj_core::Lang::En => if days.len() == 1 { "1 day".into() } else { format!("{} days", days.len()) },
-                };
+                let count = trf(lang, "page-zile", &[("n", days.len().into())]);
                 let exp = gtk::Expander::builder().label(format!("{} · {count}", lang.month_title(y, m))).child(&flow).css_classes(["index-eticheta"]).build();
                 self.list.append(&exp);
             }
         }
-        self.list.append(&gtk::Label::builder().label(tr(lang, "Etichete", "Tags")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
+        self.list.append(&gtk::Label::builder().label(tr(lang, "page-tags")).xalign(0.0).css_classes(["index-sectiune"]).margin_top(14).build());
         if tags.is_empty() {
             self.list.append(
                 &gtk::Label::builder()
-                    .label(tr(lang, "Etichetele puse sub zile sau în jurnal apar aici, fiecare cu zilele ei.", "Tags put under days or in the journal appear here, each with its days."))
+                    .label(tr(lang, "page-tags-put-under-days-or"))
                     .xalign(0.0)
                     .wrap(true)
                     .css_classes(["gol"])
@@ -601,10 +587,10 @@ impl Page {
                     row.append(&gtk::Image::from_icon_name("accessories-text-editor-symbolic"));
                     row.append(&gtk::Label::new(Some(&text)));
                     b.set_child(Some(&row));
-                    b.set_tooltip_text(Some(tr(lang, "Jurnalul zilei", "That day's journal")));
+                    b.set_tooltip_text(Some(tr(lang, "jurnal-that-days-journal")));
                 } else {
                     b.set_label(&text);
-                    b.set_tooltip_text(Some(tr(lang, "Pagina zilei", "The day's page")));
+                    b.set_tooltip_text(Some(tr(lang, "page-the-days-page")));
                 }
                 let weak = Rc::downgrade(app);
                 b.connect_clicked(move |_| {
@@ -623,7 +609,7 @@ impl Page {
     /// Clic pe număr = deschide ziua; dublu clic pe rând = scrie la ziua aceea.
     pub fn fill_calendar(&self, app: &Rc<App>, month: &Month, title: &str) {
         let lang = app.lang;
-        self.label.set_label(&tr(lang, "Calendar", "Calendar").to_uppercase());
+        self.label.set_label(&tr(lang, "page-calendar").to_uppercase());
         self.label.set_visible(true);
         self.title.set_label(title);
         self.footer.set_visible(false);
@@ -664,7 +650,7 @@ impl Page {
                 let entry = gtk::Entry::builder()
                     .text(texts.join("; "))
                     .hexpand(true)
-                    .placeholder_text(tr(lang, "Ce e în ziua asta (mai multe, despărțite prin ;)", "What's on this day (several, separated by ;)"))
+                    .placeholder_text(tr(lang, "page-whats-on-this-day-several"))
                     .css_classes(["editare"])
                     .build();
                 let weak = Rc::downgrade(app);
@@ -732,7 +718,7 @@ impl Page {
             d = d.succ_opt().expect("zi validă");
         }
         let hint = gtk::Label::builder()
-            .label(tr(lang, "Dublu clic pe o zi ca să scrii ce e atunci; clic pe număr ca s-o deschizi.", "Double-click a day to write what's on; click its number to open it."))
+            .label(tr(lang, "page-double-click-a-day-to"))
             .xalign(0.0)
             .wrap(true)
             .css_classes(["gol"])
@@ -755,7 +741,7 @@ impl Page {
         if app.journal.diary_path(date).exists() {
             let b = gtk::Button::builder()
                 .icon_name("accessories-text-editor-symbolic")
-                .tooltip_text(tr(lang, "Jurnalul zilei", "That day's journal"))
+                .tooltip_text(tr(lang, "jurnal-that-days-journal"))
                 .css_classes(["flat", "spre-jurnal"])
                 .valign(gtk::Align::Center)
                 .build();
@@ -914,20 +900,20 @@ fn empty_page(app: &App, r: PageRef) -> Option<gtk::Box> {
     let (l, t) = (app.lang, app.today.get());
     let next = t.checked_add_months(chrono::Months::new(1))?;
     Some(match r {
-        PageRef::Day(d) if d == t => invite(Art::Cup, tr(l, "O zi nouă", "A new day"), tr(l, "Ce ai de făcut azi?", "What's on for today?")),
+        PageRef::Day(d) if d == t => invite(Art::Cup, tr(l, "page-a-new-day"), tr(l, "page-whats-on-for-today")),
         PageRef::Week { year, week } if (year, week) == (t.iso_week().year(), t.iso_week().week()) => {
-            invite(Art::List, tr(l, "Săptămâna ta", "Your week"), tr(l, "Ce vrei să faci săptămâna aceasta?", "What do you want to do this week?"))
+            invite(Art::List, tr(l, "page-your-week"), tr(l, "page-what-do-you-want-to"))
         }
         PageRef::Month { year, month } if (year, month) == (t.year(), t.month()) => {
-            invite(Art::Mountain, tr(l, "Luna ta", "Your month"), tr(l, "Ce vrei să faci luna aceasta?", "What do you want to do this month?"))
+            invite(Art::Mountain, tr(l, "page-your-month"), tr(l, "page-what-do-you-want-to-2"))
         }
         PageRef::Future { year, month } if (year, month) == (next.year(), next.month()) => {
-            invite(Art::Plane, tr(l, "Ce urmează?", "What's next?"), tr(l, "Notează aici planurile pentru mai târziu.", "Write down your plans for later."))
+            invite(Art::Plane, tr(l, "page-whats-next"), tr(l, "page-write-down-your-plans-for"))
         }
         PageRef::Topic { .. } => invite(
             Art::Feather,
-            tr(l, "Ce vrei să ții minte?", "What do you want to remember?"),
-            tr(l, "Scrie aici tot ce ține de acest subiect.", "Write down anything about this topic."),
+            tr(l, "page-what-do-you-want-to-3"),
+            tr(l, "page-write-down-anything-about-this"),
         ),
         _ => return None,
     })
@@ -954,10 +940,7 @@ fn topic_box(app: &Rc<App>, t: &lanruj_core::index::TopicOnDay, big: bool) -> gt
         b.add_css_class("mare");
     }
     let head = match t.day_of {
-        Some((k, n)) if n > 1 => match lang {
-            lanruj_core::Lang::Ro => format!("▸ {} · ziua {k} din {n}", t.title),
-            lanruj_core::Lang::En => format!("▸ {} · day {k} of {n}", t.title),
-        },
+        Some((k, n)) if n > 1 => format!("▸ {} · {}", t.title, trf(lang, "page-ziua-din", &[("k", k.into()), ("n", n.into())])),
         _ => format!("▸ {}", t.title),
     };
     b.append(&gtk::Label::builder().label(head).xalign(0.0).wrap(true).css_classes(["tema-titlu"]).build());
@@ -980,7 +963,7 @@ fn topic_box(app: &Rc<App>, t: &lanruj_core::index::TopicOnDay, big: bool) -> gt
         row.append(&l);
         b.append(&row);
     }
-    b.set_tooltip_text(Some(tr(lang, "Clic: deschide pagina din index", "Click: open the index page")));
+    b.set_tooltip_text(Some(tr(lang, "page-click-open-the-index-page")));
     b.set_cursor_from_name(Some("pointer"));
     let click = gtk::GestureClick::builder().button(1).build();
     let (weak, i) = (Rc::downgrade(app), t.index);
@@ -1092,7 +1075,7 @@ fn edit_row(app: &Rc<App>, e: &Entry) -> gtk::Box {
     row.append(&color_bar(app.lang, ColorTarget::Field(view.clone(), night)));
     row.append(
         &gtk::Label::builder()
-            .label(tr(app.lang, "Selectează o bucată de text, apoi o culoare sau o legătură (Ctrl+K); fără selecție, culoarea se pune pe tot textul. Enter salvează, Esc renunță.", "Select some text, then a color or a link (Ctrl+K); with no selection, the color goes on all the text. Enter saves, Esc cancels."))
+            .label(tr(app.lang, "page-select-some-text-then-a"))
             .css_classes(["mic", "dim-label"])
             .wrap(true)
             .xalign(0.0)
@@ -1260,19 +1243,19 @@ fn index_form_box(app: &Rc<App>, edit: Option<(usize, String, NaiveDate, Option<
     b.set_margin_bottom(6);
     b.set_margin_start(6);
     b.set_margin_end(6);
-    let title = gtk::Entry::builder().placeholder_text(tr(lang, "De exemplu: Concediu la mare", "For example: Holiday at the sea")).width_chars(28).build();
+    let title = gtk::Entry::builder().placeholder_text(tr(lang, "page-for-example-holiday-at-the")).width_chars(28).build();
     title.add_css_class("index-form-titlu");
     b.append(&title);
-    b.append(&gtk::Label::builder().label(tr(lang, "Ziua", "Day")).xalign(0.0).css_classes(["heading"]).build());
+    b.append(&gtk::Label::builder().label(tr(lang, "monitorizare-day")).xalign(0.0).css_classes(["heading"]).build());
     let start = gtk::Calendar::new();
     b.append(&start);
-    let more = gtk::CheckButton::with_label(tr(lang, "Mai multe zile, până la:", "Several days, until:"));
+    let more = gtk::CheckButton::with_label(tr(lang, "page-several-days-until"));
     b.append(&more);
     let end = gtk::Calendar::builder().visible(false).build();
     more.bind_property("active", &end, "visible").sync_create().build();
     b.append(&end);
     let ok = gtk::Button::builder()
-        .label(if edit.is_some() { tr(lang, "Salvează", "Save") } else { tr(lang, "Adaugă", "Add") })
+        .label(if edit.is_some() { tr(lang, "activitati-save") } else { tr(lang, "activitati-add") })
         .css_classes(["suggested-action"])
         .build();
     b.append(&ok);
@@ -1306,7 +1289,7 @@ fn index_form_box(app: &Rc<App>, edit: Option<(usize, String, NaiveDate, Option<
         let text = t.text().to_string();
         let Some(app) = weak.upgrade() else { return };
         if text.trim().is_empty() {
-            app.toast(tr(app.lang, "Scrie un titlu pentru rândul din index.", "Type a title for the index line."));
+            app.toast(tr(app.lang, "page-type-a-title-for-the"));
             return;
         }
         let Some(s) = to_date(&sc) else { return };
@@ -1343,15 +1326,15 @@ fn link_button(lang: lanruj_core::Lang, view: &gtk::TextView, night: bool) -> gt
         .icon_name("lanruj-legatura-symbolic")
         .focus_on_click(false)
         .css_classes(["flat", "buton-legatura"])
-        .tooltip_text(tr(lang, "Legătură (Ctrl+K): selectează textul, apoi lipește adresa", "Link (Ctrl+K): select the text, then paste the address"))
+        .tooltip_text(tr(lang, "page-link-ctrl-k-select-the"))
         .build();
     let pop = gtk::Popover::new();
     let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
     let url = gtk::Entry::builder().placeholder_text("https://…").width_chars(34).css_classes(["adresa-legatura"]).build();
     b.append(&url);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let put = gtk::Button::builder().label(tr(lang, "Pune legătura", "Add link")).css_classes(["suggested-action"]).build();
-    let rm = gtk::Button::builder().label(tr(lang, "Scoate legătura", "Remove link")).build();
+    let put = gtk::Button::builder().label(tr(lang, "jurnal-add-link")).css_classes(["suggested-action"]).build();
+    let rm = gtk::Button::builder().label(tr(lang, "jurnal-remove-link")).build();
     row.append(&put);
     row.append(&rm);
     b.append(&row);
@@ -1479,23 +1462,23 @@ pub fn color_buttons(
     apply: Rc<dyn Fn(Option<lanruj_core::colors::Paint<'static>>)>,
 ) -> (Vec<gtk::Button>, Vec<gtk::Button>, gtk::Button) {
     use lanruj_core::colors::{MARKER_COLORS, Paint, TEXT_COLORS};
-    let make = |b: gtk::Button, kind: &str, (ro, en): (&'static str, &'static str), paint: Paint<'static>| {
-        b.set_tooltip_text(Some(&format!("{kind} {}", tr(lang, ro, en).to_lowercase())));
+    let make = |b: gtk::Button, id: &str, paint: Paint<'static>| {
+        b.set_tooltip_text(Some(tr(lang, id)));
         let apply = apply.clone();
         b.connect_clicked(move |_| apply(Some(paint)));
         b
     };
-    let text = TEXT_COLORS.iter().map(|(ro, en, day, _)| {
+    let text = TEXT_COLORS.iter().map(|(id, day, _)| {
         let b = gtk::Button::builder().label("A").focus_on_click(false).css_classes(["culoare-text", &format!("text-{}", &day[1..])]).build();
-        make(b, "Text", (ro, en), Paint::Color(day))
+        make(b, id, Paint::Color(day))
     });
-    let markers = MARKER_COLORS.iter().map(|(ro, en, color)| {
+    let markers = MARKER_COLORS.iter().map(|(id, color)| {
         let b = gtk::Button::builder().focus_on_click(false).css_classes(["culoare-marker", &format!("mark-{}", &color[1..])]).build();
-        make(b, "Marker", (ro, en), Paint::Marker(color))
+        make(b, id, Paint::Marker(color))
     });
     let (text, markers) = (text.collect(), markers.collect());
     let none = gtk::Button::builder().icon_name("edit-clear-symbolic").focus_on_click(false).css_classes(["flat", "fara-culoare"]).build();
-    none.set_tooltip_text(Some(tr(lang, "Fără culoare", "No color")));
+    none.set_tooltip_text(Some(tr(lang, "jurnal-no-color")));
     none.connect_clicked(move |_| apply(None));
     (text, markers, none)
 }
@@ -1514,12 +1497,12 @@ fn move_targets(app: &App, from: PageRef) -> Vec<(PageRef, String)> {
         _ => String::new(),
     };
     [
-        (PageRef::Day(t), tr(lang, "Azi", "Today").to_string()),
-        (PageRef::Day(t.succ_opt().expect("zi")), tr(lang, "Mâine", "Tomorrow").to_string()),
-        (this_week, tr(lang, "Planul săptămânii acesteia", "This week's plan").to_string()),
-        (next_week, tr(lang, "Planul săptămânii viitoare", "Next week's plan").to_string()),
-        (this_month, format!("{} ({})", tr(lang, "Lista lunii acesteia", "This month's list"), name(this_month))),
-        (next_month, format!("{} ({})", tr(lang, "Lista lunii viitoare", "Next month's list"), name(next_month))),
+        (PageRef::Day(t), tr(lang, "app-today").to_string()),
+        (PageRef::Day(t.succ_opt().expect("zi")), tr(lang, "app-tomorrow").to_string()),
+        (this_week, tr(lang, "page-this-weeks-plan").to_string()),
+        (next_week, tr(lang, "page-next-weeks-plan").to_string()),
+        (this_month, format!("{} ({})", tr(lang, "page-this-months-list"), name(this_month))),
+        (next_month, format!("{} ({})", tr(lang, "page-next-months-list"), name(next_month))),
     ]
     .into_iter()
     .filter(|(r, _)| *r != from)
@@ -1557,11 +1540,11 @@ fn build_move_page(app: &Rc<App>, pop: &gtk::Popover, stack: &gtk::Stack, date: 
     }
     let names: Vec<String> = months.iter().map(|(y, m)| lang.month_title(*y, *m)).collect();
     let names_ref: Vec<&str> = names.iter().map(String::as_str).collect();
-    mbox.append(&gtk::Label::builder().label(tr(lang, "În planuri", "To the future log")).css_classes(["heading"]).xalign(0.0).margin_top(6).build());
+    mbox.append(&gtk::Label::builder().label(tr(lang, "page-to-the-future-log")).css_classes(["heading"]).xalign(0.0).margin_top(6).build());
     let prow = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let dd = gtk::DropDown::from_strings(&names_ref);
     dd.set_hexpand(true);
-    let put = gtk::Button::builder().label(tr(lang, "Mută", "Move")).build();
+    let put = gtk::Button::builder().label(tr(lang, "page-move")).build();
     let (weak, p, dd_c) = (Rc::downgrade(app), pop.clone(), dd.clone());
     put.connect_clicked(move |_| {
         let Some(&(year, month)) = months.get(dd_c.selected() as usize) else { return };
@@ -1574,10 +1557,10 @@ fn build_move_page(app: &Rc<App>, pop: &gtk::Popover, stack: &gtk::Stack, date: 
     prow.append(&put);
     mbox.append(&prow);
     // O zi anume
-    mbox.append(&gtk::Label::builder().label(tr(lang, "Pe o zi anume", "On a specific day")).css_classes(["heading"]).xalign(0.0).margin_top(6).build());
+    mbox.append(&gtk::Label::builder().label(tr(lang, "migrare-on-a-specific-day-2")).css_classes(["heading"]).xalign(0.0).margin_top(6).build());
     let cal = gtk::Calendar::new();
     mbox.append(&cal);
-    let pick = gtk::Button::builder().label(tr(lang, "Mută pe ziua aleasă", "Move to the chosen day")).css_classes(["suggested-action"]).build();
+    let pick = gtk::Button::builder().label(tr(lang, "page-move-to-the-chosen-day")).css_classes(["suggested-action"]).build();
     let (weak, p, cal_c) = (Rc::downgrade(app), pop.clone(), cal.clone());
     pick.connect_clicked(move |_| {
         let dt = cal_c.date();
@@ -1597,11 +1580,11 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
     let pop = gtk::Popover::builder().has_arrow(true).build();
     let stack = gtk::Stack::builder().vhomogeneous(false).hhomogeneous(false).transition_type(gtk::StackTransitionType::SlideLeftRight).build();
     let menu = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let edit = gtk::Button::builder().label(tr(lang, "Editează", "Edit")).css_classes(["flat"]).build();
-    let mv = gtk::Button::builder().label(tr(lang, "Mută…", "Move…")).css_classes(["flat", "muta"]).visible(movable).build();
-    let col = gtk::Button::builder().label(tr(lang, "Culoare…", "Color…")).css_classes(["flat", "culoare"]).build();
-    let ind = gtk::Button::builder().label(tr(lang, "Sub intrarea de deasupra (Tab)", "Under the entry above (Tab)")).css_classes(["flat"]).build();
-    let outd = gtk::Button::builder().label(tr(lang, "Scoate de sub ea (Shift+Tab)", "Out from under it (Shift+Tab)")).css_classes(["flat"]).build();
+    let edit = gtk::Button::builder().label(tr(lang, "bilete-edit")).css_classes(["flat"]).build();
+    let mv = gtk::Button::builder().label(tr(lang, "page-move-2")).css_classes(["flat", "muta"]).visible(movable).build();
+    let col = gtk::Button::builder().label(tr(lang, "page-color")).css_classes(["flat", "culoare"]).build();
+    let ind = gtk::Button::builder().label(tr(lang, "page-under-the-entry-above-tab")).css_classes(["flat"]).build();
+    let outd = gtk::Button::builder().label(tr(lang, "page-out-from-under-it-shift")).css_classes(["flat"]).build();
     for (b, right) in [(&ind, true), (&outd, false)] {
         let (weak, p) = (Rc::downgrade(app), pop.clone());
         b.connect_clicked(move |_| {
@@ -1611,7 +1594,7 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
             }
         });
     }
-    let pics = gtk::Button::builder().label(tr(lang, "Adaugă poze sau fișiere…", "Add pictures or files…")).css_classes(["flat", "adauga-poze"]).build();
+    let pics = gtk::Button::builder().label(tr(lang, "page-add-pictures-or-files")).css_classes(["flat", "adauga-poze"]).build();
     let (weak, p) = (Rc::downgrade(app), pop.clone());
     pics.connect_clicked(move |_| {
         p.popdown();
@@ -1619,8 +1602,8 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
             glib::idle_add_local_once(move || app.pick_files_under(date, index));
         }
     });
-    let del = gtk::Button::builder().label(tr(lang, "Șterge", "Delete")).css_classes(["flat", "error"]).build();
-    let about = gtk::Button::builder().label(tr(lang, "Scrie în jurnal despre asta", "Write about it in the journal")).css_classes(["flat", "scrie-jurnal"]).build();
+    let del = gtk::Button::builder().label(tr(lang, "bilete-delete")).css_classes(["flat", "error"]).build();
+    let about = gtk::Button::builder().label(tr(lang, "page-write-about-it-in-the")).css_classes(["flat", "scrie-jurnal"]).build();
     let (weak, p) = (Rc::downgrade(app), pop.clone());
     about.connect_clicked(move |_| {
         p.popdown();
@@ -1630,9 +1613,9 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
     });
     // Legăturile din intrare: câte un rând „Deschide …”, cale sigură pe lângă clicul pe legătură.
     for u in &urls {
-        let shown = u.strip_prefix("mailto:").map(|m| format!("{} {m}", tr(lang, "Scrie la", "Write to"))).unwrap_or_else(|| {
+        let shown = u.strip_prefix("mailto:").map(|m| format!("{} {m}", tr(lang, "page-write-to"))).unwrap_or_else(|| {
             let short: String = u.trim_start_matches("https://").trim_start_matches("http://").chars().take(40).collect();
-            format!("{} {short}", tr(lang, "Deschide", "Open"))
+            format!("{} {short}", tr(lang, "cheie-open"))
         });
         let b = gtk::Button::builder().label(shown).css_classes(["flat", "deschide-legatura"]).build();
         b.child().and_then(|c| c.downcast::<gtk::Label>().ok()).inspect(|l| l.set_xalign(0.0));
@@ -1672,7 +1655,7 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
             let st2 = st.clone();
             back.connect_clicked(move |_| st2.set_visible_child_name("meniu"));
             page.append(&back);
-            page.append(&gtk::Label::builder().label(tr(app.lang, "Culoarea întregii intrări", "Color of the whole entry")).css_classes(["heading"]).xalign(0.0).build());
+            page.append(&gtk::Label::builder().label(tr(app.lang, "page-color-of-the-whole-entry")).css_classes(["heading"]).xalign(0.0).build());
             page.append(&color_bar(app.lang, ColorTarget::Entry(Rc::downgrade(&app), date, index, p.clone())));
             st.add_named(&page, Some("culoare"));
         }
@@ -1785,9 +1768,9 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
         b.add_css_class("semn");
         b.set_valign(gtk::Align::Start);
         b.set_tooltip_text(Some(if e.kind == Kind::Task(TaskState::Done) {
-            tr(lang, "Marchează ca nefăcută", "Mark as not done")
+            tr(lang, "page-mark-as-not-done")
         } else {
-            tr(lang, "Marchează ca făcută", "Mark as done")
+            tr(lang, "page-mark-as-done")
         }));
         let weak = Rc::downgrade(app);
         b.connect_clicked(move |_| {
@@ -1851,15 +1834,9 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
                 m.set_margin_top(3);
                 if n >= app.settings.borrow().worth as usize {
                     m.add_css_class("mult");
-                    m.set_label(&format!("↻{n} {}", tr(lang, "mai merită?", "still worth it?")));
+                    m.set_label(&format!("↻{n} {}", tr(lang, "page-still-worth-it")));
                 }
-                m.set_tooltip_text(Some(&match (lang, n) {
-                    (lanruj_core::Lang::Ro, 1) => "Mutată o dată".to_string(),
-                    (lanruj_core::Lang::Ro, n) if n % 100 >= 20 || n % 100 == 0 => format!("Mutată de {n} de ori"),
-                    (lanruj_core::Lang::Ro, n) => format!("Mutată de {n} ori"),
-                    (_, 1) => "Moved once".to_string(),
-                    (_, n) => format!("Moved {n} times"),
-                }));
+                m.set_tooltip_text(Some(&trf(lang, "page-mutata-de-ori", &[("n", n.into())])));
                 text_box.append(&m);
             }
         }
@@ -1873,7 +1850,7 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
             let d = *d;
             let b = gtk::Button::builder().icon_name("accessories-text-editor-symbolic").css_classes(["flat", "pomenit"]).valign(gtk::Align::Start).build();
             let days: Vec<String> = m.iter().map(|(d, t)| format!("{} · „{}”", lang.day_title_short(*d), t.chars().take(40).collect::<String>())).collect();
-            b.set_tooltip_text(Some(&format!("{}\n{}", tr(lang, "Pomenit în jurnal:", "Mentioned in the journal:"), days.join("\n"))));
+            b.set_tooltip_text(Some(&format!("{}\n{}", tr(lang, "page-mentioned-in-the-journal"), days.join("\n"))));
             let weak = Rc::downgrade(app);
             b.connect_clicked(move |_| {
                 if let Some(app) = weak.upgrade() {
@@ -1888,7 +1865,7 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
         && !m.is_source
         && e.id.as_ref().is_some_and(|id| m.new_ids.contains(id))
     {
-        let n = gtk::Label::builder().label(tr(lang, "nou", "new")).css_classes(["nou"]).valign(gtk::Align::Start).build();
+        let n = gtk::Label::builder().label(tr(lang, "page-new")).css_classes(["nou"]).valign(gtk::Align::Start).build();
         n.set_margin_top(3);
         text_box.append(&n);
     }
@@ -1932,7 +1909,7 @@ pub fn tag_flow(app: &Rc<App>, tags: &[String], change: impl Fn(&Rc<App>, Vec<St
         // Cu o etichetă proprie ca fiu, butonul nu mai arată săgeata.
         let b = gtk::MenuButton::builder().child(&gtk::Label::new(Some(tag))).css_classes(["et"]).build();
         let pop = gtk::Popover::new();
-        let remove = gtk::Button::with_label(tr(lang, "Scoate eticheta", "Remove tag"));
+        let remove = gtk::Button::with_label(tr(lang, "page-remove-tag"));
         remove.add_css_class("flat");
         let (weak, tag_s, pop_c, all, change) = (Rc::downgrade(app), tag.clone(), pop.clone(), tags.clone(), change.clone());
         remove.connect_clicked(move |_| {
@@ -1946,13 +1923,13 @@ pub fn tag_flow(app: &Rc<App>, tags: &[String], change: impl Fn(&Rc<App>, Vec<St
         flow.append(&b);
     }
     let add = gtk::MenuButton::builder()
-        .child(&gtk::Label::new(Some(tr(lang, "+ etichetă", "+ tag"))))
+        .child(&gtk::Label::new(Some(tr(lang, "page-tag"))))
         .css_classes(["adauga"])
         .build();
     let pop = gtk::Popover::new();
     let col = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let entry = gtk::Entry::builder()
-        .placeholder_text(tr(lang, "carte, film", "book, film"))
+        .placeholder_text(tr(lang, "page-book-film"))
         .width_chars(18)
         .build();
     col.append(&entry);

@@ -24,7 +24,7 @@ pub enum Attachment {
 }
 
 /// Mărimile pozelor în pagină: (nume român, nume englez, lățimea).
-pub const IMAGE_SIZES: [(&str, &str, u32); 3] = [("Mică", "Small", 120), ("Medie", "Medium", 220), ("Mare", "Large", 380)];
+pub const IMAGE_SIZES: [(&str, u32); 3] = [("poza-mica", 120), ("poza-medie", 220), ("poza-mare", 380)];
 
 impl Attachment {
     pub fn path(&self) -> &str {

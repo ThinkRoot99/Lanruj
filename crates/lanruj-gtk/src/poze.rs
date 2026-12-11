@@ -97,7 +97,7 @@ fn square(app: &App, abs: &Path, size: i32) -> Option<gdk::Texture> {
 
 fn missing(lang: Lang, rel: &str) -> gtk::Widget {
     gtk::Label::builder()
-        .label(format!("{} {rel}", tr(lang, "Poza lipsește:", "Missing picture:")))
+        .label(format!("{} {rel}", tr(lang, "poze-missing-picture")))
         .xalign(0.0)
         .css_classes(["gol"])
         .build()
@@ -129,7 +129,7 @@ pub fn single(app: &Rc<App>, r: PageRef, index: usize, a: &Attachment, images: R
     holder.set_margin_top(4);
     holder.set_margin_bottom(4);
     // Cel mult „Mare”, ca o lățime scrisă în alt program să nu iasă din pagină.
-    let w = width.unwrap_or(IMAGE_SIZES[1].2).min(IMAGE_SIZES[2].2) as i32;
+    let w = width.unwrap_or(IMAGE_SIZES[1].1).min(IMAGE_SIZES[2].1) as i32;
     match sized(app, &abs, w) {
         Some(tex) => {
             // Poza are exact lățimea aleasă (și înălțimea după proporții): nu ocupă mai mult loc decât se vede.
@@ -223,7 +223,7 @@ pub fn file_row(app: &Rc<App>, r: PageRef, index: usize, a: &Attachment) -> gtk:
     img.set_pixel_size(24);
     b.append(&img);
     b.append(&gtk::Label::builder().label(name.as_str()).xalign(0.0).wrap(true).css_classes(["text"]).build());
-    b.set_tooltip_text(Some(tr(lang, "Clic: deschide; clic dreapta: leagă sau scoate", "Click: open; right-click: link or remove")));
+    b.set_tooltip_text(Some(tr(lang, "poze-click-open-right-click-link")));
     b.set_cursor_from_name(Some("pointer"));
     let click = gtk::GestureClick::builder().button(1).build();
     let weak = Rc::downgrade(app);
@@ -259,7 +259,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
         b.set_margin_start(4);
         b.set_margin_end(4);
         if let Attachment::Image { name, width, path } = &a {
-            b.append(&gtk::Label::builder().label(tr(lang, "Numele pozei", "Picture name")).xalign(0.0).css_classes(["heading"]).build());
+            b.append(&gtk::Label::builder().label(tr(lang, "poze-picture-name")).xalign(0.0).css_classes(["heading"]).build());
             let e = gtk::Entry::builder().text(name.as_str()).width_chars(24).css_classes(["poza-nume-camp"]).build();
             let (w2, pa, wd, pp) = (Rc::downgrade(&app), path.clone(), *width, p2.clone());
             e.connect_activate(move |en| {
@@ -271,10 +271,10 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
                 }
             });
             b.append(&e);
-            b.append(&gtk::Label::builder().label(tr(lang, "Mărimea în pagină", "Size on the page")).xalign(0.0).css_classes(["heading"]).build());
+            b.append(&gtk::Label::builder().label(tr(lang, "poze-size-on-the-page")).xalign(0.0).css_classes(["heading"]).build());
             let sizes = gtk::Box::builder().css_classes(["linked"]).build();
-            for (ro, en, w) in IMAGE_SIZES {
-                let t = gtk::ToggleButton::builder().label(if lang == Lang::Ro { ro } else { en }).active(width.unwrap_or(IMAGE_SIZES[1].2) == w).build();
+            for (id, w) in IMAGE_SIZES {
+                let t = gtk::ToggleButton::builder().label(tr(lang, id)).active(width.unwrap_or(IMAGE_SIZES[1].1) == w).build();
                 let (w2, n, pa, pp) = (Rc::downgrade(&app), name.clone(), path.clone(), p2.clone());
                 t.connect_clicked(move |_| {
                     pp.popdown();
@@ -288,7 +288,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
             b.append(&sizes);
             b.append(
                 &gtk::Label::builder()
-                    .label(tr(lang, "Mai multe poze una după alta se arată ca galerie.", "Several pictures in a row show as a gallery."))
+                    .label(tr(lang, "poze-several-pictures-in-a-row"))
                     .xalign(0.0)
                     .wrap(true)
                     .css_classes(["mic", "dim-label"])
@@ -296,9 +296,9 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
             );
         }
         // Leagă de o intrare: lista intrărilor de primul nivel din pagină.
-        b.append(&gtk::Label::builder().label(tr(lang, "Leagă de…", "Link to…")).xalign(0.0).css_classes(["heading"]).build());
+        b.append(&gtk::Label::builder().label(tr(lang, "jurnal-link-to")).xalign(0.0).css_classes(["heading"]).build());
         let mut targets: Vec<Option<usize>> = vec![None];
-        let mut names: Vec<String> = vec![tr(lang, "(nicio intrare, la sfârșitul paginii)", "(no entry, end of page)").to_string()];
+        let mut names: Vec<String> = vec![tr(lang, "poze-no-entry-end-of-page").to_string()];
         for (i, it) in day.items.iter().enumerate() {
             if let Item::Entry(e) = it
                 && e.depth == 0
@@ -313,7 +313,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
         let dd = gtk::DropDown::from_strings(&refs);
         dd.set_hexpand(true);
         row.append(&dd);
-        let go = gtk::Button::builder().label(tr(lang, "Leagă", "Link")).build();
+        let go = gtk::Button::builder().label(tr(lang, "poze-link")).build();
         let (w2, pp, dd2) = (Rc::downgrade(&app), p2.clone(), dd.clone());
         go.connect_clicked(move |_| {
             let Some(t) = targets.get(dd2.selected() as usize).copied() else { return };
@@ -324,7 +324,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
         });
         row.append(&go);
         b.append(&row);
-        let rm = gtk::Button::builder().label(tr(lang, "Scoate din pagină", "Remove from the page")).css_classes(["flat", "error"]).build();
+        let rm = gtk::Button::builder().label(tr(lang, "poze-remove-from-the-page")).css_classes(["flat", "error"]).build();
         let (w2, pp) = (Rc::downgrade(&app), p2.clone());
         rm.connect_clicked(move |_| {
             pp.popdown();
@@ -356,15 +356,15 @@ pub fn viewer(app: &Rc<App>, images: Vec<Shown>, start: usize) {
     let title = adw::WindowTitle::new("", "");
     header.set_title_widget(Some(&title));
     let prev = gtk::Button::from_icon_name("go-previous-symbolic");
-    prev.set_tooltip_text(Some(tr(lang, "Poza de dinainte (←)", "Previous picture (←)")));
+    prev.set_tooltip_text(Some(tr(lang, "poze-previous-picture")));
     let next = gtk::Button::from_icon_name("go-next-symbolic");
-    next.set_tooltip_text(Some(tr(lang, "Poza următoare (→)", "Next picture (→)")));
+    next.set_tooltip_text(Some(tr(lang, "poze-next-picture")));
     let zin = gtk::Button::from_icon_name("zoom-in-symbolic");
-    zin.set_tooltip_text(Some(tr(lang, "Mărește (+)", "Zoom in (+)")));
+    zin.set_tooltip_text(Some(tr(lang, "poze-zoom-in")));
     let zout = gtk::Button::from_icon_name("zoom-out-symbolic");
-    zout.set_tooltip_text(Some(tr(lang, "Micșorează (−)", "Zoom out (−)")));
+    zout.set_tooltip_text(Some(tr(lang, "poze-zoom-out")));
     let fit = gtk::Button::from_icon_name("zoom-fit-best-symbolic");
-    fit.set_tooltip_text(Some(tr(lang, "Potrivește în fereastră (0)", "Fit to window (0)")));
+    fit.set_tooltip_text(Some(tr(lang, "poze-fit-to-window-0")));
     header.pack_start(&prev);
     header.pack_start(&next);
     header.pack_end(&fit);

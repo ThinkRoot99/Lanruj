@@ -3,7 +3,7 @@
 //! pagina următoare în dreapta, iar sub sarcina curentă patru alegeri:
 //! Mâine / Luna următoare, Programează, Renunț, O las.
 
-use crate::{App, View, tr};
+use crate::{App, View, tr, trf};
 use adw::prelude::*;
 use chrono::{Datelike, Duration, Local, NaiveDate, Timelike};
 use gtk::{gdk, glib};
@@ -108,19 +108,10 @@ fn set_last_month_done(y: i32, m: u32) {
 pub fn page_short(lang: Lang, r: PageRef) -> String {
     match r {
         PageRef::Day(d) => format!("{} {}", d.day(), lang.month(d.month())),
-        PageRef::Month { month, .. } => match lang {
-            Lang::Ro => format!("lista lunii {}", lang.month(month)),
-            Lang::En => format!("{} list", lang.month(month)),
-        },
-        PageRef::Future { year, month } => match lang {
-            Lang::Ro => format!("planuri, {}", lang.month_title(year, month).to_lowercase()),
-            Lang::En => format!("future log, {}", lang.month_title(year, month)),
-        },
-        PageRef::Week { week, .. } => match lang {
-            Lang::Ro => format!("planul săptămânii {week}"),
-            Lang::En => format!("week {week} plan"),
-        },
-        PageRef::Topic { .. } => tr(lang, "o pagină din index", "an index page").to_string(),
+        PageRef::Month { month, .. } => trf(lang, "migrare-lista-lunii", &[("luna", lang.month(month).into())]),
+        PageRef::Future { year, month } => trf(lang, "migrare-planuri-luna", &[("luna", lang.month_title(year, month).into()), ("luna-mic", lang.month_title(year, month).to_lowercase().into())]),
+        PageRef::Week { week, .. } => trf(lang, "migrare-planul-saptamanii", &[("n", week.into())]),
+        PageRef::Topic { .. } => tr(lang, "migrare-an-index-page").to_string(),
     }
 }
 
@@ -177,24 +168,6 @@ fn next_page_back_week(today: NaiveDate) -> PageRef {
     lanruj_core::week_of(today - Duration::days(7))
 }
 
-fn plural_intrare(n: usize) -> String {
-    match n {
-        1 => "o intrare".into(),
-        n if n % 100 >= 20 || n % 100 == 0 => format!("{n} de intrări"),
-        n => format!("{n} intrări"),
-    }
-}
-
-fn plural_sarcina(lang: Lang, n: usize) -> String {
-    match lang {
-        Lang::Ro => match n {
-            1 => "o sarcină".into(),
-            n if n % 100 >= 20 || n % 100 == 0 && n > 0 => format!("{n} de sarcini"),
-            n => format!("{n} sarcini"),
-        },
-        Lang::En => if n == 1 { "1 task".into() } else { format!("{n} tasks") },
-    }
-}
 
 impl App {
     pub fn migrating(&self) -> bool {
@@ -218,9 +191,9 @@ impl App {
         if order.is_empty() {
             if !auto {
                 self.toast(match source {
-                    PageRef::Day(_) | PageRef::Topic { .. } => tr(self.lang, "Nicio sarcină neterminată în ziua aceasta.", "No unfinished tasks on this day."),
-                    PageRef::Month { .. } | PageRef::Future { .. } => tr(self.lang, "Nicio sarcină neterminată în lista lunii.", "No unfinished tasks in the month's list."),
-                    PageRef::Week { .. } => tr(self.lang, "Nicio sarcină neterminată în planul săptămânii.", "No unfinished tasks in the week's plan."),
+                    PageRef::Day(_) | PageRef::Topic { .. } => tr(self.lang, "migrare-no-unfinished-tasks-on-this"),
+                    PageRef::Month { .. } | PageRef::Future { .. } => tr(self.lang, "migrare-no-unfinished-tasks-in-the"),
+                    PageRef::Week { .. } => tr(self.lang, "migrare-no-unfinished-tasks-in-the-2"),
                 });
             }
             return;
@@ -255,10 +228,7 @@ impl App {
             self.dismissed.set(Some(m.source));
         }
         if done && !m.decided.is_empty() {
-            let msg = match self.lang {
-                Lang::Ro => format!("Migrarea s-a încheiat: {} triate.", plural_sarcina(self.lang, m.decided.len())),
-                Lang::En => format!("Migration finished: {} sorted.", plural_sarcina(self.lang, m.decided.len())),
-            };
+            let msg = trf(self.lang, "migrare-incheiata", &[("n", m.decided.len().into())]);
             self.toast(&msg);
         }
         self.shown.set(m.prev_shown);
@@ -402,10 +372,7 @@ impl App {
             next = lanruj_core::migrate::next_month(next.0, next.1);
         }
         if moved > 0 {
-            let msg = match self.lang {
-                Lang::Ro => format!("Din planuri au trecut în luna aceasta {}.", plural_intrare(moved)),
-                Lang::En => format!("{moved} entries moved from the future log into this month."),
-            };
+            let msg = trf(self.lang, "migrare-din-planuri", &[("n", moved.into())]);
             self.toast(&msg);
             self.refresh();
         }
@@ -424,10 +391,10 @@ impl App {
         let Some(m) = m.as_ref() else { return };
         let lang = self.lang;
         let title = match m.source {
-            PageRef::Day(d) if d == Local::now().date_naive() => tr(lang, "Migrarea de seară", "Evening migration"),
-            PageRef::Day(_) | PageRef::Topic { .. } => tr(lang, "Migrarea", "Migration"),
-            PageRef::Month { .. } | PageRef::Future { .. } => tr(lang, "Migrarea lunii", "Monthly migration"),
-            PageRef::Week { .. } => tr(lang, "Migrarea săptămânii", "Weekly migration"),
+            PageRef::Day(d) if d == Local::now().date_naive() => tr(lang, "migrare-evening-migration"),
+            PageRef::Day(_) | PageRef::Topic { .. } => tr(lang, "app-migration-2"),
+            PageRef::Month { .. } | PageRef::Future { .. } => tr(lang, "migrare-monthly-migration"),
+            PageRef::Week { .. } => tr(lang, "migrare-weekly-migration"),
         };
         self.title.set_title(title);
         let src_name = match m.source {
@@ -438,12 +405,9 @@ impl App {
         let n = m.order.len();
         let done = m.decided.len();
         let sub = if m.pos < n {
-            match lang {
-                Lang::Ro => format!("sarcina {} din {} · {}", m.pos + 1, n, src_name),
-                Lang::En => format!("task {} of {} · {}", m.pos + 1, n, src_name),
-            }
+            format!("{} · {src_name}", trf(lang, "migrare-sarcina-din", &[("k", (m.pos + 1).into()), ("n", n.into())]))
         } else {
-            format!("{} · {}", tr(lang, "toate triate", "all sorted"), src_name)
+            format!("{} · {}", tr(lang, "migrare-all-sorted"), src_name)
         };
         self.title.set_subtitle(&sub);
 
@@ -489,25 +453,17 @@ impl App {
             let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
             icon.set_valign(gtk::Align::Start);
             q.append(&icon);
-            let text = match lang {
-                Lang::Ro => format!(
-                    "<b>Mai merită?</b>\nA fost mutată de {moved} ori. Poate e mai bine să o programezi pe o zi anume sau să renunți la ea."
-                ),
-                Lang::En => format!("<b>Still worth it?</b>\nMoved {moved} times. Maybe schedule it for a specific day or let it go."),
-            };
+            let text = trf(lang, "migrare-mai-merita", &[("n", moved.into())]);
             q.append(&gtk::Label::builder().label(text).use_markup(true).wrap(true).xalign(0.0).hexpand(true).build());
             panel.append(&q);
         }
         if let Some(prev) = previous {
             let what = match prev {
-                Decision::Moved(r) => match lang {
-                    Lang::Ro => format!("Ai ales: mutată {} {}.", if matches!(r, PageRef::Day(_)) { "pe" } else { "în" }, page_short(lang, r)),
-                    Lang::En => format!("You chose: moved to {}.", page_short(lang, r)),
-                },
-                Decision::Dropped => tr(lang, "Ai ales: renunț.", "You chose: drop.").into(),
-                Decision::Kept => tr(lang, "Ai ales: o las.", "You chose: keep.").into(),
+                Decision::Moved(r) => trf(lang, "migrare-ai-ales-mutata", &[("zi", (if matches!(r, PageRef::Day(_)) { "da" } else { "nu" }).into()), ("unde", page_short(lang, r).into())]),
+                Decision::Dropped => tr(lang, "migrare-you-chose-drop").into(),
+                Decision::Kept => tr(lang, "migrare-you-chose-keep").into(),
             };
-            let hint = tr(lang, " Alege din nou ca s-o schimbi.", " Choose again to change it.");
+            let hint = tr(lang, "migrare-choose-again-to-change-it");
             panel.append(&gtk::Label::builder().label(format!("{what}{hint}")).wrap(true).xalign(0.0).css_classes(["ales"]).build());
         }
 
@@ -537,23 +493,17 @@ impl App {
                 // Dimineața (migrarea zilei de ieri), ziua din dreapta e azi.
                 let mut name = self.relative(t);
                 if (t - self.today.get()).num_days().abs() > 1 {
-                    name = tr(lang, "Ziua următoare", "Next day").into();
+                    name = tr(lang, "migrare-next-day").into();
                 }
-                let small = match lang {
-                    Lang::Ro => format!("pe {} {}", t.day(), lang.month(t.month())),
-                    Lang::En => format!("to {} {}", t.day(), lang.month(t.month())),
-                };
+                let small = trf(lang, "migrare-pe-ziua", &[("zi", t.day().into()), ("luna", lang.month(t.month()).into())]);
                 (name, small)
             }
             PageRef::Month { year, month } | PageRef::Future { year, month } => (
-                tr(lang, "Luna următoare", "Next month").to_string(),
-                match lang {
-                    Lang::Ro => format!("în lista lunii {}", lang.month(month)),
-                    Lang::En => format!("to the {} list", lang.month_title(year, month)),
-                },
+                tr(lang, "migrare-next-month").to_string(),
+                trf(lang, "migrare-in-lista-lunii", &[("luna", lang.month(month).into()), ("luna-an", lang.month_title(year, month).into())]),
             ),
             PageRef::Week { year, week } => (
-                tr(lang, "Săptămâna următoare", "Next week").to_string(),
+                tr(lang, "migrare-next-week").to_string(),
                 lang.week_range(lanruj_core::week_monday(year, week)),
             ),
         };
@@ -590,11 +540,11 @@ impl App {
         let b_sched = gtk::MenuButton::builder()
             .child(&option(
                 "<",
-                tr(lang, "Programează", "Schedule"),
+                tr(lang, "migrare-schedule"),
                 match source {
-                    PageRef::Day(_) | PageRef::Topic { .. } => tr(lang, "pe altă zi sau în lista lunii", "another day or a month's list"),
-                    PageRef::Month { .. } | PageRef::Future { .. } => tr(lang, "pe o zi anume", "on a specific day"),
-                    PageRef::Week { .. } => tr(lang, "pe o zi sau în lista lunii", "a day or a month's list"),
+                    PageRef::Day(_) | PageRef::Topic { .. } => tr(lang, "migrare-another-day-or-a-months"),
+                    PageRef::Month { .. } | PageRef::Future { .. } => tr(lang, "migrare-on-a-specific-day"),
+                    PageRef::Week { .. } => tr(lang, "migrare-a-day-or-a-months"),
                 },
                 "P",
             ))
@@ -604,12 +554,12 @@ impl App {
         let pbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
         // Din migrarea unei zile: și în lista lunii (aceasta sau următoarea), ca în caiet.
         if let PageRef::Day(_) | PageRef::Week { .. } = source {
-            pbox.append(&gtk::Label::builder().label(tr(lang, "În lista unei luni", "To a month's list")).css_classes(["heading"]).xalign(0.0).build());
+            pbox.append(&gtk::Label::builder().label(tr(lang, "migrare-to-a-months-list")).css_classes(["heading"]).xalign(0.0).build());
             let this_month = month_of(source);
             let next_month = next_page(this_month);
             for (r, label) in [
-                (this_month, tr(lang, "Luna aceasta", "This month")),
-                (next_month, tr(lang, "Luna viitoare", "Next month")),
+                (this_month, tr(lang, "activitati-this-month")),
+                (next_month, tr(lang, "app-next-month")),
             ] {
                 let PageRef::Month { month, .. } = r else { continue };
                 let b = gtk::Button::builder()
@@ -629,11 +579,11 @@ impl App {
         }
         // Din migrarea unei zile: și în planul unei săptămâni.
         if let PageRef::Day(d) = source {
-            pbox.append(&gtk::Label::builder().label(tr(lang, "În planul unei săptămâni", "To a week's plan")).css_classes(["heading"]).xalign(0.0).build());
+            pbox.append(&gtk::Label::builder().label(tr(lang, "migrare-to-a-weeks-plan")).css_classes(["heading"]).xalign(0.0).build());
             let this_week = lanruj_core::week_of(d);
             for (r, label) in [
-                (this_week, tr(lang, "Săptămâna aceasta", "This week")),
-                (next_page(this_week), tr(lang, "Săptămâna viitoare", "Next week")),
+                (this_week, tr(lang, "app-this-week")),
+                (next_page(this_week), tr(lang, "app-next-week")),
             ] {
                 let b = gtk::Button::builder().label(label).css_classes(["flat", "prog-sapt"]).build();
                 let (weak, pop_c) = (Rc::downgrade(self), pop.clone());
@@ -658,11 +608,11 @@ impl App {
             }
             let names: Vec<String> = months.iter().map(|(y, m)| lang.month_title(*y, *m)).collect();
             let names_ref: Vec<&str> = names.iter().map(String::as_str).collect();
-            pbox.append(&gtk::Label::builder().label(tr(lang, "În Planuri", "To the future log")).css_classes(["heading"]).xalign(0.0).build());
+            pbox.append(&gtk::Label::builder().label(tr(lang, "migrare-to-the-future-log")).css_classes(["heading"]).xalign(0.0).build());
             let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             let dd = gtk::DropDown::from_strings(&names_ref);
             dd.set_hexpand(true);
-            let put = gtk::Button::builder().label(tr(lang, "Pune", "Put")).css_classes(["prog-viitor"]).build();
+            let put = gtk::Button::builder().label(tr(lang, "migrare-put")).css_classes(["prog-viitor"]).build();
             let (weak, pop_c, dd_c) = (Rc::downgrade(self), pop.clone(), dd.clone());
             put.connect_clicked(move |_| {
                 let Some(&(year, month)) = months.get(dd_c.selected() as usize) else { return };
@@ -676,13 +626,13 @@ impl App {
             pbox.append(&row);
             pbox.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
         }
-        pbox.append(&gtk::Label::builder().label(tr(lang, "Pe o zi anume", "On a specific day")).css_classes(["heading"]).xalign(0.0).build());
+        pbox.append(&gtk::Label::builder().label(tr(lang, "migrare-on-a-specific-day-2")).css_classes(["heading"]).xalign(0.0).build());
         let cal = gtk::Calendar::new();
         if let Ok(dt) = glib::DateTime::from_local(suggested.year(), suggested.month() as i32, suggested.day() as i32, 12, 0, 0.0) {
             cal.select_day(&dt);
         }
         pbox.append(&cal);
-        let pick = gtk::Button::builder().label(tr(lang, "Programează pe ziua aleasă", "Schedule on the chosen day")).css_classes(["suggested-action"]).build();
+        let pick = gtk::Button::builder().label(tr(lang, "migrare-schedule-on-the-chosen-day")).css_classes(["suggested-action"]).build();
         pbox.append(&pick);
         pop.set_child(Some(&pbox));
         b_sched.set_popover(Some(&pop));
@@ -693,9 +643,9 @@ impl App {
             let Some(s) = weak.upgrade() else { return };
             if d < min_day {
                 s.toast(match source {
-                    PageRef::Day(_) | PageRef::Topic { .. } => tr(s.lang, "Alege o zi de după ziua sarcinii.", "Pick a day after the task's day."),
-                    PageRef::Month { .. } | PageRef::Future { .. } => tr(s.lang, "Alege o zi din luna aceasta sau de după.", "Pick a day in this month or later."),
-                    PageRef::Week { .. } => tr(s.lang, "Alege o zi din săptămâna aceasta sau de după.", "Pick a day in this week or later."),
+                    PageRef::Day(_) | PageRef::Topic { .. } => tr(s.lang, "migrare-pick-a-day-after-the"),
+                    PageRef::Month { .. } | PageRef::Future { .. } => tr(s.lang, "migrare-pick-a-day-in-this"),
+                    PageRef::Week { .. } => tr(s.lang, "migrare-pick-a-day-in-this-2"),
                 });
                 return;
             }
@@ -706,7 +656,7 @@ impl App {
         *self.sched_button.borrow_mut() = Some(b_sched.clone());
 
         let b_drop = gtk::Button::builder()
-            .child(&option("•", tr(lang, "Renunț", "Drop"), tr(lang, "rămâne tăiată", "stays crossed out"), "R"))
+            .child(&option("•", tr(lang, "migrare-drop"), tr(lang, "migrare-stays-crossed-out"), "R"))
             .css_classes(["optiune", "opt-renunt"])
             .build();
         let weak = Rc::downgrade(self);
@@ -716,7 +666,7 @@ impl App {
             }
         });
         let b_keep = gtk::Button::builder()
-            .child(&option("•", tr(lang, "O las", "Keep"), tr(lang, "neterminată, fără mutare", "unfinished, not moved"), "L"))
+            .child(&option("•", tr(lang, "migrare-keep"), tr(lang, "migrare-unfinished-not-moved"), "L"))
             .css_classes(["optiune", "opt-las"])
             .build();
         let weak = Rc::downgrade(self);
@@ -731,10 +681,7 @@ impl App {
         }
         panel.append(&grid);
 
-        let hint = match lang {
-            Lang::Ro => format!("Enter = {} · Esc = mai târziu · ↑ ↓ alte sarcini", target_name.to_lowercase()),
-            Lang::En => format!("Enter = {} · Esc = later · ↑ ↓ other tasks", target_name.to_lowercase()),
-        };
+        let hint = trf(lang, "migrare-taste", &[("tinta", target_name.to_lowercase().into())]);
         panel.append(&gtk::Label::builder().label(hint).xalign(0.0).wrap(true).css_classes(["mic"]).build());
         panel.upcast()
     }
@@ -747,14 +694,14 @@ impl App {
         panel.set_margin_top(10);
         panel.append(
             &gtk::Label::builder()
-                .label(tr(lang, "Toate sarcinile au fost triate.", "All tasks are sorted."))
+                .label(tr(lang, "migrare-all-tasks-are-sorted"))
                 .xalign(0.0)
                 .css_classes(["heading"])
                 .build(),
         );
         panel.append(
             &gtk::Label::builder()
-                .label(tr(lang, "Apasă Gata sau alege o sarcină ca să schimbi ce ai ales.", "Press Done or pick a task to change your choice."))
+                .label(tr(lang, "migrare-press-done-or-pick-a"))
                 .xalign(0.0)
                 .wrap(true)
                 .css_classes(["mic"])

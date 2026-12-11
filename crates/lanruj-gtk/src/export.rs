@@ -3,11 +3,10 @@
 //! tipărirea acelorași pagini și tot jurnalul ca arhivă .zip.
 
 use crate::page::Page;
-use crate::{App, View, tr};
+use crate::{App, View, tr, trf};
 use adw::prelude::*;
 use chrono::{Datelike, Duration, NaiveDate};
 use gtk::{gio, glib, gsk};
-use lanruj_core::Lang;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -258,7 +257,7 @@ impl App {
     /// Exportul nu are sens în migrare sau în căutare: acolo caietul arată altceva.
     fn can_export(&self) -> bool {
         if self.migrating() || self.searching.get() {
-            self.toast(tr(self.lang, "Termină întâi migrarea sau căutarea.", "Finish the migration or the search first."));
+            self.toast(tr(self.lang, "export-finish-the-migration-or-the"));
             return false;
         }
         true
@@ -277,10 +276,7 @@ impl App {
     }
 
     fn done_toast(&self, path: &Path) {
-        let msg = match self.lang {
-            Lang::Ro => format!("Salvat: {}", path.display()),
-            Lang::En => format!("Saved: {}", path.display()),
-        };
+        let msg = trf(self.lang, "export-salvat", &[("cale", path.display().to_string().into())]);
         self.toast(&msg);
     }
 
@@ -317,7 +313,7 @@ impl App {
         let name = format!("{}.pdf", self.export_name());
         // Monitorizarea are foile ei de tipar (A4), nu o captură a ecranului.
         if let View::Tracking(y, m) = self.view.get() {
-            self.save_dialog(tr(self.lang, "Luna ca PDF", "The month as PDF"), &name, move |app, path| {
+            self.save_dialog(tr(self.lang, "export-the-month-as-pdf"), &name, move |app, path| {
                 match crate::tiparire::Sheet::new(app, y, m).write_pdf(&path) {
                     Ok(()) => app.done_toast(&path),
                     Err(e) => app.error(&std::io::Error::other(e)),
@@ -326,7 +322,7 @@ impl App {
             return;
         }
         if matches!(self.view.get(), View::Diary(_)) {
-            self.save_dialog(tr(self.lang, "Jurnalul ca PDF", "The journal as PDF"), &name, |app, path| {
+            self.save_dialog(tr(self.lang, "export-the-journal-as-pdf"), &name, |app, path| {
                 match app.diary_print().ok_or_else(|| "nimic de exportat".to_string()).and_then(|d| d.write_pdf(&path)) {
                     Ok(()) => app.done_toast(&path),
                     Err(e) => app.error(&std::io::Error::other(e)),
@@ -334,7 +330,7 @@ impl App {
             });
             return;
         }
-        self.save_dialog(tr(self.lang, "Pagina ca PDF", "Page as PDF"), &name, |app, path| {
+        self.save_dialog(tr(self.lang, "export-page-as-pdf"), &name, |app, path| {
             let res = app.current_shot().ok_or_else(|| "nimic de exportat".to_string()).and_then(|s| write_pdf(&[s], &path));
             match res {
                 Ok(()) => app.done_toast(&path),
@@ -348,9 +344,9 @@ impl App {
         if !self.can_export() {
             return;
         }
-        self.range_dialog(tr(self.lang, "Mai multe zile ca PDF", "Several days as PDF"), |app, start, end| {
+        self.range_dialog(tr(self.lang, "export-several-days-as-pdf"), |app, start, end| {
             let name = format!("lanruj-{}-{}.pdf", start.format("%Y-%m-%d"), end.format("%Y-%m-%d"));
-            app.save_dialog(tr(app.lang, "Mai multe zile ca PDF", "Several days as PDF"), &name, move |app, path| {
+            app.save_dialog(tr(app.lang, "export-several-days-as-pdf"), &name, move |app, path| {
                 let shots = app.day_shots(start, end);
                 match write_pdf(&shots, &path) {
                     Ok(()) => app.done_toast(&path),
@@ -382,12 +378,12 @@ impl App {
             (v, c)
         };
         let shown = self.shown.get();
-        let (v1, c1) = col(tr(lang, "De la", "From"), shown - Duration::days(6));
-        let (v2, c2) = col(tr(lang, "Până la", "To"), shown);
+        let (v1, c1) = col(tr(lang, "export-from"), shown - Duration::days(6));
+        let (v2, c2) = col(tr(lang, "export-to"), shown);
         row.append(&v1);
         row.append(&v2);
         b.append(&row);
-        let go = gtk::Button::builder().label(tr(lang, "Continuă", "Continue")).css_classes(["suggested-action"]).halign(gtk::Align::End).build();
+        let go = gtk::Button::builder().label(tr(lang, "cheie-continue")).css_classes(["suggested-action"]).halign(gtk::Align::End).build();
         b.append(&go);
         let view = adw::ToolbarView::new();
         view.add_top_bar(&adw::HeaderBar::new());
@@ -402,7 +398,7 @@ impl App {
             let (Some(app), Some(a), Some(z)) = (weak.upgrade(), to_date(&c1), to_date(&c2)) else { return };
             let (a, z) = if a <= z { (a, z) } else { (z, a) };
             if (z - a).num_days() > 366 {
-                app.toast(tr(app.lang, "Alege cel mult un an.", "Pick at most one year."));
+                app.toast(tr(app.lang, "export-pick-at-most-one-year"));
                 return;
             }
             dl.close();
@@ -434,7 +430,7 @@ impl App {
         if !self.can_export() {
             return;
         }
-        self.range_dialog(tr(self.lang, "Tipărește mai multe zile", "Print several days"), |app, start, end| {
+        self.range_dialog(tr(self.lang, "export-print-several-days"), |app, start, end| {
             let shots = app.day_shots(start, end);
             app.print_shots(shots);
         });
@@ -468,7 +464,7 @@ impl App {
     pub fn export_zip(self: &Rc<Self>) {
         let lang = self.lang;
         let encrypted = self.journal.key().is_some();
-        let dialog = adw::Dialog::builder().title(tr(lang, "Tot jurnalul ca arhivă zip", "The whole journal as zip")).content_width(480).build();
+        let dialog = adw::Dialog::builder().title(tr(lang, "export-the-whole-journal-as-zip")).content_width(480).build();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
         b.set_margin_top(6);
         b.set_margin_bottom(18);
@@ -476,13 +472,13 @@ impl App {
         b.set_margin_end(18);
         let info = gtk::Label::builder().wrap(true).xalign(0.0).build();
         info.set_label(if encrypted {
-            tr(lang, "Jurnalul e criptat, deci și arhiva are parolă. Se deschide cu parola în 7-Zip sau în managerul de arhive.", "The journal is encrypted, so the archive has a password too. It opens with the password in 7-Zip or the archive manager.")
+            tr(lang, "export-the-journal-is-encrypted-so")
         } else {
-            tr(lang, "Toate paginile și pozele, într-o singură arhivă. Cu parolă, arhiva se deschide doar cu ea (în 7-Zip sau în managerul de arhive).", "All pages and pictures in one archive. With a password, it opens only with it (in 7-Zip or the archive manager).")
+            tr(lang, "export-all-pages-and-pictures-in")
         });
         b.append(&info);
-        let with = gtk::CheckButton::with_label(tr(lang, "Cu parolă", "With a password"));
-        let without = gtk::CheckButton::with_label(tr(lang, "Fără parolă", "Without a password"));
+        let with = gtk::CheckButton::with_label(tr(lang, "export-with-a-password"));
+        let without = gtk::CheckButton::with_label(tr(lang, "export-without-a-password"));
         without.set_group(Some(&with));
         if encrypted {
             with.set_active(true);
@@ -491,15 +487,15 @@ impl App {
             b.append(&without);
             b.append(&with);
         }
-        let p1 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "Parola arhivei", "Archive password")).show_peek_icon(true).build();
-        let p2 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "Încă o dată parola", "The password again")).show_peek_icon(true).build();
+        let p1 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "export-archive-password")).show_peek_icon(true).build();
+        let p2 = gtk::PasswordEntry::builder().placeholder_text(tr(lang, "cheie-the-password-again")).show_peek_icon(true).build();
         for p in [&p1, &p2] {
             with.bind_property("active", p, "visible").sync_create().build();
             b.append(p);
         }
         let err = gtk::Label::builder().css_classes(["error"]).xalign(0.0).wrap(true).visible(false).build();
         b.append(&err);
-        let go = gtk::Button::builder().label(tr(lang, "Alege unde se salvează…", "Choose where to save…")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
+        let go = gtk::Button::builder().label(tr(lang, "export-choose-where-to-save")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
         b.append(&go);
         let view = adw::ToolbarView::new();
         view.add_top_bar(&adw::HeaderBar::new());
@@ -511,9 +507,9 @@ impl App {
             let password = if with.is_active() {
                 let (a, c) = (p1.text().to_string(), p2.text().to_string());
                 let msg = if a.chars().count() < 8 {
-                    Some(tr(lang, "Parola trebuie să aibă cel puțin 8 caractere.", "The password needs at least 8 characters."))
+                    Some(tr(lang, "export-the-password-needs-at-least"))
                 } else if a != c {
-                    Some(tr(lang, "Cele două parole nu sunt la fel.", "The two passwords don't match."))
+                    Some(tr(lang, "cheie-the-two-passwords-dont-match"))
                 } else {
                     None
                 };
@@ -528,11 +524,11 @@ impl App {
             };
             dl.close();
             let name = format!("lanruj-{}.zip", app.today.get().format("%Y-%m-%d"));
-            app.save_dialog(tr(lang, "Tot jurnalul ca arhivă", "The whole journal as an archive"), &name, move |app, path| {
+            app.save_dialog(tr(lang, "export-the-whole-journal-as-an"), &name, move |app, path| {
                 let (root, key) = (app.journal.root().to_path_buf(), app.journal.key());
                 let weak = Rc::downgrade(app);
                 let password = password.clone();
-                app.toast(tr(app.lang, "Se face arhiva…", "Making the archive…"));
+                app.toast(tr(app.lang, "export-making-the-archive"));
                 glib::spawn_future_local(async move {
                     let p2 = path.clone();
                     let res = gio::spawn_blocking(move || {
@@ -544,10 +540,7 @@ impl App {
                     let Some(app) = weak.upgrade() else { return };
                     match res {
                         Ok(Ok(n)) => {
-                            let msg = match app.lang {
-                                Lang::Ro => format!("Arhiva are {n} fișiere: {}", path.display()),
-                                Lang::En => format!("The archive has {n} files: {}", path.display()),
-                            };
+                            let msg = trf(app.lang, "export-arhiva", &[("n", n.into()), ("cale", path.display().to_string().into())]);
                             app.toast(&msg);
                         }
                         Ok(Err(e)) => app.error(&e),

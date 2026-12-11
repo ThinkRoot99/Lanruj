@@ -203,11 +203,11 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     let icon = gtk::Image::from_icon_name(crate::APP_ID);
     icon.set_pixel_size(72);
     b.append(&icon);
-    b.append(&gtk::Label::builder().label(tr(lang, "Lanruj e blocat", "Lanruj is locked")).css_classes(["title-2"]).build());
+    b.append(&gtk::Label::builder().label(tr(lang, "incuiere-lanruj-is-locked")).css_classes(["title-2"]).build());
     let hint = match &check {
-        Check::Lock(Lock::Pin) => tr(lang, "Scrie PIN-ul.", "Type the PIN."),
-        Check::Lock(_) => tr(lang, "Scrie parola de deschidere.", "Type the opening password."),
-        Check::Journal(_) => tr(lang, "Scrie parola jurnalului.", "Type the journal password."),
+        Check::Lock(Lock::Pin) => tr(lang, "incuiere-type-the-pin"),
+        Check::Lock(_) => tr(lang, "incuiere-type-the-opening-password"),
+        Check::Journal(_) => tr(lang, "incuiere-type-the-journal-password"),
     };
     b.append(&gtk::Label::builder().label(hint).css_classes(["dim-label"]).build());
     let entry = gtk::PasswordEntry::builder().show_peek_icon(!check.pin()).build();
@@ -219,7 +219,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     b.append(&entry);
     let err = gtk::Label::builder().css_classes(["error"]).visible(false).build();
     b.append(&err);
-    let open = gtk::Button::builder().label(tr(lang, "Deschide", "Open")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
+    let open = gtk::Button::builder().label(tr(lang, "cheie-open")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
     b.append(&open);
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::builder().show_title(false).build());
@@ -250,7 +250,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
                     }
                     window.destroy();
                 } else {
-                    err.set_label(tr(lang, "Greșit. Mai încearcă.", "That's not it. Try again."));
+                    err.set_label(tr(lang, "incuiere-thats-not-it-try-again"));
                     err.set_visible(true);
                     entry.set_text("");
                     entry.grab_focus();
@@ -309,7 +309,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
 pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static) {
     let lang = app.lang;
     let pin = kind == Lock::Pin;
-    let title = if pin { tr(lang, "PIN de deschidere", "Opening PIN") } else { tr(lang, "Parola de deschidere", "Opening password") };
+    let title = if pin { tr(lang, "incuiere-opening-pin") } else { tr(lang, "incuiere-opening-password") };
     let d = adw::Dialog::builder().title(title).content_width(440).build();
     let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
     b.set_margin_top(6);
@@ -321,17 +321,9 @@ pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static)
             .wrap(true)
             .xalign(0.0)
             .label(if app.journal.key().is_some() {
-                tr(
-                    lang,
-                    "Se cere după blocarea ecranului, în locul parolei jurnalului (care rămâne pentru pornire).",
-                    "Asked for after the screen locks, instead of the journal password (which is still used at startup).",
-                )
+                tr(lang, "incuiere-asked-for-after-the-screen")
             } else {
-                tr(
-                    lang,
-                    "Lanruj o cere la deschidere. Jurnalul nu e criptat: blocarea ascunde fereastra, dar fișierele se pot citi cu alte programe.",
-                    "Lanruj asks for it when opening. The journal isn't encrypted: the lock hides the window, but other programs can still read the files.",
-                )
+                tr(lang, "incuiere-lanruj-asks-for-it-when")
             })
             .build(),
     );
@@ -339,15 +331,15 @@ pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static)
         gtk::PasswordEntry::builder().placeholder_text(ph).show_peek_icon(true).build()
     };
     let (p1, p2) = if pin {
-        (mk(tr(lang, "PIN (4 cifre)", "PIN (4 digits)")), mk(tr(lang, "Încă o dată PIN-ul", "The PIN again")))
+        (mk(tr(lang, "incuiere-pin-4-digits")), mk(tr(lang, "incuiere-the-pin-again")))
     } else {
-        (mk(tr(lang, "Parola", "Password")), mk(tr(lang, "Încă o dată parola", "The password again")))
+        (mk(tr(lang, "cheie-password")), mk(tr(lang, "cheie-the-password-again")))
     };
     b.append(&p1);
     b.append(&p2);
     let err = gtk::Label::builder().css_classes(["error"]).xalign(0.0).visible(false).build();
     b.append(&err);
-    let go = gtk::Button::builder().label(tr(lang, "Pornește blocarea", "Set the lock")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
+    let go = gtk::Button::builder().label(tr(lang, "incuiere-set-the-lock")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::End).build();
     b.append(&go);
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::new());
@@ -366,11 +358,11 @@ pub fn new_lock_dialog(app: &Rc<App>, kind: Lock, done: impl Fn(bool) + 'static)
         let Some(app) = weak.upgrade() else { return };
         let (a, c) = (p1.text().to_string(), p2.text().to_string());
         let bad = if pin {
-            (a.len() != 4 || !a.chars().all(|x| x.is_ascii_digit())).then(|| tr(lang, "PIN-ul are 4 cifre.", "The PIN has 4 digits."))
+            (a.len() != 4 || !a.chars().all(|x| x.is_ascii_digit())).then(|| tr(lang, "incuiere-the-pin-has-4-digits"))
         } else {
-            (a.chars().count() < 4).then(|| tr(lang, "Parola trebuie să aibă cel puțin 4 caractere.", "The password needs at least 4 characters."))
+            (a.chars().count() < 4).then(|| tr(lang, "incuiere-the-password-needs-at-least"))
         };
-        let bad = bad.or_else(|| (a != c).then(|| tr(lang, "Nu sunt la fel.", "They don't match.")));
+        let bad = bad.or_else(|| (a != c).then(|| tr(lang, "incuiere-they-dont-match")));
         if let Some(m) = bad {
             err.set_label(m);
             err.set_visible(true);
@@ -459,7 +451,7 @@ impl App {
         let (root, weak) = (self.journal.root().to_path_buf(), Rc::downgrade(self));
         glib::spawn_future_local(async move {
             if let (Err(e), Some(app)) = (keyring_set(root, password).await, weak.upgrade()) {
-                app.toast(&format!("{} {e}", tr(app.lang, "Portofelul de chei:", "Keyring:")));
+                app.toast(&format!("{} {e}", tr(app.lang, "incuiere-keyring")));
             }
         });
     }

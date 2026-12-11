@@ -77,23 +77,23 @@ fn md_link(s: &str) -> Option<(&str, &str, usize)> {
 /// Culoarea markerului `==…==`.
 pub const YELLOW_MARKER: &str = "#f9f06b";
 
-/// Culorile textului: (nume român, nume englez, ziua, noaptea).
-pub const TEXT_COLORS: [(&str, &str, &str, &str); 6] = [
-    ("Roșu", "Red", "#c01c28", "#ff7b63"),
-    ("Portocaliu", "Orange", "#c64600", "#ffa348"),
-    ("Verde", "Green", "#26a269", "#8ff0a4"),
-    ("Albastru", "Blue", "#1c71d8", "#99c1f1"),
-    ("Violet", "Purple", "#813d9c", "#dc8add"),
-    ("Maro", "Brown", "#865e3c", "#cdab8f"),
+/// Culorile textului: (numele din fișierele de limbă, ziua, noaptea).
+pub const TEXT_COLORS: [(&str, &str, &str); 6] = [
+    ("culoare-text-red", "#c01c28", "#ff7b63"),
+    ("culoare-text-orange", "#c64600", "#ffa348"),
+    ("culoare-text-green", "#26a269", "#8ff0a4"),
+    ("culoare-text-blue", "#1c71d8", "#99c1f1"),
+    ("culoare-text-purple", "#813d9c", "#dc8add"),
+    ("culoare-text-brown", "#865e3c", "#cdab8f"),
 ];
 
-/// Culorile markerului: (nume român, nume englez, culoarea).
-pub const MARKER_COLORS: [(&str, &str, &str); 5] = [
-    ("Galben", "Yellow", YELLOW_MARKER),
-    ("Verde", "Green", "#8ff0a4"),
-    ("Albastru", "Blue", "#99c1f1"),
-    ("Roz", "Pink", "#f6a6c1"),
-    ("Portocaliu", "Orange", "#ffbe6f"),
+/// Culorile markerului: (numele din fișierele de limbă, culoarea).
+pub const MARKER_COLORS: [(&str, &str); 5] = [
+    ("culoare-marker-yellow", YELLOW_MARKER),
+    ("culoare-marker-green", "#8ff0a4"),
+    ("culoare-marker-blue", "#99c1f1"),
+    ("culoare-marker-pink", "#f6a6c1"),
+    ("culoare-marker-orange", "#ffbe6f"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -296,7 +296,7 @@ pub fn link(text: &str, start: usize, end: usize, url: Option<&str>) -> String {
 
 /// Varianta de noapte a unei culori de text (din paletă); altfel aceeași culoare.
 pub fn night_color(c: &str) -> &str {
-    TEXT_COLORS.iter().find(|(_, _, day, _)| day.eq_ignore_ascii_case(c)).map(|(_, _, _, n)| *n).unwrap_or(c)
+    TEXT_COLORS.iter().find(|(_, day, _)| day.eq_ignore_ascii_case(c)).map(|(_, _, n)| *n).unwrap_or(c)
 }
 
 #[cfg(test)]

@@ -141,6 +141,7 @@ The packages (Flatpak and AppImage) are built with `LANRUJ_PACHET=1`, which make
 
 - `crates/lanruj-core`: the journal itself (Markdown format, migration, index, search, encryption), with tests.
 - `crates/lanruj-gtk`: the GTK application.
+- `i18n`: the texts of the app, one Fluent file per language (`en/lanruj.ftl`, `ro/lanruj.ftl`); how to translate is in `i18n/README.md`.
 - `data/icons`: the app icon.
 - `data/fonts`: the bundled fonts and their licences.
 - `data/screenshots`: the screenshot shown above.
