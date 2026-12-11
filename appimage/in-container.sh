@@ -10,7 +10,7 @@ APPDIR=/out/Lanruj.AppDir
 # ---- Compilarea ----
 mkdir -p /work
 # target/ e montat din appimage/.target, ca a doua construire să nu compileze totul de la capăt
-cp -a /src/Cargo.toml /src/Cargo.lock /src/crates /src/data /work/
+cp -a /src/Cargo.toml /src/Cargo.lock /src/crates /src/data /src/i18n /work/
 cd /work
 # varianta finală: fără ea, Lanruj se consideră varianta de dezvoltare (identitate și jurnal separate)
 LANRUJ_PACHET=1 cargo build --release --locked --features actualizari
