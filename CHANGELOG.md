@@ -2,7 +2,7 @@
 
 All notable changes to Lanruj are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), when the first packages were published. Versions before 1.0 can still bring larger changes; 1.0 will mark the first version considered complete.
+Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), when the first packages were published. Lanruj is stable: new versions come as new features are ready, and there is no set date for a 1.0.
 
 ## [Unreleased]
 
