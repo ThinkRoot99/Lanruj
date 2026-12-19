@@ -6,7 +6,8 @@ set -u
 cd "$(dirname "$0")/.."
 A=$PWD/appimage
 IMG=$(ls "$A"/Lanruj-*-x86_64.AppImage | tail -1)
-P="podman --cgroup-manager=cgroupfs --storage-driver=btrfs --root=$A/.podman/root --runroot=${XDG_RUNTIME_DIR:-/tmp}/lanruj-podman"
+# Funcție, nu variabilă: calea proiectului poate conține spații.
+P() { podman --cgroup-manager=cgroupfs --storage-driver=btrfs --root="$A/.podman/root" --runroot="${XDG_RUNTIME_DIR:-/tmp}/lanruj-podman" "$@"; }
 DISTROS="${*:-docker.io/library/debian:13 docker.io/library/ubuntu:24.04 docker.io/library/fedora:latest docker.io/opensuse/leap:16.0 docker.io/library/archlinux:latest}"
 
 before=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$')
@@ -16,7 +17,7 @@ sleep 3
 W=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | grep -vxF "$before" | head -1)
 
 for d in $DISTROS; do
-    out=$($P run --rm -v "$IMG:/Lanruj.AppImage:ro" -v "$XDG_RUNTIME_DIR/$W:/run/w/wayland-0" \
+    out=$(P run --rm -v "$IMG:/Lanruj.AppImage:ro" -v "$XDG_RUNTIME_DIR/$W:/run/w/wayland-0" \
         -e XDG_RUNTIME_DIR=/run/w -e WAYLAND_DISPLAY=wayland-0 -e APPIMAGE_EXTRACT_AND_RUN=1 -e HOME=/root \
         "$d" sh -c '. /etc/os-release; echo "== $PRETTY_NAME, $(ldd --version 2>/dev/null | head -1 | grep -o "[0-9.]*$" | sed "s/^/glibc /")"
             cd /tmp; timeout 10 /Lanruj.AppImage > /tmp/log 2>&1; c=$?
