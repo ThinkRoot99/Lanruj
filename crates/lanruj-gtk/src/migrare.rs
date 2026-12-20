@@ -81,9 +81,7 @@ fn state_path(name: &str) -> PathBuf {
     }
     // XDG_STATE_HOME (în Flatpak, dosarul aplicației), altfel ~/.local/state.
     let base = std::env::var_os("XDG_STATE_HOME")
-        .filter(|d| !d.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| glib::home_dir().join(".local").join("state"));
+        .filter(|d| !d.is_empty()).map_or_else(|| glib::home_dir().join(".local").join("state"), PathBuf::from);
     base.join("lanruj").join(name)
 }
 
@@ -446,7 +444,7 @@ impl App {
         panel.set_margin_top(6);
         panel.set_margin_bottom(10);
 
-        let moved = entry.id.as_deref().map(|id| self.journal.migration_count(id)).unwrap_or(0);
+        let moved = entry.id.as_deref().map_or(0, |id| self.journal.migration_count(id));
         if moved >= 3 {
             let q = gtk::Box::new(gtk::Orientation::Horizontal, 10);
             q.add_css_class("intrebare");
@@ -636,7 +634,7 @@ impl App {
         pbox.append(&pick);
         pop.set_child(Some(&pbox));
         b_sched.set_popover(Some(&pop));
-        let (weak, pop_c, cal_c) = (Rc::downgrade(self), pop.clone(), cal.clone());
+        let (weak, pop_c, cal_c) = (Rc::downgrade(self), pop, cal);
         pick.connect_clicked(move |_| {
             let dt = cal_c.date();
             let Some(d) = NaiveDate::from_ymd_opt(dt.year(), dt.month() as u32, dt.day_of_month() as u32) else { return };

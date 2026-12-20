@@ -30,11 +30,11 @@ pub fn enabled(root: &Path) -> bool {
 }
 
 /// Fișierele cheii (nu se criptează și nu se trec prin paginile jurnalului).
-pub fn key_files(root: &Path) -> [PathBuf; 2] {
+pub(crate) fn key_files(root: &Path) -> [PathBuf; 2] {
     [root.join(BY_PASSWORD), root.join(BY_RECOVERY)]
 }
 
-pub fn is_key_file(name: &str) -> bool {
+pub(crate) fn is_key_file(name: &str) -> bool {
     name == BY_PASSWORD || name == BY_RECOVERY
 }
 
@@ -49,8 +49,8 @@ pub enum Unlock {
 impl std::fmt::Display for Unlock {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Unlock::Wrong => write!(f, "parola nu e bună"),
-            Unlock::Io(e) => write!(f, "{e}"),
+            Self::Wrong => write!(f, "parola nu e bună"),
+            Self::Io(e) => write!(f, "{e}"),
         }
     }
 }
@@ -62,16 +62,16 @@ pub struct Key {
 }
 
 impl Key {
-    fn new(id: age::x25519::Identity) -> Key {
+    fn new(id: age::x25519::Identity) -> Self {
         let to = id.to_public();
-        Key { id, to }
+        Self { id, to }
     }
 
     pub fn encrypt(&self, plain: &[u8]) -> io::Result<Vec<u8>> {
         age::encrypt(&self.to, plain).map_err(io::Error::other)
     }
 
-    pub fn decrypt(&self, data: &[u8]) -> io::Result<Vec<u8>> {
+    pub(crate) fn decrypt(&self, data: &[u8]) -> io::Result<Vec<u8>> {
         age::decrypt(&self.id, data).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
     }
 }
@@ -102,11 +102,11 @@ fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
 
 /// Cheia de recuperare, curățată: litere mari, fără spații și liniuțe.
 pub fn clean_code(code: &str) -> String {
-    code.chars().filter(|c| c.is_ascii_alphanumeric()).map(|c| c.to_ascii_uppercase()).collect()
+    code.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_uppercase()).collect()
 }
 
 /// Cheia de recuperare în grupuri de câte 5: „ABCDE-FGHJK-…”.
-pub fn format_code(code: &str) -> String {
+pub(crate) fn format_code(code: &str) -> String {
     let c = clean_code(code);
     c.as_bytes().chunks(5).map(|g| String::from_utf8_lossy(g).to_string()).collect::<Vec<_>>().join("-")
 }

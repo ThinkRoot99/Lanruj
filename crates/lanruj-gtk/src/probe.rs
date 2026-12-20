@@ -55,14 +55,14 @@ pub fn start(state: &Rc<App>) {
             glib::timeout_add_local_once(std::time::Duration::from_millis(800), move || {
                 eprintln!("selftest-bara: la pornire lățimea={} strânsă={}", s.bara.side.width(), s.bara.compact());
                 gtk::prelude::WidgetExt::activate_action(&s.window, "win.sidebar", None).ok();
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                     eprintln!("selftest-bara: după F9 lățimea={} strânsă={}", s2.bara.side.width(), s2.bara.compact());
                     let (_, nat, _, _) = s2.bara.side.measure(gtk::Orientation::Horizontal, -1);
                     eprintln!("selftest-bara: strânsă, lățimea dorită={nat}");
                     if std::env::var("LANRUJ_BARA_RAMANE").is_err() {
                         gtk::prelude::WidgetExt::activate_action(&s2.window, "win.sidebar", None).ok();
-                        let s3 = s2.clone();
+                        let s3 = s2;
                         glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                             eprintln!("selftest-bara: din nou F9 lățimea={} strânsă={}", s3.bara.side.width(), s3.bara.compact());
                         });
@@ -82,7 +82,7 @@ pub fn start(state: &Rc<App>) {
                     glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || save_png(&w, &p));
                 }
                 if std::env::var("LANRUJ_CAUTARE_RAMANE").is_err() {
-                    let s2 = s.clone();
+                    let s2 = s;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
                         // primul rezultat din lista (rândul 1, după titlul paginii)
                         let t = s2.cautare_first_target();
@@ -117,7 +117,7 @@ pub fn start(state: &Rc<App>) {
                 if let Some(m) = find(s.window.upcast_ref()) {
                     m.popup();
                     if std::env::var("LANRUJ_F10").is_ok() {
-                        let m2 = m.clone();
+                        let m2 = m;
                         glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
                             let pop = m2.popover().expect("meniul");
                             eprintln!("selftest-meniu: deschis={}", pop.is_visible());
@@ -161,11 +161,11 @@ pub fn start(state: &Rc<App>) {
             glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                 eprintln!("selftest-f11: la început mărită={}", w.is_maximized());
                 gtk::prelude::WidgetExt::activate_action(&w, "win.maximize", None).ok();
-                let w2 = w.clone();
+                let w2 = w;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                     eprintln!("selftest-f11: după F11 mărită={}", w2.is_maximized());
                     gtk::prelude::WidgetExt::activate_action(&w2, "win.maximize", None).ok();
-                    let w3 = w2.clone();
+                    let w3 = w2;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                         eprintln!("selftest-f11: din nou F11 mărită={}", w3.is_maximized());
                     });
@@ -271,7 +271,7 @@ pub fn start(state: &Rc<App>) {
             let s = state.clone();
             glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                 gtk::prelude::WidgetExt::activate_action(&s.window, "win.index-add", None).ok();
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                     fn find(w: &gtk::Widget) -> Option<gtk::Entry> {
                         if let Some(e) = w.downcast_ref::<gtk::Entry>()
@@ -309,7 +309,7 @@ pub fn start(state: &Rc<App>) {
                         }
                         None => eprintln!("selftest-index: nu găsesc formularul"),
                     }
-                    let s3 = s2.clone();
+                    let s3 = s2;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                         eprintln!("selftest-index: titlu={} / {}", s3.title.title(), s3.title.subtitle());
                         eprintln!("selftest-index: fișier:\n{}", std::fs::read_to_string(s3.journal.index_path()).unwrap_or_default());
@@ -334,7 +334,7 @@ pub fn start(state: &Rc<App>) {
                 let r = PageRef::Day(date);
                 let base = s.journal.load(date).expect("zi").items.len() - 1;
                 s.start_edit(r, base);
-                let s2 = s.clone();
+                let s2 = s;
                 glib::idle_add_local_once(move || {
                     fn find<T: IsA<gtk::Widget>>(w: &gtk::Widget, class: &str) -> Vec<T> {
                         let mut out = Vec::new();
@@ -446,7 +446,7 @@ pub fn start(state: &Rc<App>) {
             let s = state.clone();
             glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                 s.quick_idea();
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || {
                     fn find<T: IsA<gtk::Widget>>(w: &gtk::Widget, out: &mut Vec<T>) {
                         if let Some(x) = w.downcast_ref::<T>() {
@@ -510,7 +510,7 @@ pub fn start(state: &Rc<App>) {
                 s.diary_test_enter();
                 type_text("lapte");
                 s.diary_test_link_entry(t);
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
                     if let Ok(p) = std::env::var("LANRUJ_PNG") {
                         save_png(&s2.window, &p);
@@ -518,7 +518,7 @@ pub fn start(state: &Rc<App>) {
                     let text = std::fs::read_to_string(s2.journal.diary_path(s2.today.get())).unwrap_or_default();
                     eprintln!("selftest-jurnal-fisier:\n{text}");
                     s2.go(s2.today.get());
-                    let s3 = s2.clone();
+                    let s3 = s2;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                         if let Ok(p) = std::env::var("LANRUJ_PNG2") {
                             save_png(&s3.window, &p);
@@ -602,7 +602,7 @@ pub fn start(state: &Rc<App>) {
                     }
                     s2.close_search();
                     s2.go_diary(s2.today.get());
-                    let s3 = s2.clone();
+                    let s3 = s2;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                         if let Ok(p) = std::env::var("LANRUJ_PNG") {
                             save_png(&s3.window, &p);
@@ -650,7 +650,7 @@ pub fn start(state: &Rc<App>) {
                 }
                 buf.place_cursor(&buf.start_iter());
                 s.diary.view.scroll_to_iter(&mut buf.start_iter(), 0.0, false, 0.0, 0.0);
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
                     if let Ok(p) = std::env::var("LANRUJ_PNG") {
                         save_png(&s2.window, &p);
@@ -667,7 +667,7 @@ pub fn start(state: &Rc<App>) {
                 if let Some(app) = s.window.application() {
                     app.activate_action("about", None);
                 }
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
                     if let Ok(p) = std::env::var("LANRUJ_PNG") {
                         save_png(&s2.window, &p);
@@ -784,13 +784,13 @@ pub fn start(state: &Rc<App>) {
                 es[i].grab_focus();
                 es[i].set_text("7:30");
                 es[i].emit_activate();
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                     eprintln!("selftest-somn: după Enter la noapte: {}", which(&s2));
                     let es = boxes(&s2);
                     es[i + 1].set_text("1:15");
                     es[i + 1].emit_activate();
-                    let s3 = s2.clone();
+                    let s3 = s2;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                         eprintln!("selftest-somn: după Enter la zi: {}", which(&s3));
                         let t = s3.today.get();
@@ -817,7 +817,7 @@ pub fn start(state: &Rc<App>) {
             let s = state.clone();
             glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                 s.decrypt_dialog(|| eprintln!("selftest-decripteaza: gata"));
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(500), move || {
                     let mut ps: Vec<gtk::PasswordEntry> = Vec::new();
                     all(s2.window.upcast_ref(), &mut ps);
@@ -832,7 +832,7 @@ pub fn start(state: &Rc<App>) {
                     let s3 = s2.clone();
                     glib::timeout_add_local_once(std::time::Duration::from_millis(7000), move || {
                         let files = s3.journal.all_files();
-                        let enc = files.iter().filter(|p| std::fs::read(p).map(|b| lanruj_core::crypt::is_encrypted(&b)).unwrap_or(false)).count();
+                        let enc = files.iter().filter(|p| std::fs::read(p).is_ok_and(|b| lanruj_core::crypt::is_encrypted(&b))).count();
                         eprintln!("selftest-decripteaza: {enc} din {} fișiere încă criptate; cheie pornită: {}", files.len(), lanruj_core::crypt::enabled(s3.journal.root()));
                         if let Some(app) = s3.window.application() {
                             app.quit();
@@ -847,7 +847,7 @@ pub fn start(state: &Rc<App>) {
             glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
                 s.lock_now();
                 eprintln!("selftest-incuie: încuiat, fereastra jurnalului vizibilă: {}", s.window.is_visible());
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(5000), move || {
                     eprintln!("selftest-incuie: după secret, fereastra jurnalului vizibilă: {}", s2.window.is_visible());
                     if let Some(app) = s2.window.application() {
@@ -886,7 +886,7 @@ pub fn start(state: &Rc<App>) {
             let s = state.clone();
             glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                 s.encrypt_dialog(|| eprintln!("selftest-cripteaza: gata"));
-                let s2 = s.clone();
+                let s2 = s;
                 glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                     let mut ps: Vec<gtk::PasswordEntry> = Vec::new();
                     all(s2.window.upcast_ref(), &mut ps);
@@ -941,7 +941,7 @@ pub fn start(state: &Rc<App>) {
                         let s4 = s3.clone();
                         glib::timeout_add_local_once(std::time::Duration::from_millis(6000), move || {
                             let files = s4.journal.all_files();
-                            let enc = files.iter().filter(|p| std::fs::read(p).map(|b| lanruj_core::crypt::is_encrypted(&b)).unwrap_or(false)).count();
+                            let enc = files.iter().filter(|p| std::fs::read(p).is_ok_and(|b| lanruj_core::crypt::is_encrypted(&b))).count();
                             eprintln!("selftest-cripteaza: {enc} din {} fișiere criptate; cheie pornită: {}", files.len(), lanruj_core::crypt::enabled(s4.journal.root()));
                             if let Some(app) = s4.window.application() {
                                 app.quit();
@@ -1041,7 +1041,7 @@ pub fn start(state: &Rc<App>) {
                 let base = day.items.len() - 3;
                 // 1. din câmpul de editare: „Sună” în roșu, „mașină” cu marker galben
                 s.start_edit(r, base);
-                let s2 = s.clone();
+                let s2 = s;
                 glib::idle_add_local_once(move || {
                     fn find<T: IsA<gtk::Widget>>(w: &gtk::Widget, class: &str) -> Vec<T> {
                         let mut out = Vec::new();
@@ -1099,7 +1099,7 @@ pub fn start(state: &Rc<App>) {
             glib::idle_add_local_once(move || {
                 gtk::prelude::WidgetExt::activate_action(&w, "win.guide", None).ok();
                 if let Ok(p) = std::env::var("LANRUJ_PNG") {
-                    let w2 = w.clone();
+                    let w2 = w;
                     glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || save_png(&w2, &p));
                 }
             });
@@ -1348,10 +1348,10 @@ pub fn selftest(s: &Rc<App>) {
             // „Mută…” din meniul primei intrări din stânga: în lista lunii acesteia.
             click(&s3.left.root.clone().upcast::<gtk::Widget>(), "muta", 0);
             click(&s3.left.root.clone().upcast::<gtk::Widget>(), "muta-spre", 4); // Azi, Mâine, 2 săptămâni, apoi luna aceasta
-            let s3 = s3.clone();
+            let s3 = s3;
             glib::idle_add_local_once(move || {
-                let nov = s3.journal.load_month(2026, 11).map(|m| m.tasks.len()).unwrap_or(0);
-                let dec = s3.journal.load_ref(PageRef::Future { year: 2026, month: 12 }).map(|d| d.entries().filter(|e| e.is_open_task()).count()).unwrap_or(9);
+                let nov = s3.journal.load_month(2026, 11).map_or(0, |m| m.tasks.len());
+                let dec = s3.journal.load_ref(PageRef::Future { year: 2026, month: 12 }).map_or(9, |d| d.entries().filter(|e| e.is_open_task()).count());
                 eprintln!("selftest: după „Mută”: sarcini în lista lui noiembrie={nov}, sarcini deschise în planuri/decembrie={dec}");
                 gtk::prelude::WidgetExt::activate_action(&s3.window, "win.next", None).ok();
                 eprintln!("selftest: viitor după „înainte” {}", s3.title.subtitle());

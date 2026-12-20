@@ -58,7 +58,7 @@ fn format(lang: Lang, id: &str, args: Option<&FluentArgs>) -> String {
 pub fn t(lang: Lang, id: &str) -> &'static str {
     static CACHE: OnceLock<Mutex<HashMap<(Lang, String), &'static str>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
-    let mut c = cache.lock().unwrap_or_else(|e| e.into_inner());
+    let mut c = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(s) = c.get(&(lang, id.to_string())) {
         return s;
     }
@@ -77,7 +77,8 @@ pub fn tf(lang: Lang, id: &str, args: &[(&str, FluentValue)]) -> String {
 }
 
 /// Toate numele textelor dintr-o limbă (pentru verificarea traducerilor).
-pub fn ids(lang: Lang) -> Vec<String> {
+#[cfg(test)]
+fn ids(lang: Lang) -> Vec<String> {
     let src = match lang {
         Lang::Ro => RO,
         Lang::En => EN,

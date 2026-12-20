@@ -63,9 +63,9 @@ fn line(cr: &cairo::Context, x1: f64, y1: f64, x2: f64, y2: f64, c: (f64, f64, f
 }
 
 impl Sheet {
-    pub fn new(app: &Rc<App>, y: i32, m: u32) -> Sheet {
+    pub fn new(app: &Rc<App>, y: i32, m: u32) -> Self {
         let t = app.journal.load_tracking(y, m).unwrap_or_default();
-        Sheet { lang: app.lang, y, m, t }
+        Self { lang: app.lang, y, m, t }
     }
 
     pub fn pages(&self) -> i32 {
@@ -380,7 +380,7 @@ impl App {
         op.set_job_name("Lanruj");
         op.set_n_pages(sheet.pages());
         op.set_use_full_page(false);
-        let s = sheet.clone();
+        let s = sheet;
         op.connect_draw_page(move |_, ctx, n| {
             let cr = ctx.cairo_context();
             let scale = (ctx.width() / W).min(ctx.height() / H);

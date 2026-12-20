@@ -43,7 +43,7 @@ struct PagePic {
 }
 
 impl PagePic {
-    fn of(p: &Page) -> Option<PagePic> {
+    fn of(p: &Page) -> Option<Self> {
         let (width, height) = (p.root.width() as f64, p.root.height() as f64);
         if width < 1.0 || height < 1.0 || !p.root.is_visible() {
             return None;
@@ -57,7 +57,7 @@ impl PagePic {
         let bg = node_of(&p.root);
         p.list.set_opacity(1.0);
         settle(12);
-        Some(PagePic {
+        Some(Self {
             bg: bg?,
             list: node_of(&p.list),
             width,
@@ -204,7 +204,7 @@ impl App {
             snap.append_node(&bg);
             snap.pop();
         }
-        let x0 = pages.first().map(|(_, x)| *x).unwrap_or(0.0);
+        let x0 = pages.first().map_or(0.0, |(_, x)| *x);
         let width = pages.iter().map(|(p, x)| x + p.width).fold(0.0, f64::max) - x0;
         for (p, x) in &pages {
             p.draw(&snap, x - x0, extra);
@@ -264,7 +264,7 @@ impl App {
     }
 
     /// Alege unde se salvează fișierul (`name` propus) și apoi face `then(cale)`.
-    fn save_dialog(self: &Rc<Self>, title: &str, name: &str, then: impl FnOnce(&Rc<App>, PathBuf) + 'static) {
+    fn save_dialog(self: &Rc<Self>, title: &str, name: &str, then: impl FnOnce(&Rc<Self>, PathBuf) + 'static) {
         let dialog = gtk::FileDialog::builder().title(title).initial_name(name).modal(true).build();
         let weak = Rc::downgrade(self);
         dialog.save(Some(&self.window), gio::Cancellable::NONE, move |res| {
@@ -357,7 +357,7 @@ impl App {
     }
 
     /// Fereastra de alegere a intervalului: de la, până la.
-    fn range_dialog(self: &Rc<Self>, title: &str, then: impl Fn(&Rc<App>, NaiveDate, NaiveDate) + 'static) {
+    fn range_dialog(self: &Rc<Self>, title: &str, then: impl Fn(&Rc<Self>, NaiveDate, NaiveDate) + 'static) {
         let lang = self.lang;
         let dialog = adw::Dialog::builder().title(title).content_width(640).build();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -527,7 +527,7 @@ impl App {
             app.save_dialog(tr(lang, "export-the-whole-journal-as-an"), &name, move |app, path| {
                 let (root, key) = (app.journal.root().to_path_buf(), app.journal.key());
                 let weak = Rc::downgrade(app);
-                let password = password.clone();
+                let password = password;
                 app.toast(tr(app.lang, "export-making-the-archive"));
                 glib::spawn_future_local(async move {
                     let p2 = path.clone();

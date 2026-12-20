@@ -86,8 +86,8 @@ pub struct Day {
 }
 
 impl Entry {
-    pub fn new(kind: Kind, text: impl Into<String>) -> Entry {
-        Entry { kind, priority: Priority::None, time: None, text: text.into(), id: None, depth: 0 }
+    pub fn new(kind: Kind, text: impl Into<String>) -> Self {
+        Self { kind, priority: Priority::None, time: None, text: text.into(), id: None, depth: 0 }
     }
 
     /// Intrarea scrisă ca în câmpul rapid, pentru editare: „. * text”, „o 10:00 text”, „- text”.
@@ -115,7 +115,7 @@ impl Entry {
     }
 
     /// Rândul Markdown, fără indentare.
-    pub fn to_line(&self) -> String {
+    pub(crate) fn to_line(&self) -> String {
         let mut s = String::from("- ");
         match self.kind {
             Kind::Task(st) => s.push_str(match st {
@@ -146,7 +146,7 @@ impl Entry {
     }
 
     /// Citește un rând `- …` (fără indentare). `None` dacă nu e o intrare.
-    pub fn parse_line(line: &str) -> Option<Entry> {
+    pub(crate) fn parse_line(line: &str) -> Option<Self> {
         let rest = line.strip_prefix("- ").or_else(|| (line == "-").then_some(""))?;
         let (kind, mut rest) = parse_marker(rest);
         let mut priority = Priority::None;
@@ -174,7 +174,7 @@ impl Entry {
             break;
         }
         let (text, id) = split_id(rest);
-        Some(Entry { kind, priority, time, text: text.to_string(), id: id.map(str::to_string), depth: 0 })
+        Some(Self { kind, priority, time, text: text.to_string(), id: id.map(str::to_string), depth: 0 })
     }
 }
 
@@ -241,7 +241,7 @@ fn indent_of(line: &str) -> (usize, &str) {
 }
 
 /// Un rând din fișier: o intrare (cu indentarea ei) sau altceva, păstrat neschimbat.
-pub fn parse_item(line: &str) -> Item {
+pub(crate) fn parse_item(line: &str) -> Item {
     let line = line.trim_end();
     let (depth, rest) = indent_of(line);
     match Entry::parse_line(rest) {
@@ -254,7 +254,7 @@ pub fn parse_item(line: &str) -> Item {
 }
 
 /// Rândul din fișier pentru o intrare (cu indentare) sau pentru un rând păstrat.
-pub fn item_line(item: &Item) -> String {
+pub(crate) fn item_line(item: &Item) -> String {
     match item {
         Item::Entry(e) => format!("{}{}", "  ".repeat(e.depth), e.to_line()),
         Item::Other(s) => s.clone(),
@@ -274,12 +274,12 @@ fn parse_rating(s: &str) -> Option<u8> {
 }
 
 impl Day {
-    pub fn new(date: NaiveDate) -> Day {
-        Day { date, heading: None, items: Vec::new(), tags: Vec::new(), rating: None }
+    pub fn new(date: NaiveDate) -> Self {
+        Self { date, heading: None, items: Vec::new(), tags: Vec::new(), rating: None }
     }
 
-    pub fn parse(date: NaiveDate, text: &str) -> Day {
-        let mut day = Day::new(date);
+    pub fn parse(date: NaiveDate, text: &str) -> Self {
+        let mut day = Self::new(date);
         let mut lines = text.lines().peekable();
         // Rândurile goale de la început și titlul.
         while lines.peek().is_some_and(|l| l.trim().is_empty()) {
@@ -442,7 +442,7 @@ impl Day {
         true
     }
 
-    pub fn push_item(&mut self, item: Item) {
+    pub(crate) fn push_item(&mut self, item: Item) {
         self.trim_trailing_blank();
         self.items.push(item);
     }

@@ -126,7 +126,7 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
     let then = Rc::new(then);
     // Deschiderea durează o clipă (scrypt), deci se face pe alt fir.
     let try_open = {
-        let (window, pass, err, open, root, then) = (window.clone(), pass.clone(), err.clone(), open.clone(), root.clone(), then.clone());
+        let (window, pass, err, open, root, then) = (window.clone(), pass.clone(), err, open.clone(), root.clone(), then.clone());
         move || {
             let secret = pass.text().to_string();
             if secret.is_empty() {
@@ -171,7 +171,7 @@ pub fn unlock_window(app: &adw::Application, root: PathBuf, lang: Lang, then: im
     pass.connect_activate(move |_| f());
 
     let try_recover = {
-        let (window, err2, rec, root, then) = (window.clone(), err2.clone(), rec.clone(), root.clone(), then.clone());
+        let (window, err2, rec, root, then) = (window.clone(), err2, rec.clone(), root, then);
         let (code, new1, new2) = (code.clone(), new1.clone(), new2.clone());
         move || {
             if let Some(m) = check_new(lang, &new1.text(), &new2.text()) {
@@ -395,7 +395,7 @@ impl App {
     }
 
     /// Cere parola jurnalului; `then(app, parola)` dacă e bună, `cancel()` dacă fereastra se închide fără ea.
-    pub fn ask_password_then(self: &Rc<Self>, title: &str, intro: &str, button: &str, then: impl Fn(&Rc<App>, String) + 'static, cancel: impl Fn() + 'static) {
+    pub fn ask_password_then(self: &Rc<Self>, title: &str, intro: &str, button: &str, then: impl Fn(&Rc<Self>, String) + 'static, cancel: impl Fn() + 'static) {
         let done = Rc::new(std::cell::Cell::new(false));
         let d2 = done.clone();
         let d = self.ask_password(title, intro, None, button, move |app, secret, _| {
@@ -410,7 +410,7 @@ impl App {
     }
 
     /// Cere parola de acum, apoi face `then` (pentru schimbarea parolei și oprirea criptării).
-    fn ask_password(self: &Rc<Self>, title: &str, intro: &str, extra: Option<(gtk::PasswordEntry, gtk::PasswordEntry)>, button: &str, then: impl Fn(&Rc<App>, String, Option<String>) + 'static) -> adw::Dialog {
+    fn ask_password(self: &Rc<Self>, title: &str, intro: &str, extra: Option<(gtk::PasswordEntry, gtk::PasswordEntry)>, button: &str, then: impl Fn(&Rc<Self>, String, Option<String>) + 'static) -> adw::Dialog {
         let lang = self.lang;
         let b = page_box();
         b.append(&text(intro, &[]));
@@ -442,7 +442,7 @@ impl App {
             let secret = cur.text().to_string();
             let root = app.journal.root().to_path_buf();
             btn.set_sensitive(false);
-            let (btn, err, dl, then, newp) = (btn.clone(), err.clone(), dl.clone(), then.clone(), newp.clone());
+            let (btn, err, dl, then, newp) = (btn.clone(), err.clone(), dl.clone(), then.clone(), newp);
             glib::spawn_future_local(async move {
                 let s2 = secret.clone();
                 let ok = gio::spawn_blocking(move || crypt::unlock(&root, &s2).is_ok()).await.unwrap_or(false);

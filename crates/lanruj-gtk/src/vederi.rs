@@ -200,7 +200,7 @@ impl App {
         let title = self.lang.month_title(y, m);
         self.left.fill_calendar(self, &month, &title);
         let mut tasks = Day::new(NaiveDate::from_ymd_opt(y, m, 1).expect("lună validă"));
-        tasks.items = month.tasks.clone();
+        tasks.items = month.tasks;
         let r = PageRef::Month { year: y, month: m };
         self.right.fill(self, &tasks, r, tr(self.lang, "app-monthly-tasks"), &title, None);
         self.title.set_title(&title);

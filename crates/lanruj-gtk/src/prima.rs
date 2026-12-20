@@ -103,7 +103,7 @@ pub fn show(app: &adw::Application, root: PathBuf, then: impl Fn(&adw::Applicati
             w.render();
         }
         if let Ok(p) = std::env::var("LANRUJ_PNG_PRIMA") {
-            let win = window.clone();
+            let win = window;
             glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
                 crate::probe::save_png(&win, &p);
                 if let Some(app) = win.application() {
@@ -112,7 +112,7 @@ pub fn show(app: &adw::Application, root: PathBuf, then: impl Fn(&adw::Applicati
             });
         }
         if std::env::var_os("LANRUJ_PRIMA_GATA").is_some() {
-            let w2 = w.clone();
+            let w2 = w;
             glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
                 if w2.choice.borrow().encrypt {
                     w2.make_key();

@@ -57,8 +57,8 @@ pub fn show(app: &Rc<App>) {
         body.append(&sec);
         heads.push(h);
         // Textul fără etichete de markup, pentru căutare.
-        let plain = gtk::pango::parse_markup(text, '\0').map(|(_, t, _)| t.to_string()).unwrap_or_else(|_| text.to_string());
-        sections.push((sec.clone(), lanruj_core::search::fold(&format!("{title} {plain}"))));
+        let plain = gtk::pango::parse_markup(text, '\0').map_or_else(|_| text.to_string(), |(_, t, _)| t.to_string());
+        sections.push((sec, lanruj_core::search::fold(&format!("{title} {plain}"))));
     }
     let clamp = adw::Clamp::builder().maximum_size(700).child(&body).build();
     let scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&clamp).build();
@@ -73,7 +73,7 @@ pub fn show(app: &Rc<App>) {
         });
         toc.append(&b);
     }
-    let tc = toc.clone();
+    let tc = toc;
     search.connect_search_changed(move |e| {
         let words: Vec<String> = lanruj_core::search::fold(&e.text()).split_whitespace().map(str::to_string).collect();
         for (sec, text) in &sections {

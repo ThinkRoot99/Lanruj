@@ -54,21 +54,21 @@ impl Shift {
 
     fn word(self, lang: Lang) -> &'static str {
         match (self, lang) {
-            (Shift::Service, Lang::Ro) => "serviciu",
-            (Shift::Reserve, Lang::Ro) => "rezervă",
-            (Shift::Leave, Lang::Ro) => "concediu",
-            (Shift::Service, Lang::En) => "duty",
-            (Shift::Reserve, Lang::En) => "standby",
-            (Shift::Leave, Lang::En) => "leave",
+            (Self::Service, Lang::Ro) => "serviciu",
+            (Self::Reserve, Lang::Ro) => "rezervă",
+            (Self::Leave, Lang::Ro) => "concediu",
+            (Self::Service, Lang::En) => "duty",
+            (Self::Reserve, Lang::En) => "standby",
+            (Self::Leave, Lang::En) => "leave",
         }
     }
 
-    fn parse(w: &str) -> Option<Shift> {
+    fn parse(w: &str) -> Option<Self> {
         match fold(w.trim()).as_str() {
             // „tură” și „tură extra” din fișierele vechi sunt zile de serviciu.
-            "serviciu" | "duty" | "tura" | "shift" | "tura extra" | "extra" | "extra shift" => Some(Shift::Service),
-            "rezerva" | "standby" | "reserve" => Some(Shift::Reserve),
-            "concediu" | "co" | "leave" => Some(Shift::Leave),
+            "serviciu" | "duty" | "tura" | "shift" | "tura extra" | "extra" | "extra shift" => Some(Self::Service),
+            "rezerva" | "standby" | "reserve" => Some(Self::Reserve),
+            "concediu" | "co" | "leave" => Some(Self::Leave),
             _ => None,
         }
     }
@@ -90,19 +90,19 @@ impl Span {
         format!("{}-{}", clock(self.start), clock(self.end))
     }
 
-    pub fn parse(s: &str) -> Option<Span> {
+    pub fn parse(s: &str) -> Option<Self> {
         let (a, b) = s.trim().split_once('-')?;
-        Some(Span { start: parse_clock(a)?, end: parse_clock(b)? })
+        Some(Self { start: parse_clock(a)?, end: parse_clock(b)? })
     }
 }
 
 /// „08:00”.
-pub fn clock(m: u32) -> String {
+pub(crate) fn clock(m: u32) -> String {
     format!("{:02}:{:02}", m / 60 % 24, m % 60)
 }
 
 /// „8”, „8:30”, „08.30”, „8h30” → minute de la miezul nopții.
-pub fn parse_clock(s: &str) -> Option<u32> {
+pub(crate) fn parse_clock(s: &str) -> Option<u32> {
     let s = s.trim().replace(['.', 'h', 'H'], ":");
     let (h, m) = s.split_once(':').unwrap_or((&s, "0"));
     let (h, m): (u32, u32) = (h.trim().parse().ok()?, if m.trim().is_empty() { 0 } else { m.trim().parse().ok()? });
@@ -184,7 +184,7 @@ pub struct Count {
 
 /// Un timp, în secunde: „1:30”, „1:02:00”, „90s”, „2m”, „1h30”, „1 h 30 min” sau un număr simplu.
 /// `minutes`: numărul simplu e în minute, iar „1:30” înseamnă ore și minute; altfel secunde, respectiv minute și secunde.
-pub fn parse_time(s: &str, minutes: bool) -> Option<u32> {
+pub(crate) fn parse_time(s: &str, minutes: bool) -> Option<u32> {
     let s = s.trim().to_lowercase().replace(' ', "");
     if s.is_empty() {
         return None;
@@ -221,12 +221,12 @@ pub fn parse_time(s: &str, minutes: bool) -> Option<u32> {
 }
 
 /// Secunde → „1:30” sau „1:02:00”.
-pub fn seconds_text(s: u32) -> String {
+pub(crate) fn seconds_text(s: u32) -> String {
     if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }
 
 /// Secunde → „1 h 30 min”, „44 min”, „2 h”.
-pub fn minutes_text(s: u32) -> String {
+pub(crate) fn minutes_text(s: u32) -> String {
     let parts: Vec<String> = [(s / 3600, "h"), (s / 60 % 60, "min"), (s % 60, "s")].iter().filter(|(n, _)| *n > 0).map(|(n, u)| format!("{n} {u}")).collect();
     if parts.is_empty() { "0 min".into() } else { parts.join(" ") }
 }
@@ -271,8 +271,8 @@ fn list_line(line: &str) -> Option<(Option<String>, &str)> {
 }
 
 impl Activity {
-    pub fn check(name: &str) -> Activity {
-        Activity { name: name.to_string(), ..Default::default() }
+    pub fn check(name: &str) -> Self {
+        Self { name: name.to_string(), ..Default::default() }
     }
 
     pub fn timed(&self) -> bool {
@@ -332,13 +332,13 @@ impl Activity {
     }
 
     /// „cafea”, „flotări (număr)”, „apă (pahar / pahare; x = necunoscut)”, „citit (timp, minute)”.
-    fn parse(s: &str, group: Option<&str>) -> Option<Activity> {
+    fn parse(s: &str, group: Option<&str>) -> Option<Self> {
         let (name, rest) = s.split_once('(').unwrap_or((s, ""));
         let name = name.trim();
         if name.is_empty() {
             return None;
         }
-        let mut a = Activity { name: name.to_string(), group: group.map(str::to_string), ..Default::default() };
+        let mut a = Self { name: name.to_string(), group: group.map(str::to_string), ..Default::default() };
         if !s.contains('(') {
             return Some(a);
         }
@@ -475,8 +475,8 @@ fn days(s: &str) -> Option<(u32, u32)> {
 }
 
 impl Tracking {
-    pub fn parse(text: &str) -> Tracking {
-        let mut t = Tracking::default();
+    pub fn parse(text: &str) -> Self {
+        let mut t = Self::default();
         let mut sec = Sec::None;
         for line in text.lines() {
             if line.starts_with("# ") {
@@ -689,7 +689,7 @@ impl Tracking {
             out.push_str(if ro { "\n## Serviciu\n\n" } else { "\n## Work\n\n" });
             let mut lines: Vec<(u32, String)> = Vec::new();
             let ds: Vec<u32> = self.work.keys().copied().collect();
-            let note = |d: &u32| self.work_notes.get(d).map(String::as_str).unwrap_or("");
+            let note = |d: &u32| self.work_notes.get(d).map_or("", String::as_str);
             let mut i = 0;
             while i < ds.len() {
                 let k = self.work[&ds[i]];
@@ -932,7 +932,8 @@ impl Journal {
     }
 
     /// Schimbă ziua `date` la serviciu (cu `None` o face liberă, fără notă).
-    pub fn set_shift(&self, date: NaiveDate, kind: Option<Shift>, lang: Lang) -> io::Result<Tracking> {
+    #[cfg(test)]
+    fn set_shift(&self, date: NaiveDate, kind: Option<Shift>, lang: Lang) -> io::Result<Tracking> {
         self.update_tracking(date.year(), date.month(), lang, |t| match kind {
             Some(k) => {
                 t.work.insert(date.day(), k);

@@ -109,7 +109,7 @@ fn hook_image(app: &Rc<App>, w: &gtk::Widget, holder: &gtk::Box, r: PageRef, ind
     w.set_cursor_from_name(Some("zoom-in"));
     let click = gtk::GestureClick::builder().button(1).build();
     let weak = Rc::downgrade(app);
-    let imgs = images.clone();
+    let imgs = images;
     click.connect_released(move |_, _, _, _| {
         let Some(app) = weak.upgrade() else { return };
         let pos = imgs.iter().position(|(i, _)| *i == index).unwrap_or(0);
@@ -314,7 +314,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
         dd.set_hexpand(true);
         row.append(&dd);
         let go = gtk::Button::builder().label(tr(lang, "poze-link")).build();
-        let (w2, pp, dd2) = (Rc::downgrade(&app), p2.clone(), dd.clone());
+        let (w2, pp, dd2) = (Rc::downgrade(&app), p2.clone(), dd);
         go.connect_clicked(move |_| {
             let Some(t) = targets.get(dd2.selected() as usize).copied() else { return };
             pp.popdown();
@@ -336,7 +336,7 @@ fn image_menu(app: &Rc<App>, holder: &gtk::Box, r: PageRef, index: usize) {
         p2.set_child(Some(&b));
     };
     let right = gtk::GestureClick::builder().button(3).build();
-    let p = pop.clone();
+    let p = pop;
     right.connect_pressed(move |g, _, _, _| {
         fill();
         p.popup();
@@ -395,7 +395,7 @@ pub fn viewer(app: &Rc<App>, images: Vec<Shown>, start: usize) {
         }
     };
     let show = {
-        let (pic, title, state, prev, next) = (pic.clone(), title.clone(), state.clone(), prev.clone(), next.clone());
+        let (pic, title, state, prev, next) = (pic, title, state.clone(), prev.clone(), next.clone());
         move || {
             let i = state.pos.get();
             let s = &state.imgs[i];
@@ -449,7 +449,7 @@ pub fn viewer(app: &Rc<App>, images: Vec<Shown>, start: usize) {
             // Cel mult 4× și cel mult 8000 de pixeli pe latură.
             let max = {
                 let full = state.full.borrow();
-                full.as_ref().map(|pb| 4.0f64.min(8000.0 / pb.width().max(pb.height()) as f64)).unwrap_or(4.0)
+                full.as_ref().map_or(4.0, |pb| 4.0f64.min(8000.0 / pb.width().max(pb.height()) as f64))
             };
             state.zoom.set((base * f).clamp(0.05, max));
             show();
@@ -486,7 +486,7 @@ pub fn viewer(app: &Rc<App>, images: Vec<Shown>, start: usize) {
     // Tastele și rotița se prind înaintea altor părți ale ferestrei.
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-    let (g, z, st, sh) = (go.clone(), zoom_by.clone(), state.clone(), show.clone());
+    let (g, z, st, sh) = (go, zoom_by.clone(), state, show.clone());
     keys.connect_key_pressed(move |_, key, _, _| {
         match key {
             gdk::Key::Left => g(-1),
@@ -505,7 +505,7 @@ pub fn viewer(app: &Rc<App>, images: Vec<Shown>, start: usize) {
     // Rotița: cu Ctrl sau fără, mărește și micșorează (derularea rămâne pe bare și pe trackpad cu două degete).
     let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
     wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
-    let z = zoom_by.clone();
+    let z = zoom_by;
     wheel.connect_scroll(move |_, _, dy| {
         if dy != 0.0 {
             z(if dy < 0.0 { 1.15 } else { 1.0 / 1.15 });

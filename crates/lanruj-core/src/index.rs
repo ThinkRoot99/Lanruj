@@ -56,7 +56,7 @@ fn page_of(path: &str) -> Option<(NaiveDate, u8)> {
 }
 
 /// Numele unui fișier din `pagini/` → (ziua, numărul paginii).
-pub fn topic_of_file(name: &str) -> Option<(NaiveDate, u8)> {
+pub(crate) fn topic_of_file(name: &str) -> Option<(NaiveDate, u8)> {
     page_of(&format!("pagini/{name}"))
 }
 
@@ -89,7 +89,7 @@ fn month_number(name: &str) -> Option<u32> {
 }
 
 /// Citește zilele scrise de `range_text` (în română sau engleză): (început, sfârșit).
-pub fn parse_range(text: &str) -> Option<(NaiveDate, Option<NaiveDate>)> {
+pub(crate) fn parse_range(text: &str) -> Option<(NaiveDate, Option<NaiveDate>)> {
     let date = |d: &str, m: &str, y: &str| NaiveDate::from_ymd_opt(y.parse().ok()?, month_number(m)?, d.parse().ok()?);
     let w: Vec<&str> = text.split_whitespace().collect();
     match w.as_slice() {
@@ -120,8 +120,8 @@ pub fn range_text(lang: Lang, start: NaiveDate, end: Option<NaiveDate>) -> Strin
 }
 
 impl Index {
-    pub fn parse(text: &str) -> Index {
-        let mut idx = Index::default();
+    pub fn parse(text: &str) -> Self {
+        let mut idx = Self::default();
         let mut lines = text.lines().peekable();
         while lines.peek().is_some_and(|l| l.trim().is_empty()) {
             lines.next();
@@ -177,13 +177,13 @@ impl Index {
 }
 
 /// `pagini/2026-07-12.md` sau `pagini/2026-07-12-2.md`.
-pub fn topic_rel_path(date: NaiveDate, n: u8) -> String {
+pub(crate) fn topic_rel_path(date: NaiveDate, n: u8) -> String {
     if n <= 1 { format!("pagini/{}.md", date.format("%Y-%m-%d")) } else { format!("pagini/{}-{n}.md", date.format("%Y-%m-%d")) }
 }
 
 /// Ziua de la începutul unui rând din pagina unei teme: „26.11 …”, „26.11.2026 …” sau „26 …”
 /// (doar ziua, în intervalul temei). Întoarce ziua și restul textului.
-pub fn entry_date(text: &str, start: NaiveDate, end: Option<NaiveDate>) -> Option<(NaiveDate, &str)> {
+pub(crate) fn entry_date(text: &str, start: NaiveDate, end: Option<NaiveDate>) -> Option<(NaiveDate, &str)> {
     let cut = text.find(' ').unwrap_or(text.len());
     let (head, rest) = (&text[..cut], text[cut..].trim_start());
     let parts: Vec<&str> = head.trim_end_matches('.').split('.').collect();
@@ -263,12 +263,12 @@ impl Journal {
         out
     }
 
-    pub fn topic_path(&self, date: NaiveDate, n: u8) -> std::path::PathBuf {
+    pub(crate) fn topic_path(&self, date: NaiveDate, n: u8) -> std::path::PathBuf {
         self.root().join(topic_rel_path(date, n))
     }
 
     /// Creează pagina unui rând din index (cu titlul ca antet); întoarce numărul ei.
-    pub fn create_topic(&self, title: &str, date: NaiveDate) -> io::Result<u8> {
+    pub(crate) fn create_topic(&self, title: &str, date: NaiveDate) -> io::Result<u8> {
         let n = (1..=99u8).find(|n| !self.topic_path(date, *n).exists()).unwrap_or(99);
         let path = self.topic_path(date, n);
         self.write_text(&path, &format!("# {}\n", title.trim()))?;

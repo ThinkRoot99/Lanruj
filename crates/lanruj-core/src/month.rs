@@ -76,12 +76,12 @@ fn trim_blank_end(v: &mut Vec<String>) {
 }
 
 impl Month {
-    pub fn new(year: i32, month: u32) -> Month {
-        Month { year, month, heading: None, prelude: Vec::new(), calendar: Vec::new(), tasks: Vec::new(), extra: Vec::new() }
+    pub fn new(year: i32, month: u32) -> Self {
+        Self { year, month, heading: None, prelude: Vec::new(), calendar: Vec::new(), tasks: Vec::new(), extra: Vec::new() }
     }
 
-    pub fn parse(year: i32, month: u32, text: &str) -> Month {
-        let mut m = Month::new(year, month);
+    pub fn parse(year: i32, month: u32, text: &str) -> Self {
+        let mut m = Self::new(year, month);
         let mut sec = Section::Prelude;
         let mut lines = text.lines().peekable();
         while lines.peek().is_some_and(|l| l.trim().is_empty()) {

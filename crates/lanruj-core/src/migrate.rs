@@ -61,7 +61,7 @@ fn children(day: &Day, index: usize) -> Vec<Item> {
 }
 
 /// Calea relativă `rel` (față de dosarul `from`) scrisă față de dosarul `to`.
-pub fn rebase(rel: &str, from: &std::path::Path, to: &std::path::Path) -> String {
+pub(crate) fn rebase(rel: &str, from: &std::path::Path, to: &std::path::Path) -> String {
     use std::path::Component;
     let abs = from.join(rel);
     let a: Vec<Component> = abs.components().collect();
@@ -104,7 +104,7 @@ fn new_id(taken: &[&Day]) -> String {
     for attempt in 0u64.. {
         let mut h = state.build_hasher();
         h.write_u64(attempt);
-        h.write_u128(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
+        h.write_u128(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos()));
         let mut n = h.finish();
         let mut id = String::with_capacity(4);
         for _ in 0..4 {
@@ -181,7 +181,7 @@ impl Journal {
         };
         let id = entry.id.clone().unwrap_or_else(|| new_id(&[&source, &target]));
 
-        let mut copy = entry.clone();
+        let mut copy = entry;
         copy.depth = 0;
         copy.id = Some(id.clone());
         let kids = rebase_items(children(&source, index), &self.page_dir(from), &self.page_dir(to));
@@ -250,33 +250,30 @@ impl Journal {
             (PageRef::Day(d), PageRef::Month { year, month }) if entry.kind == Kind::Event && d.year() == year && d.month() == month => Some(d.day()),
             _ => None,
         };
-        match (to, cal_day) {
-            (PageRef::Month { year, month }, Some(day)) => {
-                let text = match entry.time.as_deref() {
-                    Some(h) => format!("{h} {rest}"),
-                    None => rest.to_string(),
-                };
-                self.update_month(year, month, lang, |m| {
-                    let mut texts: Vec<String> = m.day_texts(day).iter().map(|t| t.to_string()).collect();
-                    if !texts.contains(&text) {
-                        texts.push(text);
-                    }
-                    m.set_day(day, &texts);
-                })?;
-            }
-            _ => {
-                let mut copy = entry.clone();
-                copy.depth = 0;
-                if matches!(to, PageRef::Day(_)) {
-                    copy.text = rest.to_string();
+        if let (PageRef::Month { year, month }, Some(day)) = (to, cal_day) {
+            let text = match entry.time.as_deref() {
+                Some(h) => format!("{h} {rest}"),
+                None => rest.to_string(),
+            };
+            self.update_month(year, month, lang, |m| {
+                let mut texts: Vec<String> = m.day_texts(day).iter().map(std::string::ToString::to_string).collect();
+                if !texts.contains(&text) {
+                    texts.push(text);
                 }
-                self.update_ref(to, lang, move |d| {
-                    d.push(copy);
-                    for k in kids {
-                        d.push_item(k);
-                    }
-                })?;
+                m.set_day(day, &texts);
+            })?;
+        } else {
+            let mut copy = entry.clone();
+            copy.depth = 0;
+            if matches!(to, PageRef::Day(_)) {
+                copy.text = rest.to_string();
             }
+            self.update_ref(to, lang, move |d| {
+                d.push(copy);
+                for k in kids {
+                    d.push_item(k);
+                }
+            })?;
         }
         self.update_ref(from, lang, |d| {
             d.remove(index);
@@ -309,7 +306,7 @@ impl Journal {
         };
         match entry.kind {
             Kind::Task(TaskState::Dropped) => {}
-            Kind::Task(TaskState::Migrated) | Kind::Task(TaskState::Scheduled) => {
+            Kind::Task(TaskState::Migrated | TaskState::Scheduled) => {
                 if let Some(id) = &entry.id {
                     self.remove_copy(from, id, lang)?;
                 }
@@ -336,7 +333,7 @@ impl Journal {
             let day = self.load_ref(r)?;
             let Some(pos) = day.items.iter().position(|it| matches!(it, Item::Entry(e) if e.id.as_deref() == Some(id) && e.is_open_task())) else {
                 // O copie bifată sau mutată mai departe, după `from`, oprește anularea.
-                if day.entries().any(|e| e.id.as_deref() == Some(id) && matches!(e.kind, Kind::Task(TaskState::Done) | Kind::Task(TaskState::Migrated) | Kind::Task(TaskState::Scheduled)))
+                if day.entries().any(|e| e.id.as_deref() == Some(id) && matches!(e.kind, Kind::Task(TaskState::Done | TaskState::Migrated | TaskState::Scheduled)))
                     && !self.was_before(from, r)
                 {
                     found_done = true;

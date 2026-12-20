@@ -89,12 +89,12 @@ fn push(out: &mut Vec<Span>, c: &str, style: &Style) {
 }
 
 /// O adresă pe care o acceptăm într-o legătură: web, e-mail, fișier sau `lanruj:`.
-pub fn is_link(s: &str) -> bool {
+pub(crate) fn is_link(s: &str) -> bool {
     crate::colors::is_url(s) || (s.starts_with("lanruj:") && !s.contains(char::is_whitespace) && s.len() > 7)
 }
 
 /// Bucățile de text cu stilul lor, dintr-un rând de Markdown.
-pub fn parse_inline(text: &str) -> Vec<Span> {
+pub(crate) fn parse_inline(text: &str) -> Vec<Span> {
     let mut out = Vec::new();
     parse_into(text, Style::default(), &mut out);
     out
@@ -268,7 +268,7 @@ fn plain(st: &Style) -> Style {
 }
 
 /// Bucățile, înapoi în Markdown.
-pub fn to_inline(spans: &[Span]) -> String {
+pub(crate) fn to_inline(spans: &[Span]) -> String {
     let mut out = String::new();
     let mut cur = Style::default();
     let mut k = 0;
@@ -449,11 +449,6 @@ pub fn to_doc(lines: &[Line]) -> String {
     out.join("\n")
 }
 
-/// Textul simplu (fără semne), pentru căutare și numărarea cuvintelor.
-pub fn plain_text(text: &str) -> String {
-    parse_doc(text).iter().map(|l| l.text()).collect::<Vec<_>>().join("\n")
-}
-
 /// Unde duce o legătură `lanruj:`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
@@ -511,34 +506,34 @@ fn parse_ref<'a>(parts: &mut impl Iterator<Item = &'a str>) -> Option<PageRef> {
 impl Target {
     pub fn to_url(&self) -> String {
         match self {
-            Target::Page(r) => format!("lanruj:{}", ref_path(*r)),
-            Target::Entry(r, id) => format!("lanruj:intrare/{}/{id}", ref_path(*r)),
-            Target::Diary(d) => format!("lanruj:jurnal/{}", d.format("%Y-%m-%d")),
-            Target::Tracking { year, month, tab } => match tab {
+            Self::Page(r) => format!("lanruj:{}", ref_path(*r)),
+            Self::Entry(r, id) => format!("lanruj:intrare/{}/{id}", ref_path(*r)),
+            Self::Diary(d) => format!("lanruj:jurnal/{}", d.format("%Y-%m-%d")),
+            Self::Tracking { year, month, tab } => match tab {
                 Some(t) => format!("lanruj:monitorizare/{year:04}-{month:02}/{t}"),
                 None => format!("lanruj:monitorizare/{year:04}-{month:02}"),
             },
-            Target::Index => "lanruj:index".into(),
+            Self::Index => "lanruj:index".into(),
         }
     }
 
-    pub fn parse(url: &str) -> Option<Target> {
+    pub fn parse(url: &str) -> Option<Self> {
         let rest = url.strip_prefix("lanruj:")?;
         let mut parts = rest.split('/');
         match parts.next()? {
             "intrare" => {
                 let r = parse_ref(&mut parts)?;
-                Some(Target::Entry(r, parts.next()?.to_string()))
+                Some(Self::Entry(r, parts.next()?.to_string()))
             }
-            "jurnal" => Some(Target::Diary(NaiveDate::parse_from_str(parts.next()?, "%Y-%m-%d").ok()?)),
+            "jurnal" => Some(Self::Diary(NaiveDate::parse_from_str(parts.next()?, "%Y-%m-%d").ok()?)),
             "monitorizare" => {
                 let (year, month) = ym(parts.next()?)?;
-                Some(Target::Tracking { year, month, tab: parts.next().map(str::to_string) })
+                Some(Self::Tracking { year, month, tab: parts.next().map(str::to_string) })
             }
-            "index" => Some(Target::Index),
+            "index" => Some(Self::Index),
             _ => {
                 let mut all = rest.split('/');
-                Some(Target::Page(parse_ref(&mut all)?))
+                Some(Self::Page(parse_ref(&mut all)?))
             }
         }
     }
@@ -793,7 +788,7 @@ mod tests {
             Target::Tracking { year: 2026, month: 11, tab: None },
             Target::Index,
         ] {
-            assert_eq!(Target::parse(&t.to_url()), Some(t.clone()));
+            assert_eq!(Target::parse(&t.to_url()), Some(t));
         }
     }
 

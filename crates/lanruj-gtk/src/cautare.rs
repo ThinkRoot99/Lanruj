@@ -89,7 +89,7 @@ fn highlight(text: &str, words: &[String]) -> String {
 
 fn sign(k: Kind) -> &'static str {
     match k {
-        Kind::Task(TaskState::Open) | Kind::Task(TaskState::Dropped) => "•",
+        Kind::Task(TaskState::Open | TaskState::Dropped) => "•",
         Kind::Task(TaskState::Done) => "×",
         Kind::Task(TaskState::Migrated) => ">",
         Kind::Task(TaskState::Scheduled) => "<",
@@ -99,7 +99,7 @@ fn sign(k: Kind) -> &'static str {
 }
 
 impl Cautare {
-    pub fn new(lang: Lang) -> Cautare {
+    pub fn new(lang: Lang) -> Self {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
         root.add_css_class("cautare");
         let top = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -162,7 +162,7 @@ impl Cautare {
         root.append(&scroller);
         scroller.set_visible(false);
 
-        Cautare { root, entry, filters, sources, words: RefCell::new(Vec::new()), list, status, scroller, count, targets: RefCell::new(Vec::new()) }
+        Self { root, entry, filters, sources, words: RefCell::new(Vec::new()), list, status, scroller, count, targets: RefCell::new(Vec::new()) }
     }
 
     /// Leagă câmpul, filtrele și lista de aplicație.
@@ -373,7 +373,7 @@ fn snippet(text: &str, words: &[String]) -> String {
         return text.to_string();
     }
     let folded = fold(text);
-    let pos = words.iter().filter_map(|w| folded.find(w.as_str())).min().map(|b| folded[..b].chars().count()).unwrap_or(0);
+    let pos = words.iter().filter_map(|w| folded.find(w.as_str())).min().map_or(0, |b| folded[..b].chars().count());
     let start = pos.saturating_sub(60);
     let end = (start + 180).min(chars.len());
     let mut s: String = chars[start..end].iter().collect();

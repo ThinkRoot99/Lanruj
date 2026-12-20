@@ -263,7 +263,7 @@ impl App {
             .subtitle(tr(lang, "app-only-in-the-notebook-pages"))
             .model(&gtk::StringList::new(&names))
             .build();
-        font_row.set_selected(fonturi::FONTS.iter().position(|f| f.key == s.font).map(|i| i as u32 + 1).unwrap_or(0));
+        font_row.set_selected(fonturi::FONTS.iter().position(|f| f.key == s.font).map_or(0, |i| i as u32 + 1));
         let weak = Rc::downgrade(self);
         font_row.connect_selected_notify(move |r| {
             let Some(app) = weak.upgrade() else { return };
@@ -396,7 +396,7 @@ impl App {
             .subtitle(if enc { tr(lang, "app-the-files-can-be-read") } else { tr(lang, "app-the-files-can-be-read-2") })
             .active(enc)
             .build();
-        let (weak, cp, busy) = (Rc::downgrade(self), close_prefs.clone(), Rc::new(Cell::new(false)));
+        let (weak, cp, busy) = (Rc::downgrade(self), close_prefs, Rc::new(Cell::new(false)));
         protect.connect_active_notify(move |r| {
             let Some(app) = weak.upgrade() else { return };
             if busy.get() || r.is_active() == lanruj_core::crypt::enabled(app.journal.root()) {

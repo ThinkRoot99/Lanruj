@@ -23,8 +23,8 @@ pub struct Note {
 }
 
 impl Note {
-    pub fn new(text: &str) -> Note {
-        Note { text: text.trim().to_string(), pos: None }
+    pub fn new(text: &str) -> Self {
+        Self { text: text.trim().to_string(), pos: None }
     }
 }
 
@@ -72,7 +72,7 @@ pub fn to_markdown(notes: &[Note]) -> String {
 }
 
 impl Journal {
-    pub fn notes_path(&self) -> PathBuf {
+    pub(crate) fn notes_path(&self) -> PathBuf {
         self.root().join("bilete.md")
     }
 
@@ -118,7 +118,7 @@ mod tests {
         j.update_notes(|n| n.push(Note::new("prima"))).unwrap();
         j.update_notes(|n| n[0].pos = Some((10, 20))).unwrap();
         assert_eq!(j.load_notes().unwrap(), vec![Note { text: "prima".into(), pos: Some((10, 20)) }]);
-        j.update_notes(|n| n.clear()).unwrap();
+        j.update_notes(Vec::clear).unwrap();
         assert!(!j.notes_path().exists(), "fără bilete, fără fișier");
         let _ = std::fs::remove_dir_all(root);
     }

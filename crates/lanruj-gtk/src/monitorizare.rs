@@ -286,7 +286,7 @@ impl Page {
             return;
         }
         let n_days = days_in(y, m).len() as u32;
-        let data: Vec<(u32, u32)> = (1..=n_days).map(|d| t.sleep.get(&d).map(|s| (s.night.unwrap_or(0), s.day.unwrap_or(0))).unwrap_or((0, 0))).collect();
+        let data: Vec<(u32, u32)> = (1..=n_days).map(|d| t.sleep.get(&d).map_or((0, 0), |s| (s.night.unwrap_or(0), s.day.unwrap_or(0)))).collect();
         let area = gtk::DrawingArea::builder().content_height(240).hexpand(true).css_classes(["grafic-somn"]).build();
         let dark = app.window.has_css_class("noapte");
         area.set_draw_func(move |_, cr, w, h| draw_sleep(cr, w as f64, h as f64, &data, dark));
@@ -309,8 +309,8 @@ impl Page {
             (tr(lang, "monitorizare-total-hours-slept"), hours_text(night_sum + day_sum)),
             (tr(lang, "monitorizare-total-at-night"), hours_text(night_sum)),
             (tr(lang, "monitorizare-total-during-the-day"), hours_text(day_sum)),
-            (tr(lang, "monitorizare-average-at-night"), night.map(hours_text).unwrap_or_else(|| "-".into())),
-            (tr(lang, "monitorizare-average-during-the-day"), day.map(hours_text).unwrap_or_else(|| "-".into())),
+            (tr(lang, "monitorizare-average-at-night"), night.map_or_else(|| "-".into(), hours_text)),
+            (tr(lang, "monitorizare-average-during-the-day"), day.map_or_else(|| "-".into(), hours_text)),
             (tr(lang, "monitorizare-nights-entered"), nights.to_string()),
         ];
         for (name, value) in rows {
@@ -646,9 +646,9 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
     add.connect_clicked(move |_| s1());
     let s2 = submit.clone();
     to.connect_activate(move |_| s2());
-    let s3 = submit.clone();
+    let s3 = submit;
     ot_note.connect_activate(move |_| s3());
-    let t2 = to.clone();
+    let t2 = to;
     from.connect_activate(move |_| {
         t2.grab_focus();
     });
@@ -661,7 +661,7 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
 
     // Tastele, pe ziua aleasă: T, C (L în engleză), O, Delete.
     let keys = gtk::EventControllerKey::new();
-    let (p, f) = (pop.clone(), from.clone());
+    let (p, f) = (pop, from);
     keys.connect_key_pressed(move |_, key, _, mods| {
         if mods.intersects(gtk::gdk::ModifierType::CONTROL_MASK | gtk::gdk::ModifierType::ALT_MASK) {
             return glib::Propagation::Proceed;
@@ -672,7 +672,7 @@ fn day_button(app: &Rc<App>, d: NaiveDate, kind: Option<Shift>, note: &str, ot: 
             Some('d') if en => set(Some(Shift::Service)),
             Some('r') if !en => set(Some(Shift::Reserve)),
             Some('s') if en => set(Some(Shift::Reserve)),
-            Some('c') | Some('l') => set(Some(Shift::Leave)),
+            Some('c' | 'l') => set(Some(Shift::Leave)),
             Some('o') => {
                 p.popup();
                 f.grab_focus();

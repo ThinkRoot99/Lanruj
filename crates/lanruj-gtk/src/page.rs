@@ -30,7 +30,7 @@ pub struct Page {
 }
 
 impl Page {
-    pub fn new(side: Side, with_quick: bool, placeholder: &str) -> Page {
+    pub fn new(side: Side, with_quick: bool, placeholder: &str) -> Self {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("pagina");
         root.add_css_class(if side == Side::Left { "stanga" } else { "dreapta" });
@@ -87,7 +87,7 @@ impl Page {
             e
         });
 
-        Page { root, label, title, banner, list, scroll, footer, quick, current: std::cell::Cell::new(None) }
+        Self { root, label, title, banner, list, scroll, footer, quick, current: std::cell::Cell::new(None) }
     }
 
     /// Pune ceva deasupra paginii, care rămâne pe loc la derulare.
@@ -137,7 +137,7 @@ impl Page {
             // Și ce a fost la serviciu (din Monitorizare).
             let work = app.journal.work_on(d);
             if !work.is_empty() {
-                self.banner.append(&Page::work_box(app, d, &work, true));
+                self.banner.append(&Self::work_box(app, d, &work, true));
                 self.banner.set_visible(true);
             }
         }
@@ -187,7 +187,7 @@ impl Page {
                                 }
                             }
                             if run.len() >= 2 {
-                                skip_until = run.last().map(|(j, _)| j + 1).unwrap_or(index + 1);
+                                skip_until = run.last().map_or(index + 1, |(j, _)| j + 1);
                                 crate::poze::gallery(app, r, &run, images.clone())
                             } else {
                                 crate::poze::single(app, r, index, &a, images.clone())
@@ -284,7 +284,7 @@ impl Page {
                 row.set_margin_start(10 + 18 * e.depth as i32);
                 match e.kind {
                     Kind::Task(TaskState::Done) => row.add_css_class("facut"),
-                    Kind::Task(TaskState::Migrated) | Kind::Task(TaskState::Scheduled) => row.add_css_class("mutat"),
+                    Kind::Task(TaskState::Migrated | TaskState::Scheduled) => row.add_css_class("mutat"),
                     Kind::Task(TaskState::Dropped) => row.add_css_class("renuntat"),
                     _ => {}
                 }
@@ -325,7 +325,7 @@ impl Page {
             }
             let work = app.journal.work_on(d);
             if !work.is_empty() {
-                let b = Page::work_box(app, d, &work, false);
+                let b = Self::work_box(app, d, &work, false);
                 b.set_margin_start(10);
                 self.list.append(&b);
                 any = true;
@@ -448,7 +448,7 @@ impl Page {
                         }
                     });
                     let right = gtk::GestureClick::builder().button(3).build();
-                    let p = pop.clone();
+                    let p = pop;
                     right.connect_pressed(move |g, _, _, _| {
                         p.popup();
                         g.set_state(gtk::EventSequenceState::Claimed);
@@ -783,9 +783,7 @@ impl Page {
 /// în jurnalul de legături (`~/.local/state/lanruj/legaturi.log`), ca să se vadă dacă a mers.
 pub fn open_uri(widget: &impl IsA<gtk::Widget>, uri: &str) {
     fn log(line: &str) {
-        let dir = std::env::var_os("XDG_STATE_HOME")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| glib::home_dir().join(".local").join("state"))
+        let dir = std::env::var_os("XDG_STATE_HOME").map_or_else(|| glib::home_dir().join(".local").join("state"), std::path::PathBuf::from)
             .join(crate::dir_name());
         let _ = std::fs::create_dir_all(&dir);
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("legaturi.log")) {
@@ -921,7 +919,7 @@ fn empty_page(app: &App, r: PageRef) -> Option<gtk::Box> {
 
 fn sign_of(kind: Kind) -> &'static str {
     match kind {
-        Kind::Task(TaskState::Open) | Kind::Task(TaskState::Dropped) => "•",
+        Kind::Task(TaskState::Open | TaskState::Dropped) => "•",
         Kind::Task(TaskState::Done) => "×",
         Kind::Task(TaskState::Migrated) => ">",
         Kind::Task(TaskState::Scheduled) => "<",
@@ -1072,7 +1070,7 @@ fn edit_row(app: &Rc<App>, e: &Entry) -> gtk::Box {
         buf.place_cursor(&buf.end_iter());
     });
     row.append(&frame);
-    row.append(&color_bar(app.lang, ColorTarget::Field(view.clone(), night)));
+    row.append(&color_bar(app.lang, ColorTarget::Field(view, night)));
     row.append(
         &gtk::Label::builder()
             .label(tr(app.lang, "page-select-some-text-then-a"))
@@ -1264,19 +1262,16 @@ fn index_form_box(app: &Rc<App>, edit: Option<(usize, String, NaiveDate, Option<
             c.select_day(&dt);
         }
     };
-    match &edit {
-        Some((_, t, s, e)) => {
-            title.set_text(t);
-            set(&start, *s);
-            set(&end, e.unwrap_or(*s));
-            more.set_active(e.is_some());
-        }
-        None => {
-            // Ziua propusă: cea arătată (sau cea cerută cu Ctrl+I).
-            let d = app.index_add_date.get().unwrap_or(app.today.get());
-            set(&start, d);
-            set(&end, d);
-        }
+    if let Some((_, t, s, e)) = &edit {
+        title.set_text(t);
+        set(&start, *s);
+        set(&end, e.unwrap_or(*s));
+        more.set_active(e.is_some());
+    } else {
+        // Ziua propusă: cea arătată (sau cea cerută cu Ctrl+I).
+        let d = app.index_add_date.get().unwrap_or(app.today.get());
+        set(&start, d);
+        set(&end, d);
     }
     let to_date = |c: &gtk::Calendar| {
         let dt = c.date();
@@ -1284,7 +1279,7 @@ fn index_form_box(app: &Rc<App>, edit: Option<(usize, String, NaiveDate, Option<
     };
     let pos = edit.as_ref().map(|(i, ..)| *i);
     let (weak, p) = (Rc::downgrade(app), pop.clone());
-    let (t, sc, ec, m) = (title.clone(), start.clone(), end.clone(), more.clone());
+    let (t, sc, ec, m) = (title.clone(), start, end, more);
     let submit = move || {
         let text = t.text().to_string();
         let Some(app) = weak.upgrade() else { return };
@@ -1303,7 +1298,7 @@ fn index_form_box(app: &Rc<App>, edit: Option<(usize, String, NaiveDate, Option<
     let sub = submit.clone();
     ok.connect_clicked(move |_| sub());
     title.connect_activate(move |_| submit());
-    let t = title.clone();
+    let t = title;
     pop.connect_show(move |_| {
         t.grab_focus();
     });
@@ -1350,7 +1345,7 @@ fn link_button(lang: lanruj_core::Lang, view: &gtk::TextView, night: bool) -> gt
         u.grab_focus();
     });
     let apply = {
-        let (v, sc, p) = (view.clone(), sel.clone(), pop.clone());
+        let (v, sc, p) = (view.clone(), sel, pop);
         move |address: Option<String>| {
             let buf = v.buffer();
             // Tag-urile de legătură existente pe selecție se scot întâi.
@@ -1561,7 +1556,7 @@ fn build_move_page(app: &Rc<App>, pop: &gtk::Popover, stack: &gtk::Stack, date: 
     let cal = gtk::Calendar::new();
     mbox.append(&cal);
     let pick = gtk::Button::builder().label(tr(lang, "page-move-to-the-chosen-day")).css_classes(["suggested-action"]).build();
-    let (weak, p, cal_c) = (Rc::downgrade(app), pop.clone(), cal.clone());
+    let (weak, p, cal_c) = (Rc::downgrade(app), pop.clone(), cal);
     pick.connect_clicked(move |_| {
         let dt = cal_c.date();
         let Some(d) = NaiveDate::from_ymd_opt(dt.year(), dt.month() as u32, dt.day_of_month() as u32) else { return };
@@ -1613,10 +1608,10 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
     });
     // Legăturile din intrare: câte un rând „Deschide …”, cale sigură pe lângă clicul pe legătură.
     for u in &urls {
-        let shown = u.strip_prefix("mailto:").map(|m| format!("{} {m}", tr(lang, "page-write-to"))).unwrap_or_else(|| {
+        let shown = u.strip_prefix("mailto:").map_or_else(|| {
             let short: String = u.trim_start_matches("https://").trim_start_matches("http://").chars().take(40).collect();
             format!("{} {short}", tr(lang, "cheie-open"))
-        });
+        }, |m| format!("{} {m}", tr(lang, "page-write-to")));
         let b = gtk::Button::builder().label(shown).css_classes(["flat", "deschide-legatura"]).build();
         b.child().and_then(|c| c.downcast::<gtk::Label>().ok()).inspect(|l| l.set_xalign(0.0));
         let (p, u2) = (pop.clone(), u.clone());
@@ -1702,7 +1697,7 @@ fn add_entry_menu(app: &Rc<App>, row: &gtk::Box, date: PageRef, index: usize, mo
     });
     row.add_controller(right);
     let long = gtk::GestureLongPress::new();
-    let p = pop.clone();
+    let p = pop;
     long.connect_pressed(move |_, x, y| {
         p.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
         p.popup();
@@ -1757,13 +1752,13 @@ fn entry_row(app: &Rc<App>, r: PageRef, index: usize, e: &Entry, mig: Option<&Mi
     row.set_margin_start(26 * e.depth as i32);
     match e.kind {
         Kind::Task(TaskState::Done) => row.add_css_class("facut"),
-        Kind::Task(TaskState::Migrated) | Kind::Task(TaskState::Scheduled) => row.add_css_class("mutat"),
+        Kind::Task(TaskState::Migrated | TaskState::Scheduled) => row.add_css_class("mutat"),
         Kind::Task(TaskState::Dropped) => row.add_css_class("renuntat"),
         _ => {}
     }
 
     let sign = sign_of(e.kind);
-    if mig.is_none() && matches!(e.kind, Kind::Task(TaskState::Open) | Kind::Task(TaskState::Done)) {
+    if mig.is_none() && matches!(e.kind, Kind::Task(TaskState::Open | TaskState::Done)) {
         let b = gtk::Button::with_label(sign);
         b.add_css_class("semn");
         b.set_valign(gtk::Align::Start);
@@ -1962,7 +1957,7 @@ pub fn tag_flow(app: &Rc<App>, tags: &[String], change: impl Fn(&Rc<App>, Vec<St
         }
     });
     // Etichetele folosite deja, cele mai des folosite primele; se citesc abia când se deschide câmpul.
-    let (weak, used_c, pop_c, all) = (Rc::downgrade(app), used.clone(), pop.clone(), tags.clone());
+    let (weak, used_c, pop_c, all) = (Rc::downgrade(app), used, pop.clone(), tags);
     pop.connect_show(move |_| {
         let Some(app) = weak.upgrade() else { return };
         while let Some(c) = used_c.first_child() {

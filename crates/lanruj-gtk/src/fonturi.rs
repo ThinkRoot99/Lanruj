@@ -47,7 +47,7 @@ pub fn register() {
     for f in &FONTS {
         for (file, data) in f.files {
             let path = dir.join(file);
-            let same = std::fs::metadata(&path).map(|m| m.len() as usize == data.len()).unwrap_or(false);
+            let same = std::fs::metadata(&path).is_ok_and(|m| m.len() as usize == data.len());
             if !same && std::fs::write(&path, data).is_err() {
                 continue;
             }

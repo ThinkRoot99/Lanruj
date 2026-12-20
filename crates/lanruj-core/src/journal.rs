@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Jurnalul de pe disc: `~/.lanruj/2026/11/2026-11-20.md`.
 
-use crate::day::{Day, Entry, Kind, TaskState};
+use crate::day::{Day, Entry};
 use crate::lang::Lang;
 use crate::future::{Future, split_day};
 use crate::month::Month;
@@ -18,8 +18,8 @@ pub struct Journal {
 }
 
 impl Journal {
-    pub fn new(root: impl Into<PathBuf>) -> Journal {
-        Journal { root: root.into(), key: std::sync::RwLock::new(None) }
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into(), key: std::sync::RwLock::new(None) }
     }
 
     /// Pune (sau scoate) cheia: de acum fișierele se scriu criptate (sau nu).
@@ -43,7 +43,7 @@ impl Journal {
         }
     }
 
-    pub fn read_text(&self, path: &Path) -> io::Result<String> {
+    pub(crate) fn read_text(&self, path: &Path) -> io::Result<String> {
         String::from_utf8(self.read_bytes(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
     }
 
@@ -122,7 +122,7 @@ impl Journal {
         if let Some(d) = std::env::var_os("LANRUJ_DIR").filter(|d| !d.is_empty()) {
             return PathBuf::from(d);
         }
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
         home.join(".lanruj")
     }
 
@@ -130,7 +130,7 @@ impl Journal {
         &self.root
     }
 
-    pub fn month_dir(&self, year: i32, month: u32) -> PathBuf {
+    pub(crate) fn month_dir(&self, year: i32, month: u32) -> PathBuf {
         self.root.join(format!("{year:04}")).join(format!("{month:02}"))
     }
 
@@ -283,7 +283,7 @@ impl Journal {
         Ok(day)
     }
 
-    pub fn month_path(&self, year: i32, month: u32) -> PathBuf {
+    pub(crate) fn month_path(&self, year: i32, month: u32) -> PathBuf {
         self.month_dir(year, month).join("luna.md")
     }
 
@@ -295,7 +295,7 @@ impl Journal {
         }
     }
 
-    pub fn save_month(&self, m: &Month, lang: Lang) -> io::Result<()> {
+    pub(crate) fn save_month(&self, m: &Month, lang: Lang) -> io::Result<()> {
         let path = self.month_path(m.year, m.month);
         if m.is_empty() && !path.exists() {
             return Ok(());
@@ -310,11 +310,11 @@ impl Journal {
         Ok(m)
     }
 
-    pub fn future_path(&self) -> PathBuf {
+    pub(crate) fn future_path(&self) -> PathBuf {
         self.root.join("viitor.md")
     }
 
-    pub fn load_future(&self) -> io::Result<Future> {
+    pub(crate) fn load_future(&self) -> io::Result<Future> {
         match self.read_text(&self.future_path()) {
             Ok(text) => Ok(Future::parse(&text)),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Future::default()),
@@ -322,7 +322,7 @@ impl Journal {
         }
     }
 
-    pub fn save_future(&self, f: &Future, lang: Lang) -> io::Result<()> {
+    pub(crate) fn save_future(&self, f: &Future, lang: Lang) -> io::Result<()> {
         let path = self.future_path();
         if f.is_empty() && !path.exists() {
             return Ok(());
@@ -363,7 +363,7 @@ impl Journal {
             match e.kind {
                 Kind::Task(TaskState::Open) => {
                     let id = e.id.clone().unwrap_or_else(|| crate::migrate::fresh_id(&[]));
-                    let mut copy = e.clone();
+                    let mut copy = e;
                     copy.id = Some(id.clone());
                     m.tasks.push(Item::Entry(copy));
                     m.tasks.extend(kids.iter().cloned());
@@ -378,7 +378,7 @@ impl Journal {
                     let (day, text) = split_day(&e.text);
                     match day {
                         Some(d) => {
-                            let mut texts: Vec<String> = m.day_texts(d).iter().map(|t| t.to_string()).collect();
+                            let mut texts: Vec<String> = m.day_texts(d).iter().map(std::string::ToString::to_string).collect();
                             let t = match e.time.as_deref() {
                                 Some(h) => format!("{h} {text}"),
                                 None => text.to_string(),
@@ -496,7 +496,9 @@ impl Journal {
     }
 
     /// Bifează sau debifează sarcina de pe poziția `index`.
-    pub fn toggle_done(&self, date: NaiveDate, index: usize, lang: Lang) -> io::Result<Day> {
+    #[cfg(test)]
+    pub(crate) fn toggle_done(&self, date: NaiveDate, index: usize, lang: Lang) -> io::Result<Day> {
+        use crate::day::{Kind, TaskState};
         let mut day = self.load(date)?;
         if let Some(e) = day.entry_mut(index) {
             e.kind = match e.kind {
@@ -513,7 +515,7 @@ impl Journal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::day::parse_quick;
+    use crate::day::{Kind, TaskState, parse_quick};
 
     #[test]
     fn jurnal_criptat() {

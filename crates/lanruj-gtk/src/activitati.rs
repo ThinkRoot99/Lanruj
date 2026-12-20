@@ -162,7 +162,7 @@ impl App {
         self.refresh();
     }
 
-    fn confirm(self: &Rc<Self>, title: &str, body: &str, f: impl Fn(&Rc<App>) + 'static) {
+    fn confirm(self: &Rc<Self>, title: &str, body: &str, f: impl Fn(&Rc<Self>) + 'static) {
         let d = adw::AlertDialog::new(Some(title), Some(body));
         d.add_responses(&[("nu", tr(self.lang, "activitati-cancel")), ("da", tr(self.lang, "activitati-remove"))]);
         d.set_response_appearance("da", adw::ResponseAppearance::Destructive);
@@ -352,17 +352,17 @@ impl App {
         let at = same.iter().position(|n| *n == a.name).unwrap_or(0);
         let to = |i: Option<usize>| -> Option<Action> {
             let (name, target) = (a.name.clone(), same.get(i?)?.to_string());
-            Some(Box::new(move |app: &Rc<App>| app.change_activities(Scope::Onward, |t| t.place_activity(&name, &target))))
+            Some(Box::new(move |app: &Rc<Self>| app.change_activities(Scope::Onward, |t| t.place_activity(&name, &target))))
         };
         let (t2, a2, name) = (t.clone(), a.clone(), a.name.clone());
         let days = t.done.values().filter(|d| d.contains_key(&a.name)).count() as u32;
         let rows: Vec<MenuRow> = vec![
-            (tr(lang, "activitati-edit"), Some(Box::new(move |app: &Rc<App>| app.activity_dialog(&t2, Some(a2.clone()))))),
+            (tr(lang, "activitati-edit"), Some(Box::new(move |app: &Rc<Self>| app.activity_dialog(&t2, Some(a2.clone()))))),
             (tr(lang, "activitati-move-left"), to(at.checked_sub(1))),
             (tr(lang, "activitati-move-right"), to(Some(at + 1))),
             (
                 tr(lang, "activitati-remove-2"),
-                Some(Box::new(move |app: &Rc<App>| {
+                Some(Box::new(move |app: &Rc<Self>| {
                     let title = trf(lang, "activitati-scoti", &[("nume", name.as_str().into())]);
                     let body = if days == 0 { tr(lang, "activitati-nimic-notat").to_string() } else { trf(lang, "activitati-se-sterge-si", &[("n", days.into())]) };
                     let name = name.clone();
@@ -378,16 +378,16 @@ impl App {
         let at = groups.iter().position(|x| x == g).unwrap_or(0);
         let to = |i: Option<usize>| -> Option<Action> {
             let (name, target) = (g.to_string(), groups.get(i?)?.clone());
-            Some(Box::new(move |app: &Rc<App>| app.change_activities(Scope::Onward, |t| t.place_group(&name, &target))))
+            Some(Box::new(move |app: &Rc<Self>| app.change_activities(Scope::Onward, |t| t.place_group(&name, &target))))
         };
         let (all, name, name2) = (groups.to_vec(), g.to_string(), g.to_string());
         let rows: Vec<MenuRow> = vec![
-            (tr(lang, "activitati-rename"), Some(Box::new(move |app: &Rc<App>| app.tab_name_dialog(&all, Some(name.clone()))))),
+            (tr(lang, "activitati-rename"), Some(Box::new(move |app: &Rc<Self>| app.tab_name_dialog(&all, Some(name.clone()))))),
             (tr(lang, "activitati-move-left"), to(at.checked_sub(1))),
             (tr(lang, "activitati-move-right"), to(Some(at + 1))),
             (
                 tr(lang, "activitati-remove-2"),
-                Some(Box::new(move |app: &Rc<App>| {
+                Some(Box::new(move |app: &Rc<Self>| {
                     let title = trf(lang, "activitati-scoti-fila", &[("nume", name2.as_str().into())]);
                     let name = name2.clone();
                     app.confirm(

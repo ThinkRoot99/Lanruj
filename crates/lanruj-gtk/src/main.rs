@@ -371,7 +371,7 @@ impl App {
         let (title, start, end) = item.unwrap_or_else(|| (page.heading.clone().unwrap_or_default(), date, None));
         let range = lanruj_core::index::range_text(lang, start, end);
         self.left.fill(self, &page, r, &format!("Index · {range}"), &title, None);
-        let count = end.map(|e| (e - start).num_days() + 1).unwrap_or(1).clamp(1, 62);
+        let count = end.map_or(1, |e| (e - start).num_days() + 1).clamp(1, 62);
         self.right.fill_days(self, start, count, tr(lang, "app-day-by-day"), &range);
         self.title.set_title(&title);
         self.title.set_subtitle(&range);
@@ -699,15 +699,12 @@ impl App {
             if self.tray.borrow().is_some() {
                 return true;
             }
-            match tava::start(self.lang) {
-                Some(h) => {
-                    *self.tray.borrow_mut() = Some(h);
-                    true
-                }
-                None => {
-                    self.toast(tr(self.lang, "app-there-is-no-system-tray"));
-                    false
-                }
+            if let Some(h) = tava::start(self.lang) {
+                *self.tray.borrow_mut() = Some(h);
+                true
+            } else {
+                self.toast(tr(self.lang, "app-there-is-no-system-tray"));
+                false
             }
         } else {
             if let Some(h) = self.tray.borrow_mut().take() {
@@ -806,7 +803,7 @@ thread_local! {
 /// Regulile din style.css cu mărimea textului înmulțită cu `pct`/100 și, în pagini, cu `page`
 /// (fonturile de mână se măresc puțin); plus fontul ales pentru paginile caietului.
 fn text_css(pct: u32, font: Option<&fonturi::Font>) -> String {
-    let page = font.map(|f| f.scale).unwrap_or(1.0);
+    let page = font.map_or(1.0, |f| f.scale);
     let mut out = String::new();
     if let Some(f) = font {
         out.push_str(&format!(
@@ -858,7 +855,7 @@ thread_local! {
 
 /// Textul jurnalului: 16 px, cu mărimea din setări, mărirea fontului și mărimea aleasă pentru jurnal.
 pub fn set_diary_size(pct: u32, font: &str, diary: u32) {
-    let scale = fonturi::by_key(font).map(|f| f.scale).unwrap_or(1.0);
+    let scale = fonturi::by_key(font).map_or(1.0, |f| f.scale);
     let px = 16.0 * pct as f64 / 100.0 * scale * diary as f64 / 100.0;
     DIARY_CSS.with(|p| p.load_from_string(&format!("textview.jurnal-text, textview.jurnal-text text {{ font-size: {px:.1}px; }}")));
 }
@@ -1109,8 +1106,8 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     search.set_action_name(Some("win.search"));
     search.set_tooltip_text(Some(tr(lang, "app-search-the-whole-journal-ctrl")));
     side_header.pack_end(&search);
-    hide_when_compact.push(search.clone().upcast());
-    hide_when_compact.push(cal_box.clone().upcast());
+    hide_when_compact.push(search.upcast());
+    hide_when_compact.push(cal_box.upcast());
     hide_when_compact.push(notes_scroll.clone().upcast());
     let side_view = adw::ToolbarView::new();
     side_view.add_top_bar(&side_header);
@@ -1190,7 +1187,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     let idea = gtk::Button::builder().icon_name("lanruj-idee-symbolic").action_name("win.idea").tooltip_text(tr(lang, "app-new-note-ctrl-n")).build();
     header.pack_end(&idea);
     {
-        let full = full.clone();
+        let full = full;
         window.connect_fullscreened_notify(move |w| {
             full.set_icon_name(if w.is_fullscreen() { "view-restore-symbolic" } else { "view-fullscreen-symbolic" });
         });
@@ -1234,9 +1231,9 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         side_view.clone().upcast(),
         hide_when_compact,
         row_boxes,
-        side_header.clone(),
-        toggle.clone(),
-        side_title.clone().upcast(),
+        side_header,
+        toggle,
+        side_title.upcast(),
         settings.sidebar_compact,
     ));
     bara.apply();
@@ -1281,11 +1278,11 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         editing: Cell::new(None),
         cal_editing: Cell::new(None),
         view: Cell::new(View::Day),
-        caiet: caiet.clone(),
+        caiet,
         today_button,
-        migrate_button: migrate.clone(),
+        migrate_button: migrate,
         nav: nav.clone(),
-        nav_rows: rows.clone(),
+        nav_rows: rows,
         settings: RefCell::new(settings),
         tray: RefCell::new(None),
         bara: bara.clone(),
@@ -1296,9 +1293,9 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         index_add_open: Cell::new(false),
         selected: Cell::new(None),
         exporting: Cell::new(false),
-        diary: diary.clone(),
+        diary,
         diary_links: RefCell::new(None),
-        notes_over: over.clone(),
+        notes_over: over,
         notes_widgets: RefCell::new(Vec::new()),
         notes_side,
         notes_pop,
@@ -1387,7 +1384,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
         view.add_top_bar(&adw::HeaderBar::new());
         view.set_content(Some(&b));
         dialog.set_child(Some(&view));
-        let (weak2, dl, c2) = (Rc::downgrade(&s), dialog.clone(), cal.clone());
+        let (weak2, dl, c2) = (Rc::downgrade(&s), dialog.clone(), cal);
         open_b.connect_clicked(move |_| {
             let dt = c2.date();
             if let (Some(app), Some(d)) = (weak2.upgrade(), NaiveDate::from_ymd_opt(dt.year(), dt.month() as u32, dt.day_of_month() as u32)) {
@@ -1416,7 +1413,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     });
     window.add_action(&a);
     {
-        let (side, sep, cv, exit) = (side_view.clone(), main_sep.clone(), content_view.clone(), exit_full.clone());
+        let (side, sep, cv, exit) = (side_view, main_sep, content_view, exit_full);
         window.connect_fullscreened_notify(move |w| {
             let full = w.is_fullscreen();
             side.set_visible(!full);
@@ -1471,7 +1468,7 @@ fn build_main(app: &adw::Application, key: Option<std::sync::Arc<lanruj_core::cr
     window.add_action(&a);
     app.set_accels_for_action("win.index-add", &["<Control>i"]);
     let a = gio::SimpleAction::new("sidebar", None);
-    let b = bara.clone();
+    let b = bara;
     a.connect_activate(move |_, _| b.flip());
     window.add_action(&a);
     app.set_accels_for_action("win.sidebar", &["F9"]);

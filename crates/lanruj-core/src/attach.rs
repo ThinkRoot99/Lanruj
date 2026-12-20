@@ -29,17 +29,17 @@ pub const IMAGE_SIZES: [(&str, u32); 3] = [("poza-mica", 120), ("poza-medie", 22
 impl Attachment {
     pub fn path(&self) -> &str {
         match self {
-            Attachment::Image { path, .. } | Attachment::File { path, .. } => path,
+            Self::Image { path, .. } | Self::File { path, .. } => path,
         }
     }
 
     /// Rândul Markdown, cu indentarea pentru `depth` (0 = în pagină, 1 = sub o intrare…).
-    pub fn to_line(&self, depth: usize) -> String {
+    pub(crate) fn to_line(&self, depth: usize) -> String {
         let pad = "  ".repeat(depth);
         match self {
-            Attachment::Image { name, width: Some(w), path } => format!("{pad}![{name}|{w}]({path})"),
-            Attachment::Image { name, width: None, path } => format!("{pad}![{name}]({path})"),
-            Attachment::File { name, path } => format!("{pad}[{name}]({path})"),
+            Self::Image { name, width: Some(w), path } => format!("{pad}![{name}|{w}]({path})"),
+            Self::Image { name, width: None, path } => format!("{pad}![{name}]({path})"),
+            Self::File { name, path } => format!("{pad}[{name}]({path})"),
         }
     }
 }
@@ -85,7 +85,7 @@ pub fn parse(line: &str) -> Option<Attachment> {
 
 impl Journal {
     /// Dosarul în care stă fișierul paginii (căile din pagină sunt față de el).
-    pub fn page_dir(&self, r: PageRef) -> PathBuf {
+    pub(crate) fn page_dir(&self, r: PageRef) -> PathBuf {
         match r {
             PageRef::Day(d) => self.day_path(d).parent().expect("are dosar").to_path_buf(),
             PageRef::Month { year, month } => self.month_dir(year, month),
@@ -176,30 +176,27 @@ impl Journal {
 
 /// Pune atașamentul la sfârșitul paginii sau sub intrarea `under` (după tot ce are dedesubt).
 fn insert_attachment(d: &mut crate::day::Day, a: Attachment, under: Option<usize>) {
-    match under.and_then(|u| match d.items.get(u) {
+    if let Some((u, depth)) = under.and_then(|u| match d.items.get(u) {
         Some(Item::Entry(e)) => Some((u, e.depth)),
         _ => None,
     }) {
-        Some((u, depth)) => {
-            let mut at = u + 1;
-            while at < d.items.len() {
-                let deeper = match &d.items[at] {
-                    Item::Entry(e) => e.depth > depth,
-                    Item::Other(l) => parse(l).is_some() && depth_of(l) > depth,
-                };
-                if !deeper {
-                    break;
-                }
-                at += 1;
+        let mut at = u + 1;
+        while at < d.items.len() {
+            let deeper = match &d.items[at] {
+                Item::Entry(e) => e.depth > depth,
+                Item::Other(l) => parse(l).is_some() && depth_of(l) > depth,
+            };
+            if !deeper {
+                break;
             }
-            d.items.insert(at, Item::Other(a.to_line(depth + 1)));
+            at += 1;
         }
-        None => {
-            while matches!(d.items.last(), Some(Item::Other(s)) if s.trim().is_empty()) {
-                d.items.pop();
-            }
-            d.items.push(Item::Other(a.to_line(0)));
+        d.items.insert(at, Item::Other(a.to_line(depth + 1)));
+    } else {
+        while matches!(d.items.last(), Some(Item::Other(s)) if s.trim().is_empty()) {
+            d.items.pop();
         }
+        d.items.push(Item::Other(a.to_line(0)));
     }
 }
 

@@ -23,20 +23,20 @@ const LUNI_EN: [&str; 12] = [
 
 impl Lang {
     /// Limba sistemului: română dacă LANG începe cu „ro”, altfel engleză.
-    pub fn from_env() -> Lang {
+    pub fn from_env() -> Self {
         let v = std::env::var("LC_ALL")
             .ok()
             .filter(|s| !s.is_empty())
             .or_else(|| std::env::var("LANG").ok())
             .unwrap_or_default();
-        if v.starts_with("ro") { Lang::Ro } else { Lang::En }
+        if v.starts_with("ro") { Self::Ro } else { Self::En }
     }
 
     /// „1 pahar”, „5 pahare”, „20 de pahare”, „101 pahare”.
     pub fn count(self, n: u32, one: &str, many: &str) -> String {
         match self {
             _ if n == 1 => format!("1 {one}"),
-            Lang::Ro if n.is_multiple_of(100) || n % 100 >= 20 => format!("{n} de {many}"),
+            Self::Ro if n.is_multiple_of(100) || n % 100 >= 20 => format!("{n} de {many}"),
             _ => format!("{n} {many}"),
         }
     }
@@ -44,16 +44,16 @@ impl Lang {
     pub fn weekday(self, w: Weekday) -> &'static str {
         let i = w.num_days_from_monday() as usize;
         match self {
-            Lang::Ro => ZILE_RO[i],
-            Lang::En => ZILE_EN[i],
+            Self::Ro => ZILE_RO[i],
+            Self::En => ZILE_EN[i],
         }
     }
 
     pub fn month(self, m: u32) -> &'static str {
         let i = (m - 1) as usize;
         match self {
-            Lang::Ro => LUNI_RO[i],
-            Lang::En => LUNI_EN[i],
+            Self::Ro => LUNI_RO[i],
+            Self::En => LUNI_EN[i],
         }
     }
 
@@ -78,8 +78,8 @@ impl Lang {
     /// „Săptămâna 47” / „Week 47”
     pub fn week_title(self, week: u32) -> String {
         match self {
-            Lang::Ro => format!("Săptămâna {week}"),
-            Lang::En => format!("Week {week}"),
+            Self::Ro => format!("Săptămâna {week}"),
+            Self::En => format!("Week {week}"),
         }
     }
 
@@ -95,17 +95,17 @@ impl Lang {
         }
     }
 
-    pub fn tags_label(self) -> &'static str {
+    pub(crate) fn tags_label(self) -> &'static str {
         match self {
-            Lang::Ro => "Etichete",
-            Lang::En => "Tags",
+            Self::Ro => "Etichete",
+            Self::En => "Tags",
         }
     }
 
     pub fn rating_label(self) -> &'static str {
         match self {
-            Lang::Ro => "Ziua",
-            Lang::En => "Day",
+            Self::Ro => "Ziua",
+            Self::En => "Day",
         }
     }
 }

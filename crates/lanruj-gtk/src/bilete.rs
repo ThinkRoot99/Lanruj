@@ -170,7 +170,7 @@ impl App {
                 });
             }
             {
-                let (n2, start, moved, home, over) = (note.clone(), start.clone(), moved.clone(), home.clone(), self.notes_over.clone());
+                let (n2, start, moved, home, over) = (note.clone(), start, moved.clone(), home.clone(), self.notes_over.clone());
                 drag.connect_drag_update(move |g, dx, dy| {
                     if !moved.get() && dx.abs() + dy.abs() <= 4.0 {
                         return;
@@ -196,7 +196,7 @@ impl App {
                 });
             }
             {
-                let (n2, moved, home, weak, begun) = (note.clone(), moved.clone(), home.clone(), Rc::downgrade(self), begun.clone());
+                let (n2, moved, home, weak, begun) = (note.clone(), moved, home, Rc::downgrade(self), begun);
                 drag.connect_drag_end(move |_, _, _| {
                     n2.remove_css_class("trage");
                     if !begun.replace(false) {
@@ -206,7 +206,7 @@ impl App {
                     if moved.get() {
                         app.place_note(i, (!home.replace(false)).then(|| (n2.margin_start(), n2.margin_top())));
                     } else {
-                        let a = app.clone();
+                        let a = app;
                         glib::idle_add_local_once(move || a.edit_note(Some(i)));
                     }
                 });
@@ -302,7 +302,7 @@ impl App {
             }
         });
         let right = gtk::GestureClick::builder().button(3).build();
-        let p = pop.clone();
+        let p = pop;
         right.connect_pressed(move |_, _, _, _| p.popup());
         note.add_controller(right);
         note
@@ -399,13 +399,13 @@ impl App {
                 }
             }
         };
-        let s1 = store.clone();
+        let s1 = store;
         d.connect_closed(move |_| s1());
         let dl = d.clone();
         save.connect_clicked(move |_| {
             dl.close();
         });
-        let (dl, done2) = (d.clone(), done.clone());
+        let (dl, done2) = (d.clone(), done);
         discard.connect_clicked(move |_| {
             done2.set(true);
             dl.close();

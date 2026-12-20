@@ -127,7 +127,7 @@ pub const BACKUPS: [(Backup, &str, &str); 3] = [
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { lang: Some(Lang::En), paper: Paper::Dots, color: PaperColor::Warm, scheme: Scheme::System, evening_hour: 21, auto_migrate: true, tray: false, sidebar_compact: false, text: 100, diary_text: 100, font: String::new(), start: Start::Day, one_page: false, worth: 3, backup: Backup::Weekly, backup_dir: None, backup_keep: 10, vim: false, lock: Lock::None, lock_on_screen: false, remember: false, updates: None, updates_checked: String::new(), updates_skipped: String::new() }
+        Self { lang: Some(Lang::En), paper: Paper::Dots, color: PaperColor::Warm, scheme: Scheme::System, evening_hour: 21, auto_migrate: true, tray: false, sidebar_compact: false, text: 100, diary_text: 100, font: String::new(), start: Start::Day, one_page: false, worth: 3, backup: Backup::Weekly, backup_dir: None, backup_keep: 10, vim: false, lock: Lock::None, lock_on_screen: false, remember: false, updates: None, updates_checked: String::new(), updates_skipped: String::new() }
     }
 }
 
@@ -180,16 +180,16 @@ pub fn lock_file() -> PathBuf {
 }
 
 fn find<T: Copy + PartialEq, const N: usize>(table: &[(T, &str, &str); N], key: &str, default: T) -> T {
-    table.iter().find(|(_, k, _)| *k == key).map(|(v, ..)| *v).unwrap_or(default)
+    table.iter().find(|(_, k, _)| *k == key).map_or(default, |(v, ..)| *v)
 }
 
 fn key_of<T: Copy + PartialEq, const N: usize>(table: &[(T, &'static str, &'static str); N], v: T) -> &'static str {
-    table.iter().find(|(x, ..)| *x == v).map(|(_, k, ..)| *k).unwrap_or("")
+    table.iter().find(|(x, ..)| *x == v).map_or("", |(_, k, ..)| *k)
 }
 
 impl Settings {
-    pub fn load() -> Settings {
-        let mut s = Settings::default();
+    pub fn load() -> Self {
+        let mut s = Self::default();
         let kf = glib::KeyFile::new();
         if kf.load_from_file(path(), glib::KeyFileFlags::NONE).is_err() {
             return s;

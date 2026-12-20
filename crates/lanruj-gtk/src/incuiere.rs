@@ -182,12 +182,12 @@ pub enum Check {
 
 impl Check {
     fn pin(&self) -> bool {
-        matches!(self, Check::Lock(Lock::Pin))
+        matches!(self, Self::Lock(Lock::Pin))
     }
     fn ok(&self, secret: &str) -> bool {
         match self {
-            Check::Lock(_) => check_lock(secret),
-            Check::Journal(root) => crypt::unlock(root, secret).is_ok(),
+            Self::Lock(_) => check_lock(secret),
+            Self::Journal(root) => crypt::unlock(root, secret).is_ok(),
         }
     }
 }
@@ -230,7 +230,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     let then = Rc::new(then);
     let busy = Rc::new(std::cell::Cell::new(false));
     let try_open = {
-        let (window, entry, err, open, check, then, busy) = (window.clone(), entry.clone(), err.clone(), open.clone(), check.clone(), then.clone(), busy.clone());
+        let (window, entry, err, open, check, then, busy) = (window.clone(), entry.clone(), err, open.clone(), check.clone(), then, busy);
         move || {
             let secret = entry.text().to_string();
             if secret.is_empty() || busy.get() {
@@ -264,7 +264,7 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     entry.connect_activate(move |_| f());
     // PIN-ul se trimite singur la a patra cifră (și primește doar cifre).
     if check.pin() {
-        let f = try_open.clone();
+        let f = try_open;
         entry.connect_changed(move |e| {
             let t = e.text().to_string();
             let digits: String = t.chars().filter(|c| c.is_ascii_digit()).take(4).collect();
@@ -292,11 +292,11 @@ pub fn lock_window(app: &adw::Application, lang: Lang, check: Check, then: impl 
     #[cfg(debug_assertions)]
     {
         if let Ok(p) = std::env::var("LANRUJ_PNG_INCUIAT") {
-            let w = window.clone();
+            let w = window;
             glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || crate::probe::save_png(&w, &p));
         }
         if let Ok(p) = std::env::var("LANRUJ_SECRET") {
-            let e = entry.clone();
+            let e = entry;
             glib::timeout_add_local_once(std::time::Duration::from_millis(1300), move || {
                 e.set_text(&p);
                 e.emit_activate();
@@ -405,7 +405,7 @@ impl App {
             let weak = Rc::downgrade(self);
             #[allow(deprecated)]
             let id = bus.signal_subscribe(Some(name), Some(name), Some("ActiveChanged"), Some(path), None, gio::DBusSignalFlags::NONE, move |_, _, _, _, _, params| {
-                let active = params.get::<(bool,)>().map(|(a,)| a).unwrap_or(false);
+                let active = params.get::<(bool,)>().is_some_and(|(a,)| a);
                 let Some(app) = weak.upgrade() else { return };
                 if active && app.journal.key().is_some() {
                     app.lock_now();
@@ -465,7 +465,7 @@ impl App {
         let weak = Rc::downgrade(self);
         d.connect_response(None, move |_, r| {
             let Some(app) = weak.upgrade() else { return };
-            let clear = |app: &Rc<App>| {
+            let clear = |app: &Rc<Self>| {
                 if let Err(e) = set_lock(None) {
                     app.error(&e);
                 }

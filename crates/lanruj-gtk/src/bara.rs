@@ -38,8 +38,8 @@ impl Bara {
         toggle: gtk::Button,
         title: gtk::Widget,
         compact: bool,
-    ) -> Bara {
-        Bara {
+    ) -> Self {
+        Self {
             side,
             hide_when_compact,
             row_boxes,

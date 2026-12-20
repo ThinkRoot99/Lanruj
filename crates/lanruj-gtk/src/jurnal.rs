@@ -62,7 +62,7 @@ struct Menu {
 }
 
 impl Menu {
-    fn new(view: &gtk::TextView) -> Menu {
+    fn new(view: &gtk::TextView) -> Self {
         let list = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["meniu-jurnal"]).build();
         let pop = gtk::Popover::builder().child(&list).build();
         // După alegere (sau Esc), scrii mai departe; focusul rămâne unde e dacă s-a deschis altă fereastră.
@@ -76,7 +76,7 @@ impl Menu {
                 }
             });
         });
-        Menu { pop, list }
+        Self { pop, list }
     }
 
     fn button(&self, tip: &str) -> gtk::MenuButton {
@@ -439,7 +439,7 @@ fn autolink(buf: &gtk::TextBuffer, from: i32, to: i32, paste: bool, night: bool)
             }
             let w: String = chars[a..b].iter().collect();
             let url = if is_url(&w) {
-                w.clone()
+                w
             } else if w.starts_with("www.") && w.len() > 6 && w[4..].contains('.') {
                 format!("https://{w}")
             } else if is_email(&w) {
@@ -485,7 +485,7 @@ fn link_range(buf: &gtk::TextBuffer) -> Option<(i32, i32, String)> {
 }
 
 impl Diary {
-    pub fn new(lang: lanruj_core::Lang) -> Rc<Diary> {
+    pub fn new(lang: lanruj_core::Lang) -> Rc<Self> {
         let view = gtk::TextView::builder()
             .wrap_mode(gtk::WrapMode::WordChar)
             .vexpand(true)
@@ -657,7 +657,7 @@ impl Diary {
         root.add_css_class("caiet");
         root.append(&clamp);
         clamp.set_vexpand(true);
-        Rc::new(Diary {
+        Rc::new(Self {
             empty,
             root,
             heading,
@@ -1082,12 +1082,9 @@ impl App {
             Target::Entry(r, id) => {
                 self.flush_diary();
                 let pos = self.journal.load_ref(r).ok().and_then(|d| d.entries().position(|e| e.id.as_deref() == Some(id.as_str())));
-                match pos {
-                    Some(i) => self.open_result(r, i),
-                    None => {
-                        self.go_page(r);
-                        self.toast(tr(self.lang, "jurnal-the-entry-is-no-longer"));
-                    }
+                if let Some(i) = pos { self.open_result(r, i) } else {
+                    self.go_page(r);
+                    self.toast(tr(self.lang, "jurnal-the-entry-is-no-longer"));
                 }
             }
             Target::Diary(d) => self.go_diary(d),
@@ -1258,7 +1255,7 @@ impl App {
         dlg.set_child(Some(&tv));
 
         let fill: Rc<dyn Fn(NaiveDate)> = {
-            let (weak, list, dlg) = (Rc::downgrade(self), list.clone(), dlg.clone());
+            let (weak, list, dlg) = (Rc::downgrade(self), list, dlg.clone());
             Rc::new(move |d: NaiveDate| {
                 let Some(app) = weak.upgrade() else { return };
                 while let Some(c) = list.first_child() {
@@ -1479,7 +1476,7 @@ impl App {
                 dy.loading.set(true);
                 // Stilul moștenit ține până la capătul rândului; rândurile noi pornesc curate.
                 let inserted_text = buf.text(&at, &buf.iter_at_offset(o + n), false).to_string();
-                let first = inserted_text.find('\n').map(|b| inserted_text[..b].chars().count() as i32).unwrap_or(n);
+                let first = inserted_text.find('\n').map_or(n, |b| inserted_text[..b].chars().count() as i32);
                 set_style(buf, &at, &buf.iter_at_offset(o + first), &st, dy.night.get());
                 if first < n {
                     set_style(buf, &buf.iter_at_offset(o + first), &buf.iter_at_offset(o + n), &Style::default(), dy.night.get());
@@ -1621,7 +1618,7 @@ impl App {
                 Some(Target::Entry(..)) => tr(lang2, "jurnal-a-journal-entry").to_string(),
                 Some(Target::Diary(d)) => format!("{} {}", tr(lang2, "jurnal-the-journal-of"), lang2.day_title_short(d)),
                 Some(Target::Tracking { .. }) => tr(lang2, "cautare-tracking").to_string(),
-                Some(Target::Page(_)) | Some(Target::Index) => tr(lang2, "jurnal-a-journal-page").to_string(),
+                Some(Target::Page(_) | Target::Index) => tr(lang2, "jurnal-a-journal-page").to_string(),
                 None => url.clone(),
             };
             tip.set_text(Some(&format!("{what}\n{}", tr(lang2, "jurnal-ctrl-click-open"))));
@@ -1660,7 +1657,7 @@ impl App {
                 (false, Key::d) | (true, Key::x) => app.diary_toggle("strike"),
                 (false, Key::k) => app.diary_web_link(),
                 (false, Key::l) => app.diary_link_dialog(),
-                (false, Key::space) | (false, Key::backslash) => app.diary_clear(),
+                (false, Key::space | Key::backslash) => app.diary_clear(),
                 (true, Key::o) => app.diary_time(),
                 (true, Key::t) => app.diary_line_kind("r:titlu"),
                 (true, Key::q) => app.diary_line_kind("r:citat"),
@@ -1824,7 +1821,7 @@ impl App {
         for l in first..=last {
             let text = line_text(&buf, l);
             let indent = text.len() - text.trim_start_matches(' ').len();
-            let old = list_prefix(&text).map(|(len, _)| len).unwrap_or(indent);
+            let old = list_prefix(&text).map_or(indent, |(len, _)| len);
             let (mut x, _) = line_bounds(&buf, l).expect("rând");
             x.forward_chars(indent as i32);
             let mut y = x;
@@ -1875,27 +1872,24 @@ impl App {
             let line = buf.iter_at_mark(&buf.get_insert()).line();
             line_bounds(&buf, line).filter(|(a, b)| a.offset() < b.offset())
         });
-        match range {
-            Some((a, b)) => {
-                let mut sizes = Vec::new();
-                buf.tag_table().foreach(|t| {
-                    if t.name().is_some_and(|n| n.starts_with("z:")) {
-                        sizes.push(t.clone());
-                    }
-                });
-                for t in &sizes {
-                    buf.remove_tag(t, &a, &b);
+        if let Some((a, b)) = range {
+            let mut sizes = Vec::new();
+            buf.tag_table().foreach(|t| {
+                if t.name().is_some_and(|n| n.starts_with("z:")) {
+                    sizes.push(t.clone());
                 }
-                if let Some(z) = size {
-                    buf.apply_tag(&tag(&buf, &format!("z:{z}")), &a, &b);
-                }
+            });
+            for t in &sizes {
+                buf.remove_tag(t, &a, &b);
             }
-            None => {
-                let at = buf.iter_at_mark(&buf.get_insert()).offset();
-                let mut st = dy.style_here();
-                st.size = size;
-                dy.typing.replace(Some((at, st)));
+            if let Some(z) = size {
+                buf.apply_tag(&tag(&buf, &format!("z:{z}")), &a, &b);
             }
+        } else {
+            let at = buf.iter_at_mark(&buf.get_insert()).offset();
+            let mut st = dy.style_here();
+            st.size = size;
+            dy.typing.replace(Some((at, st)));
         }
         dy.view.grab_focus();
     }
@@ -1940,27 +1934,24 @@ impl App {
             let line = buf.iter_at_mark(&buf.get_insert()).line();
             line_bounds(&buf, line).filter(|(a, b)| a.offset() < b.offset())
         });
-        match range {
-            Some((a, b)) => {
-                let mut fonts = Vec::new();
-                buf.tag_table().foreach(|t| {
-                    if t.name().is_some_and(|n| n.starts_with("t:")) {
-                        fonts.push(t.clone());
-                    }
-                });
-                for t in &fonts {
-                    buf.remove_tag(t, &a, &b);
+        if let Some((a, b)) = range {
+            let mut fonts = Vec::new();
+            buf.tag_table().foreach(|t| {
+                if t.name().is_some_and(|n| n.starts_with("t:")) {
+                    fonts.push(t.clone());
                 }
-                if let Some(f) = font {
-                    buf.apply_tag(&tag(&buf, &format!("t:{f}")), &a, &b);
-                }
+            });
+            for t in &fonts {
+                buf.remove_tag(t, &a, &b);
             }
-            None => {
-                let at = buf.iter_at_mark(&buf.get_insert()).offset();
-                let mut st = dy.style_here();
-                st.font = font.map(str::to_string);
-                dy.typing.replace(Some((at, st)));
+            if let Some(f) = font {
+                buf.apply_tag(&tag(&buf, &format!("t:{f}")), &a, &b);
             }
+        } else {
+            let at = buf.iter_at_mark(&buf.get_insert()).offset();
+            let mut st = dy.style_here();
+            st.font = font.map(str::to_string);
+            dy.typing.replace(Some((at, st)));
         }
         dy.show_state();
         dy.view.grab_focus();
@@ -1971,36 +1962,33 @@ impl App {
         let dy = &self.diary;
         let buf = dy.buf();
         let yellow = lanruj_core::colors::YELLOW_MARKER;
-        match buf.selection_bounds() {
-            Some((a, b)) => {
-                let mut it = a;
-                let mut all = true;
-                while it.offset() < b.offset() {
-                    if it.char() != '\n' && style_at(&it).marker.as_deref() != Some(yellow) {
-                        all = false;
-                        break;
-                    }
-                    it.forward_char();
+        if let Some((a, b)) = buf.selection_bounds() {
+            let mut it = a;
+            let mut all = true;
+            while it.offset() < b.offset() {
+                if it.char() != '\n' && style_at(&it).marker.as_deref() != Some(yellow) {
+                    all = false;
+                    break;
                 }
-                let mut marks = Vec::new();
-                buf.tag_table().foreach(|t| {
-                    if t.name().is_some_and(|n| n.starts_with("b#")) {
-                        marks.push(t.clone());
-                    }
-                });
-                for t in &marks {
-                    buf.remove_tag(t, &a, &b);
-                }
-                if !all {
-                    buf.apply_tag(&color_tag(&buf, true, yellow, dy.night.get()), &a, &b);
-                }
+                it.forward_char();
             }
-            None => {
-                let at = buf.iter_at_mark(&buf.get_insert()).offset();
-                let mut st = dy.style_here();
-                st.marker = if st.marker.is_some() { None } else { Some(yellow.to_string()) };
-                dy.typing.replace(Some((at, st)));
+            let mut marks = Vec::new();
+            buf.tag_table().foreach(|t| {
+                if t.name().is_some_and(|n| n.starts_with("b#")) {
+                    marks.push(t.clone());
+                }
+            });
+            for t in &marks {
+                buf.remove_tag(t, &a, &b);
             }
+            if !all {
+                buf.apply_tag(&color_tag(&buf, true, yellow, dy.night.get()), &a, &b);
+            }
+        } else {
+            let at = buf.iter_at_mark(&buf.get_insert()).offset();
+            let mut st = dy.style_here();
+            st.marker = if st.marker.is_some() { None } else { Some(yellow.to_string()) };
+            dy.typing.replace(Some((at, st)));
         }
         dy.view.grab_focus();
     }
@@ -2064,12 +2052,9 @@ impl App {
                 let shown = text.text().trim().to_string();
                 let shown = if shown.is_empty() { address.trim_start_matches("mailto:").to_string() } else { shown };
                 let buf = app.diary.buf();
-                let (a, b) = match &range {
-                    Some((a, b, _)) => (*a, *b),
-                    None => {
-                        let o = buf.iter_at_mark(&buf.get_insert()).offset();
-                        (o, o)
-                    }
+                let (a, b) = if let Some((a, b, _)) = &range { (*a, *b) } else {
+                    let o = buf.iter_at_mark(&buf.get_insert()).offset();
+                    (o, o)
                 };
                 let cur: String = buf.text(&buf.iter_at_offset(a), &buf.iter_at_offset(b), false).into();
                 let (a, b) = if cur != shown {
@@ -2101,7 +2086,7 @@ impl App {
         put.connect_clicked(move |_| a1());
         let a2 = ap.clone();
         url.connect_activate(move |_| a2());
-        let (a3, u2) = (ap.clone(), url.clone());
+        let (a3, u2) = (ap, url.clone());
         text.connect_activate(move |_| {
             if u2.text().is_empty() {
                 u2.grab_focus();
@@ -2472,8 +2457,8 @@ impl App {
             head: tr(self.lang, "cautare-journal").to_string(),
             title: self.lang.day_title(d),
             paras,
-            family: font.map(|f| f.family).unwrap_or("Sans").to_string(),
-            size: 11.0 * font.map(|f| f.scale).unwrap_or(1.0) * self.settings.borrow().diary_text as f64 / 100.0,
+            family: font.map_or("Sans", |f| f.family).to_string(),
+            size: 11.0 * font.map_or(1.0, |f| f.scale) * self.settings.borrow().diary_text as f64 / 100.0,
         })
     }
 
@@ -2488,7 +2473,7 @@ impl App {
         op.connect_begin_print(move |op, ctx| {
             op.set_n_pages(d1.page_count(&ctx.cairo_context()).max(1));
         });
-        let d2 = dp.clone();
+        let d2 = dp;
         op.connect_draw_page(move |_, ctx, n| {
             let cr = ctx.cairo_context();
             let scale = (ctx.width() / PW).min(ctx.height() / PH);

@@ -17,8 +17,7 @@ fn date_of(name: &str) -> Option<NaiveDate> {
 /// Copiile din dosar, de la cea mai veche la cea mai nouă.
 pub fn list(dir: &Path) -> Vec<(NaiveDate, PathBuf)> {
     let mut out: Vec<(NaiveDate, PathBuf)> = std::fs::read_dir(dir)
-        .map(|rd| rd.flatten().filter_map(|e| Some((date_of(&e.file_name().to_string_lossy())?, e.path()))).collect())
-        .unwrap_or_default();
+        .map(|rd| rd.flatten().filter_map(|e| Some((date_of(&e.file_name().to_string_lossy())?, e.path()))).collect()).unwrap_or_default();
     out.sort();
     out
 }

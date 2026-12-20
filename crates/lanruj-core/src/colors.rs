@@ -207,20 +207,17 @@ pub fn to_markdown(runs: &[Run]) -> String {
     let mut out = String::new();
     let mut i = 0;
     while i < runs.len() {
-        match &runs[i].link {
-            Some(url) => {
-                let mut j = i;
-                while j < runs.len() && runs[j].link.as_deref() == Some(url.as_str()) {
-                    j += 1;
-                }
-                let inner: Vec<Run> = runs[i..j].iter().map(|r| Run { link: None, ..r.clone() }).collect();
-                out.push_str(&format!("[{}]({url})", to_markdown_plain(&inner)));
-                i = j;
+        if let Some(url) = &runs[i].link {
+            let mut j = i;
+            while j < runs.len() && runs[j].link.as_deref() == Some(url.as_str()) {
+                j += 1;
             }
-            None => {
-                out.push_str(&to_markdown_plain(&runs[i..i + 1]));
-                i += 1;
-            }
+            let inner: Vec<Run> = runs[i..j].iter().map(|r| Run { link: None, ..r.clone() }).collect();
+            out.push_str(&format!("[{}]({url})", to_markdown_plain(&inner)));
+            i = j;
+        } else {
+            out.push_str(&to_markdown_plain(&runs[i..i + 1]));
+            i += 1;
         }
     }
     out
@@ -296,7 +293,7 @@ pub fn link(text: &str, start: usize, end: usize, url: Option<&str>) -> String {
 
 /// Varianta de noapte a unei culori de text (din paletă); altfel aceeași culoare.
 pub fn night_color(c: &str) -> &str {
-    TEXT_COLORS.iter().find(|(_, day, _)| day.eq_ignore_ascii_case(c)).map(|(_, _, n)| *n).unwrap_or(c)
+    TEXT_COLORS.iter().find(|(_, day, _)| day.eq_ignore_ascii_case(c)).map_or(c, |(_, _, n)| *n)
 }
 
 #[cfg(test)]

@@ -46,7 +46,7 @@ const LUNI_EN: [&str; 12] = [
 ];
 
 /// „Decembrie 2026” sau „December 2026” → (2026, 12).
-pub fn parse_month_heading(h: &str) -> Option<(i32, u32)> {
+pub(crate) fn parse_month_heading(h: &str) -> Option<(i32, u32)> {
     let mut parts = h.split_whitespace();
     let name = parts.next()?.to_lowercase();
     let year: i32 = parts.next()?.parse().ok()?;
@@ -76,8 +76,8 @@ fn trim_blank(items: &mut Vec<Item>) {
 }
 
 impl Future {
-    pub fn parse(text: &str) -> Future {
-        let mut f = Future::default();
+    pub fn parse(text: &str) -> Self {
+        let mut f = Self::default();
         let mut lines = text.lines().peekable();
         while lines.peek().is_some_and(|l| l.trim().is_empty()) {
             lines.next();
@@ -148,7 +148,7 @@ impl Future {
 
     /// Pune intrările lunii; creează secțiunea la locul ei, în ordinea lunilor,
     /// și o scoate dacă rămâne goală.
-    pub fn set_items(&mut self, year: i32, month: u32, items: Vec<Item>, lang: Lang) {
+    pub(crate) fn set_items(&mut self, year: i32, month: u32, items: Vec<Item>, lang: Lang) {
         let empty = items.iter().all(|i| matches!(i, Item::Other(t) if t.trim().is_empty()));
         if let Some(pos) = self.sections.iter().position(|s| s.month == Some((year, month))) {
             if empty {
@@ -165,7 +165,7 @@ impl Future {
             .sections
             .iter()
             .position(|s| s.month.is_some_and(|m| m > (year, month)))
-            .unwrap_or_else(|| self.sections.iter().rposition(|s| s.month.is_some()).map(|p| p + 1).unwrap_or(0));
+            .unwrap_or_else(|| self.sections.iter().rposition(|s| s.month.is_some()).map_or(0, |p| p + 1));
         self.sections.insert(at, Section { month: Some((year, month)), heading: lang.month_title(year, month), items });
     }
 

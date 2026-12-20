@@ -35,7 +35,7 @@ impl Filter {
 /// Literele mici, fără diacritice: „Ședință” → „sedinta”.
 pub fn fold(s: &str) -> String {
     s.chars()
-        .flat_map(|c| c.to_lowercase())
+        .flat_map(char::to_lowercase)
         .map(|c| match c {
             'ă' | 'â' | 'á' | 'à' | 'ä' => 'a',
             'î' | 'í' | 'ï' => 'i',
@@ -135,12 +135,12 @@ pub struct Query {
 }
 
 impl Query {
-    pub fn parse(q: &str) -> Query {
+    pub fn parse(q: &str) -> Self {
         let f = fold(q);
-        let mut out = Query::default();
+        let mut out = Self::default();
         let mut cur = String::new();
         let mut quoted = false;
-        let flush = |cur: &mut String, out: &mut Query, quoted: bool| {
+        let flush = |cur: &mut String, out: &mut Self, quoted: bool| {
             let t = std::mem::take(cur);
             let t = t.trim();
             if t.is_empty() {
@@ -202,7 +202,7 @@ impl Journal {
         let mut out = Vec::new();
         for d in self.diary_dates() {
             let Ok((text, tags)) = self.read_diary(d) else { continue };
-            let mut lines: Vec<String> = crate::diary::parse_doc(&text).iter().map(|l| l.text()).collect();
+            let mut lines: Vec<String> = crate::diary::parse_doc(&text).iter().map(super::diary::Line::text).collect();
             // Etichetele se caută și ele, ca un rând de la sfârșit.
             if !tags.is_empty() {
                 lines.push(format!("Etichete: {}", tags.join(", ")));
