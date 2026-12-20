@@ -6,6 +6,12 @@ Lanruj is public and in everyday use since version 0.4.1 (27 November 2026), whe
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-20
+
+### Changed
+- **Tidier code, same app**: unneeded copies of data are gone, functions used nowhere were removed, and the core library shows only what the window part uses. Nothing changes in how Lanruj looks or works; the tests and the interface checks give the same results as in 0.9.0.
+- **Rust 1.97 is now the stated minimum** for building Lanruj, the version the AppImage is built with.
+
 ## [0.9.0] - 2026-12-11
 
 ### Changed
